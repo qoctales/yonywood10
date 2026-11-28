@@ -116,7 +116,7 @@ export const ResonanceModal: React.FC<ResonanceModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-3 sm:p-4 pointer-events-auto transition-opacity duration-200"
+      className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-3 sm:p-4 pointer-events-auto transition-opacity duration-200"
       onClick={(e) => {
         e.stopPropagation();
         onClose();

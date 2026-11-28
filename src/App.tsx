@@ -434,7 +434,7 @@ export default function App() {
 
   return (
     <div className={`h-[100dvh] max-h-[100dvh] w-full overflow-hidden flex flex-col font-sans antialiased selection:bg-[#C89B3C]/20 selection:text-[#1C1917] relative ${
-      isDarkScreen ? 'bg-[#1F44A8] text-white' : 'bg-white text-[#1C1917]'
+      isDarkScreen ? 'bg-[#1C1917] text-white' : 'bg-white text-[#1C1917]'
     }`}>
       
       {/* Header universel Gbadoo avec Logo et Nom de marque au centre */}
@@ -460,7 +460,7 @@ export default function App() {
         {!isDarkScreen && <BeninMotifWatermark />}
         <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
         <ChunkErrorBoundary resetKey={currentScreen.type}>
-        <Suspense fallback={<div className={`w-full h-full ${isDarkScreen ? 'bg-[#1F44A8]' : 'bg-transparent'}`} />}>
+        <Suspense fallback={<div className={`w-full h-full ${isDarkScreen ? 'bg-[#1C1917]' : 'bg-transparent'}`} />}>
         {currentScreen.type === 'landing' && (
           <DuoFeedScreen 
             onNavigate={setCurrentScreen} 

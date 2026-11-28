@@ -4,7 +4,7 @@
   "description": "Plateforme documentaire d'auteur et réseau de transmission humaine",
   "icons": [
     {
-      "src": "/Logo%20Gbadoo.svg",
+      "src": "/Logo_Gbadoo.svg",
       "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"

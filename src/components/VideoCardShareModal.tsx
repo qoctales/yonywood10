@@ -183,7 +183,7 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#121F4B]/75 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0C0A09]/75 animate-in fade-in duration-200"
       onClick={(e) => {
         e.stopPropagation();
         onClose();
@@ -288,7 +288,7 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 hover:bg-stone-200/90 text-stone-950 border border-stone-250 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-[#1F44A8] text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-6 h-6 rounded-lg bg-[#1C1917] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <TikTokIcon className="w-3.5 h-3.5" />
                     </div>
                     <span className="font-semibold text-stone-900 group-hover:text-stone-950">TikTok</span>
@@ -318,7 +318,7 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 hover:bg-stone-200/90 text-stone-950 border border-stone-300/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-6 h-6 rounded-lg bg-[#1F44A8] text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-6 h-6 rounded-lg bg-[#1C1917] text-white flex items-center justify-center shrink-0 shadow-xs">
                       <TwitterXIcon className="w-3 h-3" />
                     </div>
                     <span className="font-semibold text-stone-900 group-hover:text-stone-950">Twitter</span>

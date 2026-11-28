@@ -1,6 +1,8 @@
-import React from 'react';
-import { Clapperboard, X, Film, Video, Scissors, ArrowRight, User } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
 import { SequenceCredits } from '../types';
+import { DirectorChairIcon } from './YonywoodBrandIcons';
+import { CARD_WIDTH_MODAL_CLASS } from './shared/CardWidthModal';
 
 interface SequenceCreditsModalProps {
   isOpen: boolean;
@@ -8,261 +10,151 @@ interface SequenceCreditsModalProps {
   title: string;
   seriesTitle?: string;
   credits?: SequenceCredits;
-  onNavigateToProfile: (protagonistId: string) => void;
+  duoPortraits?: SequenceCredits['duoPortraits'];
+  onNavigateToProfile?: (protagonistId: string) => void;
+}
+
+interface CreditRoleRow {
+  roleLabel: string;
+  names: string[];
 }
 
 export const SequenceCreditsModal: React.FC<SequenceCreditsModalProps> = ({
   isOpen,
   onClose,
   title,
-  seriesTitle,
-  credits,
-  onNavigateToProfile
+  credits
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  // Default fallback credits if none specifically passed
   const activeCredits: SequenceCredits = credits || {
-    casting: [
-      {
-        name: 'Témoin intervenant',
-        roleOrCharacter: 'Témoignage en miroir 9:16',
-        avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80'
-      }
-    ],
-    director: {
-      name: 'Alain Kpatoukpa',
-      roleTitle: 'Réalisateur & Directeur de la photographie',
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80'
-    },
-    postProduction: [
-      {
-        name: 'Sonia Dossou',
-        role: 'Montage & Rythme narratif',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'
-      },
-      {
-        name: 'Mathieu Houndé',
-        role: 'Mixage sonore & Étalonnage cinématographique',
-        avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80'
-      }
-    ]
+    casting: [{ name: 'Témoin intervenant' }],
+    director: { name: 'Alain Kpatoukpa' },
+    camera: { name: 'Armel Hounkpatin' },
+    editing: { name: 'Sonia Dossou' },
+    sound: { name: 'Mathieu Houndé' },
+    postProduction: []
   };
 
+  const editingFallback = activeCredits.postProduction?.find((p) => /montag|rythme/i.test(p.role));
+  const soundFallback = activeCredits.postProduction?.find((p) => /son|mixag|audio/i.test(p.role));
+  const musicFallback = activeCredits.postProduction?.find((p) => /musiq|compos/i.test(p.role));
+
+  const rolesList: CreditRoleRow[] = [
+    {
+      roleLabel: 'Personnages',
+      names:
+        activeCredits.casting.length > 0
+          ? activeCredits.casting.map((m) => m.name).filter(Boolean)
+          : ['Témoin intervenant']
+    },
+    {
+      roleLabel: 'Réalisation',
+      names: [activeCredits.director?.name || 'Alain Kpatoukpa']
+    },
+    {
+      roleLabel: 'Cadrage',
+      names: [activeCredits.camera?.name || activeCredits.director?.name || 'Armel Hounkpatin']
+    },
+    {
+      roleLabel: 'Montage',
+      names: [activeCredits.editing?.name || editingFallback?.name || 'Sonia Dossou']
+    },
+    {
+      roleLabel: 'Son',
+      names: [activeCredits.sound?.name || soundFallback?.name || 'Mathieu Houndé']
+    }
+  ];
+
+  const musicName = activeCredits.music?.name || musicFallback?.name;
+  if (musicName) {
+    rolesList.push({
+      roleLabel: 'Musique',
+      names: [musicName]
+    });
+  }
+
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/85 animate-in fade-in duration-200"
-      onClick={onClose}
+    <div
+      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-4 bg-[#1E120D]/65 backdrop-blur-[2px] animate-in fade-in duration-150 select-none"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
     >
-      <div 
-        className="relative w-full max-w-lg bg-[#1F44A8] text-white rounded-3xl border border-white/25 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Générique — ${title}`}
+        className={`relative ${CARD_WIDTH_MODAL_CLASS} max-h-[75dvh] bg-[#FBF8F4] text-[#2A1A14] rounded-2xl sm:rounded-3xl border border-[#2A1A14]/15 shadow-2xl overflow-hidden flex flex-col`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* En-tête sobre et cinématographique */}
-        <div className="flex items-center justify-between p-5 border-b border-white/15 bg-[#121F4B]/72">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#A2482B]/25 border border-[#A2482B]/50 flex items-center justify-center text-[#FFE7A3]">
-              <Clapperboard className="w-4 h-4 text-[#A2482B]" />
+        {/* En-tête compact dans la largeur de la carte vidéo */}
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-[#2A1A14]/10 bg-[#FBF8F4] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-6.5 h-6.5 rounded-lg bg-[#2A1A14] text-[#FBF8F4] flex items-center justify-center shrink-0">
+              <DirectorChairIcon className="w-3.5 h-3.5" strokeWidth={1.85} title="Générique" />
             </div>
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-white/70">
-                Générique & Crédits de la séquence
+            <div className="min-w-0">
+              <span
+                className="text-[9px] font-bold tracking-[0.1em] text-[#9C432A] block uppercase leading-none"
+                style={{ fontVariantCaps: 'small-caps' }}
+              >
+                Générique
               </span>
-              <h3 className="font-editorial text-lg font-bold text-white line-clamp-1">
+              <h3 className="font-editorial text-xs sm:text-[13px] font-bold text-[#2A1A14] leading-tight truncate mt-0.5">
                 {title}
               </h3>
-              {seriesTitle && (
-                <p className="text-xs text-[#FFE7A3] font-medium">
-                  {seriesTitle}
-                </p>
-              )}
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#1F44A8] hover:bg-[#A2482B] text-white flex items-center justify-center transition-colors cursor-pointer border border-white/20"
-            title="Fermer le générique"
+            className="w-6.5 h-6.5 rounded-lg bg-[#2A1A14]/8 hover:bg-[#9C432A] text-[#2A1A14] hover:text-[#FBF8F4] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            title="Fermer"
+            aria-label="Fermer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" strokeWidth={2.1} />
           </button>
         </div>
 
-        {/* Corps des crédits */}
-        <div className="p-5 sm:p-6 space-y-6 overflow-y-auto">
-          {/* 1. CASTING */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#FFE7A3]">
-              <User className="w-3.5 h-3.5 text-[#A2482B]" />
-              <span>Casting & Témoins à l'écran</span>
-            </div>
-
-            <div className="space-y-2">
-              {activeCredits.casting.map((member, idx) => {
-                const isClickable = !!member.protagonistId;
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => {
-                      if (member.protagonistId) {
-                        onClose();
-                        onNavigateToProfile(member.protagonistId);
-                      }
-                    }}
-                    className={`flex items-center justify-between p-2.5 rounded-2xl border transition-all ${
-                      isClickable
-                        ? 'bg-[#121F4B]/75 hover:bg-[#121F4B]/90 border-white/20 hover:border-[#A2482B] cursor-pointer group'
-                        : 'bg-[#121F4B]/45 border-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={member.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                        alt={member.name}
-                        className="w-10 h-10 rounded-full object-cover border border-white/25"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div>
-                        <h4 className={`text-sm font-semibold transition-colors ${
-                          isClickable ? 'text-white group-hover:text-[#FFE7A3]' : 'text-white'
-                        }`}>
-                          {member.name}
-                        </h4>
-                        <p className="text-xs text-white/75">
-                          {member.roleOrCharacter}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isClickable && (
-                      <span className="text-xs text-white/80 group-hover:text-white flex items-center gap-1">
-                        <span className="text-[11px] hidden sm:inline">Voir profil</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 2. RÉALISATION */}
-          <div className="space-y-3 pt-2 border-t border-white/15">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#FFE7A3]">
-              <Film className="w-3.5 h-3.5 text-[#A2482B]" />
-              <span>Réalisation & Prise de vue</span>
-            </div>
-
-            <div
-              onClick={() => {
-                if (activeCredits.director.protagonistId) {
-                  onClose();
-                  onNavigateToProfile(activeCredits.director.protagonistId);
-                }
-              }}
-              className={`flex items-center justify-between p-2.5 rounded-2xl border transition-all ${
-                activeCredits.director.protagonistId
-                  ? 'bg-[#121F4B]/75 hover:bg-[#121F4B]/90 border-white/20 hover:border-[#FFE7A3]/60 cursor-pointer group'
-                  : 'bg-[#121F4B]/45 border-white/15'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <img
-                  src={activeCredits.director.avatarUrl || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80'}
-                  alt={activeCredits.director.name}
-                  className="w-10 h-10 rounded-full object-cover border border-white/25"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div>
-                  <h4 className={`text-sm font-semibold transition-colors ${
-                    activeCredits.director.protagonistId ? 'text-white group-hover:text-[#FFE7A3]' : 'text-white'
-                  }`}>
-                    {activeCredits.director.name}
-                  </h4>
-                  <p className="text-xs text-white/75">
-                    {activeCredits.director.roleTitle || 'Réalisateur & Cadreur documentaire'}
-                  </p>
-                </div>
+        {/* Liste épurée : rôle en petites capitales terracotta & nom de la personne uniquement */}
+        <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 overflow-y-auto no-scrollbar">
+          <dl className="divide-y divide-[#2A1A14]/10">
+            {rolesList.map((row) => (
+              <div key={row.roleLabel} className="py-1.5 first:pt-0 last:pb-0 flex flex-col gap-0.5">
+                <dt
+                  className="text-[9px] sm:text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#9C432A]"
+                  style={{ fontVariantCaps: 'small-caps' }}
+                >
+                  {row.roleLabel}
+                </dt>
+                <dd className="space-y-0.5">
+                  {row.names.map((personName, idx) => (
+                    <span
+                      key={`${row.roleLabel}-${personName}-${idx}`}
+                      className="text-[11px] sm:text-xs font-medium text-[#2A1A14] block truncate"
+                    >
+                      {personName}
+                    </span>
+                  ))}
+                </dd>
               </div>
-
-              {activeCredits.director.protagonistId && (
-                <span className="text-xs text-white/80 group-hover:text-white flex items-center gap-1">
-                  <span className="text-[11px] hidden sm:inline">Voir profil</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* 3. POST-PRODUCTION */}
-          <div className="space-y-3 pt-2 border-t border-white/15">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/80">
-              <Scissors className="w-3.5 h-3.5 text-[#A2482B]" />
-              <span>Post-Production & Traitement sonore</span>
-            </div>
-
-            <div className="space-y-2">
-              {activeCredits.postProduction.map((item, idx) => {
-                const isClickable = !!item.protagonistId;
-                return (
-                  <div
-                    key={idx}
-                    onClick={() => {
-                      if (item.protagonistId) {
-                        onClose();
-                        onNavigateToProfile(item.protagonistId);
-                      }
-                    }}
-                    className={`flex items-center justify-between p-2.5 rounded-2xl border transition-all ${
-                      isClickable
-                        ? 'bg-[#121F4B]/75 hover:bg-[#121F4B]/90 border-white/20 hover:border-white/40 cursor-pointer group'
-                        : 'bg-[#121F4B]/45 border-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={item.avatarUrl || 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=150&q=80'}
-                        alt={item.name}
-                        className="w-10 h-10 rounded-full object-cover border border-white/25"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <div>
-                        <h4 className={`text-sm font-semibold transition-colors ${
-                          isClickable ? 'text-white group-hover:text-[#FFE7A3]' : 'text-white'
-                        }`}>
-                          {item.name}
-                        </h4>
-                        <p className="text-xs text-white/75">
-                          {item.role}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isClickable && (
-                      <span className="text-xs text-white/80 group-hover:text-white flex items-center gap-1">
-                        <span className="text-[11px] hidden sm:inline">Voir profil</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Pied de modale sobre */}
-        <div className="p-4 border-t border-white/15 bg-[#121F4B]/70 flex items-center justify-between text-xs text-white/75">
-          <span>GBADOO • Droits & filiation certifiés</span>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] text-white font-medium transition-colors cursor-pointer"
-          >
-            Reprendre le visionnage
-          </button>
+            ))}
+          </dl>
         </div>
       </div>
     </div>

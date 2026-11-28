@@ -45,42 +45,42 @@ const SERIES_STYLES: Record<string, { accentColor: string; glowColor: string; bg
   'modernite-tradition': {
     accentColor: '#10B981',
     glowColor: 'rgba(16, 185, 129, 0.65)',
-    bgGradient: 'from-emerald-600 via-teal-700 to-[#121F4B]'
+    bgGradient: 'from-emerald-600 via-teal-700 to-[#0C0A09]'
   },
   'jesus-legba': {
     accentColor: '#D97706',
     glowColor: 'rgba(217, 119, 6, 0.65)',
-    bgGradient: 'from-amber-600 via-orange-700 to-[#121F4B]'
+    bgGradient: 'from-amber-600 via-orange-700 to-[#0C0A09]'
   },
   'phd-apprentis': {
     accentColor: '#F59E0B',
     glowColor: 'rgba(245, 158, 11, 0.65)',
-    bgGradient: 'from-amber-500 via-yellow-700 to-[#121F4B]'
+    bgGradient: 'from-amber-500 via-yellow-700 to-[#0C0A09]'
   },
   'blacks-one-wowmen': {
     accentColor: '#EC4899',
     glowColor: 'rgba(236, 72, 153, 0.65)',
-    bgGradient: 'from-pink-600 via-rose-700 to-[#121F4B]'
+    bgGradient: 'from-pink-600 via-rose-700 to-[#0C0A09]'
   },
   'bambous-irokos': {
     accentColor: '#EAB308',
     glowColor: 'rgba(234, 179, 8, 0.65)',
-    bgGradient: 'from-yellow-600 via-amber-700 to-[#121F4B]'
+    bgGradient: 'from-yellow-600 via-amber-700 to-[#0C0A09]'
   },
   'horizons-benin': {
     accentColor: '#0284C7',
     glowColor: 'rgba(2, 132, 199, 0.65)',
-    bgGradient: 'from-sky-600 via-blue-800 to-[#121F4B]'
+    bgGradient: 'from-sky-600 via-blue-800 to-[#0C0A09]'
   },
   'builders-coachs': {
     accentColor: '#84CC16',
     glowColor: 'rgba(132, 204, 22, 0.65)',
-    bgGradient: 'from-lime-600 via-green-700 to-[#121F4B]'
+    bgGradient: 'from-lime-600 via-green-700 to-[#0C0A09]'
   },
   'regards-paroles': {
     accentColor: '#A855F7',
     glowColor: 'rgba(168, 85, 247, 0.65)',
-    bgGradient: 'from-purple-600 via-violet-700 to-[#121F4B]'
+    bgGradient: 'from-purple-600 via-violet-700 to-[#0C0A09]'
   }
 };
 

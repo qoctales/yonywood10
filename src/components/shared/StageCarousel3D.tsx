@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { NavRetourIcon, NavSuivantIcon } from '../YonywoodBrandIcons';
 import {
   STAGE_CARD_DIMENSIONS_CLASS,
   STAGE_PERSPECTIVE,
@@ -206,11 +206,11 @@ export function StageCarousel3D<T>({
           }}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
-          className={`${arrowVisibilityClass} absolute left-1 sm:left-3 lg:left-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-[#E7E5E4] hover:border-[#A2482B] shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95`}
+          className={`${arrowVisibilityClass} absolute left-1 sm:left-3 lg:left-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95`}
           aria-label={prevAriaLabel}
           title={prevAriaLabel}
         >
-          <ChevronLeft className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          <NavRetourIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" />
         </button>
       )}
 
@@ -266,7 +266,7 @@ export function StageCarousel3D<T>({
 
             const customCls = cardClassName
               ? cardClassName(item, idx, isCenter)
-              : `bg-[#121F4B] text-white ${defaultRing}`;
+              : `bg-[#0C0A09] text-white ${defaultRing}`;
 
             return (
               <div
@@ -322,11 +322,11 @@ export function StageCarousel3D<T>({
           }}
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
-          className={`${arrowVisibilityClass} absolute right-1 sm:right-3 lg:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-[#E7E5E4] hover:border-[#A2482B] shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95`}
+          className={`${arrowVisibilityClass} absolute right-1 sm:right-3 lg:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95`}
           aria-label={nextAriaLabel}
           title={nextAriaLabel}
         >
-          <ChevronRight className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+          <NavSuivantIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" />
         </button>
       )}
     </div>

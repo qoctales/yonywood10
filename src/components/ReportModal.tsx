@@ -106,9 +106,9 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#121F4B]/85 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-md bg-[#1F44A8] border border-white/25 rounded-3xl shadow-2xl overflow-hidden text-white"
+        className="relative w-full max-w-md bg-[#1C1917] border border-white/25 rounded-3xl shadow-2xl overflow-hidden text-white"
         onClick={(e) => e.stopPropagation()}
       >
         {isSubmitted ? (
@@ -124,7 +124,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         ) : (
           <>
             {/* Header */}
-            <div className="px-6 pt-6 pb-3 border-b border-white/15 flex items-start justify-between bg-[#121F4B]/45">
+            <div className="px-6 pt-6 pb-3 border-b border-white/15 flex items-start justify-between bg-[#0C0A09]/45">
               <div>
                 <div className="flex items-center gap-1.5 text-[#FFE7A3] text-xs font-mono font-bold uppercase mb-1">
                   <AlertTriangle className="w-3.5 h-3.5 text-[#A2482B]" />
@@ -165,7 +165,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                         className={`w-full p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all cursor-pointer ${
                           isSelected
                             ? 'bg-[#A2482B]/25 border-[#A2482B] text-white shadow-xs'
-                            : 'bg-[#121F4B]/70 border-white/15 text-white/90 hover:bg-[#121F4B]/80 hover:border-white/30'
+                            : 'bg-[#0C0A09]/70 border-white/15 text-white/90 hover:bg-[#0C0A09]/80 hover:border-white/30'
                         }`}
                       >
                         <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${isSelected ? 'text-[#FFE7A3]' : 'text-white/70'}`} />
@@ -188,7 +188,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Décrivez brièvement le passage ou le motif précis..."
                   rows={2}
-                  className="w-full p-3 rounded-xl bg-[#121F4B]/75 border border-white/20 focus:border-[#FFE7A3] text-white text-xs placeholder:text-white/50 outline-hidden resize-none transition-all"
+                  className="w-full p-3 rounded-xl bg-[#0C0A09]/75 border border-white/20 focus:border-[#FFE7A3] text-white text-xs placeholder:text-white/50 outline-hidden resize-none transition-all"
                 />
               </div>
 
@@ -196,7 +196,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-[#121F4B]/70 hover:bg-[#121F4B] text-white/85 hover:text-white text-xs font-medium cursor-pointer transition-all"
+                  className="px-4 py-2 rounded-xl bg-[#0C0A09]/70 hover:bg-[#0C0A09] text-white/85 hover:text-white text-xs font-medium cursor-pointer transition-all"
                 >
                   Annuler
                 </button>

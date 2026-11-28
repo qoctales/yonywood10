@@ -3,7 +3,7 @@ import { Scroll, Plus, Eye, Film, Users, X, Trash2 } from 'lucide-react';
 import { StageCarousel3D } from '../shared/StageCarousel3D';
 import { StageBreadcrumb } from '../shared/StageBreadcrumb';
 import { CardWidthModal } from '../shared/CardWidthModal';
-import { ProductionTokenIcon } from '../YonywoodBrandIcons';
+import { CoproductionIrisIcon } from '../YonywoodBrandIcons';
 import {
   UserCoproductionEntry,
   getUserCoproductions,
@@ -95,20 +95,20 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
           renderCard={(slot, _idx, { isCenter }) => {
             if (slot.kind === 'explore') {
               return (
-                <div className="relative w-full h-full flex flex-col items-center justify-center p-4 sm:p-5 text-center bg-[#FAF7F2] text-[#1C1917]">
-                  <div className="w-12 h-12 rounded-2xl bg-[#A2482B]/12 text-[#A2482B] flex items-center justify-center mb-3 border border-[#A2482B]/20">
+                <div className="relative w-full h-full flex flex-col items-center justify-center p-4 sm:p-5 text-center bg-[#FBF8F4] text-[#2A1A14]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#9C432A]/12 text-[#9C432A] flex items-center justify-center mb-3 border border-[#9C432A]/20">
                     {entries.length === 0 ? (
-                      <ProductionTokenIcon className="w-6 h-6" strokeWidth={1.75} />
+                      <CoproductionIrisIcon className="w-6 h-6" active={true} />
                     ) : (
                       <Plus className="w-6 h-6" />
                     )}
                   </div>
-                  <h3 className="font-editorial text-sm sm:text-base font-bold text-[#1C1917] mb-1.5">
+                  <h3 className="font-editorial text-sm sm:text-base font-bold text-[#2A1A14] mb-1.5">
                     {entries.length === 0
                       ? 'Aucune coproduction'
                       : 'Coproduire une série'}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-stone-600 leading-relaxed mb-4">
+                  <p className="text-[11px] sm:text-xs text-[#2A1A14]/75 leading-relaxed mb-4">
                     {entries.length === 0
                       ? 'Depuis le Studio, touchez l’icône de coproduction sur la série de votre choix.'
                       : 'Ajoutez une nouvelle série depuis le Studio.'}
@@ -119,7 +119,7 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
                       e.stopPropagation();
                       if (isCenter) onOpenStudio();
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-95"
+                    className="px-3.5 py-2 rounded-xl bg-[#9C432A] hover:bg-[#2A1A14] text-[#FBF8F4] text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-95"
                   >
                     Ouvrir le Studio
                   </button>
@@ -132,7 +132,7 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
             const totalSimulated = entry.sharesCount * (entry.unitAmountFcfa || DEMO_SHARE_UNIT_FCFA);
 
             return (
-              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#121F4B]">
+              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#0C0A09]">
                 <img
                   src={entry.posterUrl}
                   alt={entry.seriesTitle}
@@ -140,12 +140,12 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
                   decoding="async"
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/72 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/80 pointer-events-none" />
 
                 {/* HAUT : Titre série */}
                 <div className="relative z-10 flex items-center justify-between gap-1.5 w-full min-w-0">
-                  <div className="inline-flex w-fit max-w-full min-w-0 items-center rounded-full px-2.5 py-1 bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md">
-                    <span className="font-editorial text-[8.5px] sm:text-[10px] font-semibold text-white truncate">
+                  <div className="inline-flex w-fit max-w-full min-w-0 items-center rounded-full px-2.5 py-1 bg-[#2A1A14]/75 backdrop-blur-sm border border-[#FBF8F4]/25 shadow-md">
+                    <span className="font-editorial text-[8.5px] sm:text-[10px] font-semibold text-[#FBF8F4] truncate">
                       {entry.seriesTitle}
                     </span>
                   </div>
@@ -164,14 +164,14 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
                       e.stopPropagation();
                       setDetailEntry(entry);
                     }}
-                    className="w-8 h-8 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center shadow-md transition-all cursor-pointer"
+                    className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center shadow-md transition-all cursor-pointer"
                     title="Détails de la coproduction"
                     aria-label={`Détails de ${entry.seriesTitle}`}
                   >
-                    <Scroll className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Scroll className="w-4 h-4 text-[#FBF8F4]" />
                   </button>
 
-                  <div className="text-right bg-[#121F4B]/75 backdrop-blur-sm border border-white/20 rounded-xl px-2.5 py-1.5 shadow-md">
+                  <div className="text-right bg-[#2A1A14]/80 backdrop-blur-sm border border-[#FBF8F4]/25 rounded-xl px-2.5 py-1.5 shadow-md">
                     <div className="text-[11px] sm:text-xs font-bold text-white leading-tight">
                       {entry.sharesCount} {entry.sharesCount > 1 ? 'parts' : 'part'} ({formatFcfa(totalSimulated)})
                     </div>
@@ -200,18 +200,18 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
           return (
             <>
               <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-                <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                  <ProductionTokenIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <div className="w-7 h-7 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
+                  <CoproductionIrisIcon className="w-4 h-4" active={true} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#1C1917] leading-tight truncate">
+                  <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#2A1A14] leading-tight truncate">
                     {detailEntry.seriesTitle}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailEntry(null)}
-                  className="w-7 h-7 rounded-lg hover:bg-[#A2482B]/10 text-[#A2482B] hover:text-[#8A3B22] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-lg bg-[#2A1A14]/5 hover:bg-[#9C432A] text-[#2A1A14] hover:text-[#FBF8F4] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   aria-label="Fermer"
                 >
                   <X className="w-3.5 h-3.5" />

@@ -31,7 +31,7 @@ import {
 import { useAuth } from '../services/authContext';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { getSeriesCredits } from '../data/seriesTeamData';
-import { ProfileSoloIcon, TvPlayerIcon } from './YonywoodBrandIcons';
+import { ProfileSoloIcon, TvPlayerIcon, DirectorChairIcon } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { SHOW_FOCUS } from '../config/flags';
 import { ViewScreen } from '../types';
@@ -246,7 +246,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
     >
       {/* Toast de confirmation */}
       {toastMessage && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#1F44A8] text-white text-xs font-semibold shadow-xl border border-white/25 animate-in fade-in flex items-center gap-2">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#1C1917] text-white text-xs font-semibold shadow-xl border border-white/25 animate-in fade-in flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -352,7 +352,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                   >
                     {/* Bulle info au survol */}
                     {isHovered && !isActionOpen && (
-                      <div className="absolute -top-7 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#1F44A8] text-white border border-white/25 shadow-md pointer-events-none whitespace-nowrap z-30 animate-in fade-in">
+                      <div className="absolute -top-7 px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[#1C1917] text-white border border-white/25 shadow-md pointer-events-none whitespace-nowrap z-30 animate-in fade-in">
                         {ascendant.name}
                         {isFounder && <span className="ml-1 text-[9px] uppercase text-[#E07A5F]">· Fondateur</span>}
                       </div>
@@ -361,7 +361,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                     {/* Menu d'action au clic sur l'ascendant : Explorer sa branche ou Voir sa vidéo */}
                     {isActionOpen && (
                       <div 
-                        className="absolute -top-11 z-40 flex items-center gap-1.5 p-1 rounded-full bg-[#1F44A8] text-white shadow-xl border border-amber-400/50 animate-in zoom-in-95 duration-150"
+                        className="absolute -top-11 z-40 flex items-center gap-1.5 p-1 rounded-full bg-[#1C1917] text-white shadow-xl border border-amber-400/50 animate-in zoom-in-95 duration-150"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -407,7 +407,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                           loading="lazy"
                           decoding="async" 
                         />
-                        <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#121F4B]/75 backdrop-blur-sm text-amber-300">
+                        <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#0C0A09]/75 backdrop-blur-sm text-amber-300">
                           <Sparkles className="w-2.5 h-2.5" />
                         </div>
                       </button>
@@ -499,7 +499,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                   loading="lazy"
                   decoding="async" 
                 />
-                <div className="absolute bottom-1 right-1 p-0.5 rounded-xs bg-[#121F4B]/75 backdrop-blur-sm text-amber-300">
+                <div className="absolute bottom-1 right-1 p-0.5 rounded-xs bg-[#0C0A09]/75 backdrop-blur-sm text-amber-300">
                   <Sparkles className="w-3 h-3" />
                 </div>
               </button>
@@ -665,7 +665,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                             loading="lazy"
                             decoding="async" 
                           />
-                          <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#121F4B]/75 backdrop-blur-sm text-amber-200">
+                          <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#0C0A09]/75 backdrop-blur-sm text-amber-200">
                             <Sparkles className="w-2.5 h-2.5" />
                           </div>
                         </button>
@@ -819,7 +819,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                             loading="lazy"
                             decoding="async" 
                           />
-                          <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#121F4B]/75 backdrop-blur-sm text-amber-200">
+                          <div className="absolute bottom-0.5 right-0.5 p-0.5 rounded-xs bg-[#0C0A09]/75 backdrop-blur-sm text-amber-200">
                             <Sparkles className="w-2 h-2" />
                           </div>
                         </button>
@@ -879,7 +879,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
       {/* ========================================================= */}
       {videoModalMember && (
         <div 
-          className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
           onClick={() => {
             setVideoModalMember(null);
             setIsQuestionModalOpen(false);
@@ -895,14 +895,14 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
               setIsPlaying(false);
               setIsQuestionModalOpen(false);
             }}
-            className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/25 hover:border-[#A2482B] flex items-center justify-center transition-all cursor-pointer shadow-xl hover:scale-105 active:scale-95 shrink-0"
+            className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/25 hover:border-[#A2482B] flex items-center justify-center transition-all cursor-pointer shadow-xl hover:scale-105 active:scale-95 shrink-0"
             title="Fermer"
           >
             <X className="w-5 h-5 text-white" />
           </button>
 
           <div 
-            className="h-[min(490px,calc(100dvh-210px))] sm:h-[min(540px,calc(100dvh-190px))] lg:h-[min(570px,calc(100dvh-180px))] aspect-[9/16] w-auto mx-auto rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl border border-stone-200/40 relative flex flex-col justify-between p-4 sm:p-5 select-none shrink-0 animate-in zoom-in-95 duration-200"
+            className="h-[min(490px,calc(100dvh-210px))] sm:h-[min(540px,calc(100dvh-190px))] lg:h-[min(570px,calc(100dvh-180px))] aspect-[9/16] w-auto mx-auto rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl border border-stone-200/40 relative flex flex-col justify-between p-4 sm:p-5 select-none shrink-0 animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Poster de fond */}
@@ -930,7 +930,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
             )}
 
             {/* Gradient sombre pour lisibilité cinématographique */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Haut de carte : Son et Pause */}
             <div 
@@ -946,10 +946,10 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                     e.stopPropagation();
                     setIsMuted((prev) => !prev);
                   }}
-                  className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                  className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
                   title={isMuted ? 'Activer le son' : 'Couper le son'}
                 >
-                  {isMuted ? <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" /> : <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />}
+                  {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" />}
                 </button>
               )}
 
@@ -960,18 +960,18 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                   e.stopPropagation();
                   togglePlayback();
                 }}
-                className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-lg sm:rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] flex items-center justify-center text-white transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 shrink-0"
+                className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center text-[#FBF8F4] transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 shrink-0"
                 title={isPlaying ? "Mettre en pause" : "Regarder"}
               >
                 {isPlaying ? (
-                  <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white text-white" />
+                  <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                 ) : (
-                  <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-white" strokeWidth={1.6} />
+                  <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#FBF8F4]" strokeWidth={1.85} />
                 )}
               </button>
             </div>
 
-            {/* Flanc droit : 3 icônes d'action (SANS icône évaluation) */}
+            {/* Flanc droit : Question, Profil, Générique, Partage */}
             <div 
               onClick={(e) => e.stopPropagation()}
               className="absolute right-3 sm:right-3.5 top-[60%] -translate-y-1/2 z-20 flex flex-col items-center gap-2.5 sm:gap-3 pointer-events-auto"
@@ -980,10 +980,10 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
               <button
                 id={`lineage-btn-question-${videoModalMember.id}`}
                 onClick={() => setIsQuestionModalOpen(true)}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
                 title="Découvrir la question"
               >
-                <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                <BookOpen className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" />
               </button>
 
               {/* 2. Découvrir son profil complet (Individu) OU son espace Lumières (Organisation) */}
@@ -1007,7 +1007,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                     }
                   }
                 }}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
                 title={
                   videoModalMember.entityType === 'organization' 
                     ? `Découvrir la mise en lumière de ${videoModalMember.name}` 
@@ -1017,11 +1017,22 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                 {videoModalMember.entityType === 'organization' ? (
                   <Sparkles className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-amber-300" />
                 ) : (
-                  <ProfileSoloIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-white" />
+                  <ProfileSoloIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" strokeWidth={1.85} />
                 )}
               </button>
 
-              {/* 3. Bouton Partager */}
+              {/* 3. Générique (Fauteuil de réalisateur) sous le profil, au-dessus du partage */}
+              <button
+                id={`lineage-btn-credits-${videoModalMember.id}`}
+                onClick={() => setIsCreditsModalOpen(true)}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
+                title="Générique"
+                aria-label="Générique"
+              >
+                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+              </button>
+
+              {/* 4. Bouton Partager */}
               <button
                 onClick={() => {
                   if (navigator.share) {
@@ -1038,12 +1049,12 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                 }}
                 className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95 ${
                   copied
-                    ? 'bg-emerald-700/85 border-emerald-600 text-white'
-                    : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 text-white'
+                    ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4]'
+                    : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 text-[#FBF8F4]'
                 }`}
                 title="Partager ce témoignage"
               >
-                {copied ? <Check className="w-4 h-4 text-white" /> : <ShareIcon className="w-4 h-4 text-white" />}
+                {copied ? <Check className="w-4 h-4 text-[#FBF8F4]" /> : <ShareIcon className="w-4 h-4 text-[#FBF8F4]" />}
               </button>
             </div>
 
@@ -1080,7 +1091,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
           {/* Modale Question existentielle */}
           {isQuestionModalOpen && (
             <div 
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/85 animate-in fade-in duration-200"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsQuestionModalOpen(false);
@@ -1124,7 +1135,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
       {/* MODALE D'INVITATION & TAG DANS LA LIGNÉE (Ascendant / Descendant & Individu / Organisation) */}
       {isTagModalOpen && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#121F4B]/85 animate-in fade-in duration-200 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200 overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsTagModalOpen(false);
           }}

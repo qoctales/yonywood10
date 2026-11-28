@@ -28,11 +28,11 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-4xl bg-[#1F44A8] border border-white/25 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[92dvh] overflow-y-auto no-scrollbar"
+        className="relative w-full max-w-4xl bg-[#1C1917] border border-white/25 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[92dvh] overflow-y-auto no-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* En-tête : Question existentielle commune */}
@@ -57,7 +57,7 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 my-auto">
           
           {/* CARTE 1 : LE SOLEIL */}
-          <div className="relative aspect-[9/16] max-h-[460px] sm:max-h-[500px] rounded-2xl overflow-hidden bg-[#163385] border-2 border-[#C89B3C] shadow-lg flex flex-col justify-between p-3 select-none">
+          <div className="relative aspect-[9/16] max-h-[460px] sm:max-h-[500px] rounded-2xl overflow-hidden bg-[#0C0A09] border-2 border-[#C89B3C] shadow-lg flex flex-col justify-between p-3 select-none">
             {/* Vidéo ou photo */}
             {isPlayingSun ? (
               <video
@@ -80,17 +80,17 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
                 className="absolute inset-0 w-full h-full object-cover pointer-events-none" 
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Haut */}
             <div className="relative z-10 flex items-center justify-between">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm text-[10px] font-bold text-[#FFE7A3] border border-white/20">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm text-[10px] font-bold text-[#FFE7A3] border border-white/20">
                 Soleil · {sun.flag}
               </span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsMutedSun(prev => !prev)}
-                  className="p-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
+                  className="p-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
                 >
                   {isMutedSun ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 </button>
@@ -100,7 +100,7 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
                     if (next) setIsPlayingCounter(false);
                     return next;
                   })}
-                  className="p-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
+                  className="p-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
                 >
                   {isPlayingSun ? <Pause className="w-3.5 h-3.5" /> : <TvPlayerIcon className="w-3.5 h-3.5" />}
                 </button>
@@ -115,7 +115,7 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
           </div>
 
           {/* CARTE 2 : LE CONTREPOINT */}
-          <div className="relative aspect-[9/16] max-h-[460px] sm:max-h-[500px] rounded-2xl overflow-hidden bg-[#163385] border-2 border-[#A2482B] shadow-lg flex flex-col justify-between p-3 select-none">
+          <div className="relative aspect-[9/16] max-h-[460px] sm:max-h-[500px] rounded-2xl overflow-hidden bg-[#0C0A09] border-2 border-[#A2482B] shadow-lg flex flex-col justify-between p-3 select-none">
             {/* Vidéo ou photo */}
             {isPlayingCounter ? (
               <video
@@ -138,17 +138,17 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
                 className="absolute inset-0 w-full h-full object-cover pointer-events-none" 
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Haut */}
             <div className="relative z-10 flex items-center justify-between">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm text-[10px] font-bold text-white border border-white/20">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm text-[10px] font-bold text-white border border-white/20">
                 Contrepoint · {counterpoint.flag}
               </span>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setIsMutedCounter(prev => !prev)}
-                  className="p-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
+                  className="p-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
                 >
                   {isMutedCounter ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 </button>
@@ -158,7 +158,7 @@ export const DuoFaceToFaceModal: React.FC<DuoFaceToFaceModalProps> = ({
                     if (next) setIsPlayingSun(false);
                     return next;
                   })}
-                  className="p-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
+                  className="p-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 text-white transition-colors cursor-pointer"
                 >
                   {isPlayingCounter ? <Pause className="w-3.5 h-3.5" /> : <TvPlayerIcon className="w-3.5 h-3.5" />}
                 </button>

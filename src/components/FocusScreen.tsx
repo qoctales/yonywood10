@@ -1,16 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  ArrowLeft,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Pause,
   Scroll,
   X
 } from 'lucide-react';
 import { ViewScreen } from '../types';
-import { TvPlayerIcon } from './YonywoodBrandIcons';
+import { TvPlayerIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
 import { LegbaArchButton } from './shared/LegbaArchButton';
 import { FOCUS_DATA, FocusItem, FocusVideoItem } from '../data/focusData';
 import { UnifiedVideoCardOverlay } from './UnifiedVideoCardOverlay';
@@ -103,7 +100,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
           mode: 'trailer',
           synopsis: currentFocus.synopsis,
         },
-        { cacheOnly: false }
+        { cacheOnly: true }
       );
     }, 300);
     return () => window.clearTimeout(timer);
@@ -116,7 +113,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         mode: 'trailer',
         synopsis: papyrusFocus.synopsis,
       },
-      { cacheOnly: false }
+      { cacheOnly: true }
     );
   }, [papyrusFocus]);
 
@@ -370,7 +367,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
             prevAriaLabel="Focus précédent"
             nextAriaLabel="Focus suivant"
             renderCard={(focus, idx, { isCenter }) => (
-              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#121F4B]">
+              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#0C0A09]">
                 <img
                   src={focus.posterUrl}
                   alt={focus.titre}
@@ -378,14 +375,14 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                   decoding="async"
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/70 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/80 pointer-events-none" />
 
                 {/* HAUT : Pastille Titre à gauche + Badge discret Partenaire uniquement si commandité */}
                 <div className="relative z-10 flex items-center justify-between gap-1.5 w-full min-w-0">
                   <div
                     className={`inline-flex w-fit ${
                       focus.commandite ? 'max-w-[calc(100%-74px)]' : 'max-w-full'
-                    } min-w-0 items-center rounded-full px-2.5 sm:px-3 py-1 bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md`}
+                    } min-w-0 items-center rounded-full px-2.5 sm:px-3 py-1 bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md`}
                     title={focus.titre}
                   >
                     <span className="font-editorial text-[8.5px] sm:text-[11px] font-semibold text-white whitespace-nowrap leading-tight tracking-wide select-none truncate">
@@ -394,7 +391,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                   </div>
 
                   {focus.commandite && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-[#FFE7A3]/40 text-[10px] font-semibold text-[#FFE7A3] tracking-wide shadow-md shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-[#FFE7A3]/40 text-[10px] font-semibold text-[#FFE7A3] tracking-wide shadow-md shrink-0">
                       Sponsorisé
                     </span>
                   )}
@@ -414,11 +411,11 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                       setPapyrusFocus(focus);
                       celestialAudio.playOrbSelect();
                     }}
-                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                    className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] active:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
                     title="Lire le synopsis et la question"
                     aria-label={`Synopsis et question — ${focus.titre}`}
                   >
-                    <Scroll className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                    <Scroll className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} />
                   </button>
 
                   <LegbaArchButton
@@ -460,18 +457,18 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
               <button
                 type="button"
                 onClick={handlePrevVideo}
-                className="hidden md:flex absolute left-4 lg:left-8 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+                className="hidden md:flex absolute left-4 lg:left-8 z-30 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/15 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
                 title="Histoire précédente"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <NavRetourIcon className="w-5 h-5" />
               </button>
               <button
                 type="button"
                 onClick={handleNextVideo}
-                className="hidden md:flex absolute right-4 lg:right-8 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+                className="hidden md:flex absolute right-4 lg:right-8 z-30 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/15 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
                 title="Histoire suivante"
               >
-                <ChevronRight className="w-5 h-5" />
+                <NavSuivantIcon className="w-5 h-5" />
               </button>
             </>
           )}
@@ -484,7 +481,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
             }}
           >
             <div
-              className={`relative ${STAGE_CARD_DIMENSIONS_CLASS} rounded-2xl sm:rounded-3xl overflow-hidden border border-stone-200/90 bg-[#121F4B] text-white flex flex-col justify-between select-none shadow-2xl ring-1 ring-white/20`}
+              className={`relative ${STAGE_CARD_DIMENSIONS_CLASS} rounded-2xl sm:rounded-3xl overflow-hidden border border-stone-200/90 bg-[#0C0A09] text-white flex flex-col justify-between select-none shadow-2xl ring-1 ring-white/20`}
               style={{
                 transform: `translateY(${dragOffsetY}px) translateZ(${STAGE_CENTER_TRANSLATE_Z}px)`,
                 transition: isDraggingY ? 'none' : 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -507,7 +504,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                   onEnded={handleNextVideo}
                   className="w-full h-full object-cover pointer-events-none"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
               </div>
 
               <UnifiedVideoCardOverlay
@@ -522,22 +519,22 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                           e.stopPropagation();
                           handleBackToCarousel();
                         }}
-                        className="px-2.5 py-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 font-editorial text-xs font-semibold text-white tracking-wide shadow-md flex items-center gap-1.5 truncate max-w-full transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-full bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 font-editorial text-xs font-semibold text-[#FBF8F4] tracking-wide shadow-md flex items-center gap-1.5 truncate max-w-full transition-colors cursor-pointer"
                         title="Revenir aux Focus"
                       >
-                        <ArrowLeft className="w-3.5 h-3.5 shrink-0 text-white/90" />
+                        <NavRetourIcon className="w-4 h-4 shrink-0 text-[#FBF8F4]" strokeWidth={2.1} />
                         <span className="truncate">{currentFocus.titre}</span>
                       </button>
 
                       {currentFocus.commandite && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-[#FFE7A3]/40 text-[10px] font-semibold text-[#FFE7A3] shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-[#2A1A14]/75 backdrop-blur-sm border border-[#FFE7A3]/40 text-[10px] font-semibold text-[#FFE7A3] shrink-0">
                           Sponsorisé
                         </span>
                       )}
                     </div>
 
                     {roleBadgeText && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#121F4B]/65 backdrop-blur-sm border border-white/20 text-[10.5px] font-semibold text-[#FFE7A3] tracking-wide shadow-xs capitalize">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#2A1A14]/70 backdrop-blur-sm border border-[#FBF8F4]/20 text-[10.5px] font-semibold text-[#FFE7A3] tracking-wide shadow-xs capitalize">
                         {roleBadgeText}
                       </span>
                     )}
@@ -561,6 +558,29 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                   onNavigate?.({
                     type: 'profile',
                     protagonistId: currentVideo.protagonistId || 'senan-agossa'
+                  })
+                }
+                creditsTitle={currentVideo.questionTitle || currentFocus.titre}
+                creditsSeriesTitle={currentFocus.titre}
+                credits={{
+                  casting: [
+                    {
+                      name: currentVideo.authorName,
+                      roleOrCharacter: roleBadgeText || currentFocus.titre,
+                      avatarUrl: currentVideo.authorAvatar,
+                      protagonistId: currentVideo.protagonistId
+                    }
+                  ],
+                  director: { name: 'Alain Kpatoukpa' },
+                  camera: { name: 'Armel Hounkpatin' },
+                  editing: { name: 'Sonia Dossou' },
+                  sound: { name: 'Mathieu Houndé' },
+                  postProduction: []
+                }}
+                onNavigateToProfile={(id) =>
+                  onNavigate?.({
+                    type: 'profile',
+                    protagonistId: id
                   })
                 }
               >
@@ -631,7 +651,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                 className={`w-7.5 h-7.5 rounded-xl border flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-xs hover:scale-105 active:scale-95 ${
                   isSynopsisPlaying || isSynopsisLoading
                     ? 'bg-[#A2482B] border-[#A2482B] text-white'
-                    : 'bg-[#1F44A8] hover:bg-[#A2482B] border-[#1F44A8]/20 hover:border-[#A2482B] text-white'
+                    : 'bg-[#1C1917] hover:bg-[#A2482B] border-[#1C1917]/20 hover:border-[#A2482B] text-white'
                 }`}
                 title={
                   isSynopsisLoading

@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
-  ChevronLeft, 
-  ChevronRight, 
   Play,
   Pause, 
   Volume2, 
@@ -15,7 +13,7 @@ import {
 import { Dimension, SousCategorie } from '../data/dimensionsData';
 import { AffiliationPerson, ViewScreen } from '../types';
 import { DimensionIcon } from './DimensionIcon';
-import { ProfileSoloIcon, TvPlayerIcon } from './YonywoodBrandIcons';
+import { ProfileSoloIcon, TvPlayerIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
 import { VideoReportModal } from './VideoReportModal';
 import { celestialAudio } from '../utils/celestialAudio';
 import { get16StoriesForTopic } from '../data/explorerTopicsData';
@@ -301,10 +299,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-prev-door-btn"
               onClick={onPrevDoor}
-              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Porte précédente"
+              aria-label="Porte précédente"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
 
@@ -330,7 +329,7 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                 celestialAudio.playOrbSelect();
               }}
               style={{ transform: `translateX(${swipeOffset}px)` }}
-              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl flex flex-col justify-between p-3.5 sm:p-4.5 relative select-none shrink-0 transition-transform duration-100 cursor-pointer"
+              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl flex flex-col justify-between p-3.5 sm:p-4.5 relative select-none shrink-0 transition-transform duration-100 cursor-pointer"
             >
               {/* Fond visuel permanent de la Porte */}
               <img
@@ -361,11 +360,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
               )}
 
               {/* Voile cinématographique clair (modèle Studio / Coproduction) */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/70 via-transparent to-[#121F4B]/22 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
               {/* HAUT : Titre seul de la porte dans une pilule sobre + Déclencheur vidéo en haut à droite */}
               <div className="relative z-20 flex items-center justify-between pointer-events-auto">
-                <div className="px-3.5 py-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[11px] sm:text-xs font-semibold text-white shadow-sm tracking-wide">
+                <div className="px-3.5 py-1.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[11px] sm:text-xs font-semibold text-white shadow-sm tracking-wide">
                   <span>{currentSwipeDoor.label}</span>
                 </div>
 
@@ -373,10 +372,10 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                   {isPlayingStep1 && (
                     <button
                       onClick={toggleMute}
-                      className="p-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 hover:border-[#A2482B] transition-colors cursor-pointer"
+                      className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-colors cursor-pointer"
                       title={isMuted ? 'Activer le son' : 'Couper le son'}
                     >
-                      {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {isMuted ? <VolumeX className="w-4 h-4 text-[#FBF8F4]" /> : <Volume2 className="w-4 h-4 text-[#FBF8F4]" />}
                     </button>
                   )}
                   {/* Déclencheur lecteur vidéo vintage officiel TvPlayerIcon en haut à droite */}
@@ -385,13 +384,13 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                       e.stopPropagation();
                       togglePlay1();
                     }}
-                    className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
+                    className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
                     title={isPlayingStep1 ? 'Mettre en pause' : 'Lire la vidéo'}
                   >
                     {isPlayingStep1 ? (
-                      <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white text-white" />
+                      <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                     ) : (
-                      <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-white transition-transform" strokeWidth={1.6} />
+                      <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#FBF8F4] transition-transform" strokeWidth={1.85} />
                     )}
                   </button>
                 </div>
@@ -403,10 +402,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-next-door-btn"
               onClick={onNextDoor}
-              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Porte suivante"
+              aria-label="Porte suivante"
             >
-              <ChevronRight className="w-5 h-5" />
+              <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
           </div>
@@ -424,10 +424,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-prev-sub-btn"
               onClick={onPrevSub}
-              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Direction précédente"
+              aria-label="Direction précédente"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
 
@@ -455,7 +456,7 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                 celestialAudio.playOrbSelect();
               }}
               style={{ transform: `translateX(${swipeOffset}px)` }}
-              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl flex flex-col justify-between p-3.5 sm:p-4.5 relative select-none shrink-0 transition-transform duration-100 cursor-pointer"
+              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl flex flex-col justify-between p-3.5 sm:p-4.5 relative select-none shrink-0 transition-transform duration-100 cursor-pointer"
             >
               {/* Image d'art céleste composée de la Direction */}
               <img
@@ -485,11 +486,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
               )}
 
               {/* Voile cinématographique */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/70 via-transparent to-[#121F4B]/22 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
               {/* HAUT : Icône + Titre de la direction dans une pilule sobre */}
               <div className="relative z-20 flex items-center justify-between">
-                <div className="px-3.5 py-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[11px] sm:text-xs font-semibold text-white shadow-sm tracking-wide flex items-center gap-1.5 max-w-[85%]">
+                <div className="px-3.5 py-1.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[11px] sm:text-xs font-semibold text-white shadow-sm tracking-wide flex items-center gap-1.5 max-w-[85%]">
                   <DimensionIcon 
                     name={effectiveSubcategory.icone} 
                     size={14} 
@@ -502,10 +503,10 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                   {isPlayingStep2 && (
                     <button
                       onClick={toggleMute}
-                      className="p-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 hover:border-[#A2482B] transition-colors cursor-pointer shrink-0"
+                      className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                       title={isMuted ? 'Activer le son' : 'Couper le son'}
                     >
-                      {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {isMuted ? <VolumeX className="w-4 h-4 text-[#FBF8F4]" /> : <Volume2 className="w-4 h-4 text-[#FBF8F4]" />}
                     </button>
                   )}
                   {/* Déclencheur lecteur vidéo vintage officiel TvPlayerIcon en haut à droite */}
@@ -514,13 +515,13 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
                       e.stopPropagation();
                       togglePlay2();
                     }}
-                    className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
+                    className="w-8.5 h-8.5 sm:w-9.5 sm:h-9.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
                     title={isPlayingStep2 ? 'Mettre en pause' : 'Lire la vidéo'}
                   >
                     {isPlayingStep2 ? (
-                      <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white text-white" />
+                      <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                     ) : (
-                      <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-white transition-transform" strokeWidth={1.6} />
+                      <TvPlayerIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5 text-[#FBF8F4] transition-transform" strokeWidth={1.85} />
                     )}
                   </button>
                 </div>
@@ -532,10 +533,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-next-sub-btn"
               onClick={onNextSub}
-              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Direction suivante"
+              aria-label="Direction suivante"
             >
-              <ChevronRight className="w-5 h-5" />
+              <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
           </div>
@@ -553,10 +555,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-prev-person-btn"
               onClick={onPrevPerson}
-              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute left-4 lg:left-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Protagoniste précédent"
+              aria-label="Protagoniste précédent"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
 
@@ -571,7 +574,7 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
               onMouseUp={handleMouseUp}
               onMouseLeave={handleMouseUp}
               style={{ transform: `translateX(${swipeOffset}px)` }}
-              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between relative select-none shrink-0 transition-transform duration-100"
+              className="group aspect-[9/16] w-[min(calc(100vw-72px),calc((100dvh-240px)*9/16))] max-w-[218px] sm:max-w-[260px] md:max-w-[280px] h-[min(388px,calc(100dvh-240px))] sm:h-[min(460px,calc(100dvh-210px))] md:h-[min(500px,calc(100dvh-190px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between relative select-none shrink-0 transition-transform duration-100"
             >
               {/* Vidéo ou photo du protagoniste */}
               <img
@@ -601,7 +604,7 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
               )}
 
               {/* Gradient pour contraste cinématographique */}
-              <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/72 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/80 pointer-events-none" />
 
               {/* Overlay standardisé : alignement vertical strict, 6 actions, pas de croix, titre en haut à gauche et prénom épuré en bas à gauche */}
               <UnifiedVideoCardOverlay
@@ -663,10 +666,11 @@ export const SwipeModeHeritage: React.FC<SwipeModeHeritageProps> = ({
             <button
               id="swipe-next-person-btn"
               onClick={onNextPerson}
-              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="hidden sm:flex absolute right-4 lg:right-12 z-30 w-11 h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-xl items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Protagoniste suivant"
+              aria-label="Protagoniste suivant"
             >
-              <ChevronRight className="w-5 h-5" />
+              <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
             </button>
             )}
           </div>

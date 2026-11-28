@@ -241,6 +241,13 @@ export interface SeriesSponsor {
 }
 
 export interface SequenceCredits {
+  duoPortraits?: Array<{
+    name: string;
+    label?: string;
+    role?: string;
+    avatarUrl?: string;
+    protagonistId?: string;
+  }>;
   casting: Array<{
     name: string;
     roleOrCharacter: string;
@@ -249,6 +256,30 @@ export interface SequenceCredits {
     age?: number;
   }>;
   director: {
+    name: string;
+    roleTitle?: string;
+    avatarUrl?: string;
+    protagonistId?: string;
+  };
+  camera?: {
+    name: string;
+    roleTitle?: string;
+    avatarUrl?: string;
+    protagonistId?: string;
+  };
+  editing?: {
+    name: string;
+    roleTitle?: string;
+    avatarUrl?: string;
+    protagonistId?: string;
+  };
+  sound?: {
+    name: string;
+    roleTitle?: string;
+    avatarUrl?: string;
+    protagonistId?: string;
+  };
+  music?: {
     name: string;
     roleTitle?: string;
     avatarUrl?: string;

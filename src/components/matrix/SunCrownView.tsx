@@ -282,7 +282,7 @@ export const SunCrownView: React.FC<SunCrownViewProps> = ({
                 <div className="flex items-center gap-1.5 mt-2">
                   <button
                     onClick={() => onOpenStoryModal(sun)}
-                    className="px-2.5 py-1 rounded-full bg-[#1F44A8] hover:bg-[#A2482B] text-white text-[10.5px] font-medium transition-all shadow-xs cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[#1C1917] hover:bg-[#A2482B] text-white text-[10.5px] font-medium transition-all shadow-xs cursor-pointer"
                   >
                     Voir l'histoire
                   </button>
@@ -355,7 +355,7 @@ export const SunCrownView: React.FC<SunCrownViewProps> = ({
 
           {/* INFOBULLE ÉPURÉE AU SURVOL D'UN SATELLITE (SANS TEXTE PERMANENT) */}
           {hoveredSatellite && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none bg-[#121F4B]/85 text-white backdrop-blur-md px-3 py-1 rounded-full text-center shadow-lg border border-white/20 animate-in fade-in duration-150">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none bg-[#0C0A09]/85 text-white backdrop-blur-md px-3 py-1 rounded-full text-center shadow-lg border border-white/20 animate-in fade-in duration-150">
               <span className="text-xs font-semibold">{hoveredSatellite.title}</span>
               {hoveredSatellite.subtitle && (
                 <span className="text-[10px] text-amber-300 ml-1.5 font-normal">· {hoveredSatellite.subtitle}</span>

@@ -9,7 +9,6 @@ import {
 import { ViewScreen } from '../types';
 import { AuthModal } from './AuthModal';
 import { 
-  DirectorChairIcon,
   DuocumentairesTvIcon,
   PortraitsViseurIcon,
   ProfileSoloIcon,
@@ -46,7 +45,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
   };
 
   const navItems: { id: DemoTabId; label: string; icon: any; screenId: string }[] = [
-    { id: 'studio', label: 'Studio', icon: DirectorChairIcon, screenId: 'menu-demo-studio' },
+    { id: 'studio', label: 'Studio', icon: ActionClapperboardIcon, screenId: 'menu-demo-studio' },
     { id: 'duos', label: 'Miroir', icon: DuocumentairesTvIcon, screenId: 'menu-demo-duo' },
     { id: 'heritages', label: 'Casting', icon: Film, screenId: 'menu-demo-heritage' },
     { id: 'entreprise', label: 'Lumière', icon: LumiereSunDotsIcon, screenId: 'menu-demo-lumiere' },
@@ -74,11 +73,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
           {/* Gauche : Logo officiel Gbadoo */}
           <div className="flex items-center gap-3">
             <img 
-              src="/Logo Gbadoo.svg" 
+              src="/Logo_Gbadoo.svg?v=final" 
               alt="Gbadoo" 
-              width={467}
-              height={110}
-              className="h-9 sm:h-11 md:h-12 w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
+              width={460}
+              height={142}
+              className="h-[18px] sm:h-[22px] md:h-6 w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
               onClick={() => setActiveDemoTab('studio')}
             loading="eager"
             decoding="async"
@@ -142,7 +141,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
       <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none pb-3 sm:pb-4 px-2 sm:px-6">
         <nav 
           aria-label="Navigation principale démo"
-          className="pointer-events-auto max-w-[420px] sm:max-w-[450px] mx-auto bg-white/95 border border-stone-200/90 rounded-full shadow-2xl shadow-stone-900/10 px-1.5 sm:px-3 py-1.5 flex items-center justify-between gap-0.5"
+          className="pointer-events-auto max-w-[420px] sm:max-w-[450px] mx-auto bg-[#FBF8F4]/95 border border-[#2A1A14]/15 rounded-full shadow-2xl shadow-[#2A1A14]/10 px-1.5 sm:px-3 py-1.5 flex items-center justify-between gap-0.5"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -158,27 +157,27 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
                 id={item.screenId}
                 title={item.label}
                 className={`relative flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 sm:px-1.5 py-1 rounded-2xl transition-colors duration-200 group cursor-pointer ${
-                  isActive ? 'text-stone-900' : 'text-stone-500 hover:text-[#1F44A8]'
+                  isActive ? 'text-[#2A1A14]' : 'text-[#2A1A14]/65 hover:text-[#2A1A14]'
                 }`}
               >
-                {/* Capsule rectangle arrondi : bleu (#1F44A8) au repos, blanc sur fond terracotta (#A2482B) actif */}
+                {/* Capsule rectangle arrondi : crème sur fond terracotta (#9C432A) actif */}
                 <div 
                   className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
                     isActive 
-                      ? 'bg-[#A2482B] text-white shadow-sm' 
-                      : 'bg-transparent text-[#1F44A8] group-hover:bg-[#1F44A8]/8'
+                      ? 'bg-[#9C432A] text-[#FBF8F4] shadow-sm' 
+                      : 'bg-transparent text-[#2A1A14]/65 group-hover:text-[#2A1A14] group-hover:bg-[#2A1A14]/8'
                   }`}
                 >
                   <Icon 
                     className={`${item.id === 'duos' ? 'w-6 h-6 sm:w-[26px] sm:h-[26px]' : 'w-5 h-5 sm:w-[22px] sm:h-[22px]'} shrink-0 transition-transform duration-200`} 
-                    strokeWidth={item.id === 'duos' ? 1.55 : 1.75} 
+                    strokeWidth={1.85} 
                     isActive={isActive} 
                   />
                 </div>
 
                 {/* Libellé textuel */}
                 <span className={`text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10.5px] leading-tight tracking-tight mt-0.5 sm:mt-1 whitespace-nowrap text-center ${
-                  isActive ? 'text-[#A2482B] font-semibold' : 'text-stone-500 group-hover:text-[#1F44A8] font-normal'
+                  isActive ? 'text-[#9C432A] font-semibold' : 'text-[#2A1A14]/65 group-hover:text-[#2A1A14] font-normal'
                 }`}>
                   {item.label}
                 </span>

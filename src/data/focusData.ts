@@ -373,7 +373,7 @@ export const FOCUS_DATA: FocusItem[] = [
     ],
     commandite: false,
     accesOuvert: true,
-    posterUrl: encodeURI('/Posters/Focus/Votre Honneur.png?v=2'),
+    posterUrl: encodeURI('/Posters/Focus/Votre Honneur.png?v=3'),
     videos: [
       {
         id: 'focus-votre-honneur-1',
@@ -445,7 +445,7 @@ export const FOCUS_DATA: FocusItem[] = [
     ],
     commandite: false,
     accesOuvert: true,
-    posterUrl: encodeURI('/Posters/Focus/Hoxo\u0300.png?v=2'),
+    posterUrl: encodeURI('/Posters/Focus/Hoxo\u0300.png?v=3'),
     videos: [
       {
         id: 'focus-hoxo-1',
@@ -518,7 +518,7 @@ export const FOCUS_DATA: FocusItem[] = [
     ],
     commandite: false,
     accesOuvert: true,
-    posterUrl: encodeURI('/Posters/Focus/Diasporas.png?v=2'),
+    posterUrl: encodeURI('/Posters/Focus/Diasporas.png?v=3'),
     videos: [
       {
         id: 'focus-diasporas-1',
@@ -592,7 +592,7 @@ export const FOCUS_DATA: FocusItem[] = [
     ],
     commandite: false,
     accesOuvert: true,
-    posterUrl: encodeURI('/Posters/Focus/Artistes.png?v=2'),
+    posterUrl: encodeURI('/Posters/Focus/Artistes.png?v=3'),
     videos: [
       {
         id: 'focus-artistes-1',

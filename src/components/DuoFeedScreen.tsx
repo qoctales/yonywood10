@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
-  ChevronLeft, 
-  ChevronRight, 
   X, 
   Film,
   Volume2,
@@ -14,8 +12,16 @@ import { DOCUMENTARIES as MOCK_DOCS, DUOS as MOCK_DUOS } from '../data/mockData'
 import { PERSON_STORIES, ThematicStory } from '../data/thematicStoriesData';
 import { ResonanceFaceToFaceCard } from './ResonanceFaceToFaceCard';
 import { VideoCardShareModal } from './VideoCardShareModal';
+import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { StoriesStudioCoverflow } from './StoriesStudioCoverflow';
-import { ProfileSoloIcon, TvPlayerIcon, RoundedSwipeArrowsIcon } from './YonywoodBrandIcons';
+import {
+  ProfileSoloIcon,
+  TvPlayerIcon,
+  RoundedSwipeArrowsIcon,
+  DirectorChairIcon,
+  NavRetourIcon,
+  NavSuivantIcon
+} from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { getBlockedVideoIds } from '../utils/blockedContent';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
@@ -77,6 +83,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
 
   // Modales
   const [showQuestionModal, setShowQuestionModal] = useState(false);
+  const [isCreditsModalOpen, setIsCreditsModalOpen] = useState(false);
   const [shareModalItem, setShareModalItem] = useState<{ title: string; id: string } | null>(null);
 
   // Suivi du temps de visionnage réel par vidéo (A et B) pour autoriser l'évaluation (>= 60 s chacune)
@@ -560,9 +567,9 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
       {/* ========================================================================= */}
       {SHOW_TOP_STORIES_BANNER && (
       <div 
-        className="w-full shrink-0 z-30 border-none shadow-none rounded-none bg-[#1F44A8]"
+        className="w-full shrink-0 z-30 border-none shadow-none rounded-none bg-[#1C1917]"
         style={{ 
-          backgroundColor: '#1F44A8'
+          backgroundColor: '#1C1917'
         }}
       >
         <div className="w-full max-w-3xl mx-auto px-3 sm:px-4 pt-1.5 pb-2 shrink-0 h-[68px] sm:h-[76px] flex items-center overflow-hidden">
@@ -583,10 +590,10 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                 title={`${story.authorName} — Story ${story.themeLabel}`}
               >
                 <div 
-                  className="w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-2xl p-0.5 border border-white/25 group-hover:border-[#A2482B] transition-all group-hover:scale-105 bg-[#163385]"
-                  style={{ boxShadow: 'var(--story-ring-shadow, 0 1px 8px rgba(31, 68, 168, 0.45))' }}
+                  className="w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-2xl p-0.5 border border-white/25 group-hover:border-[#A2482B] transition-all group-hover:scale-105 bg-[#0C0A09]"
+                  style={{ boxShadow: 'var(--story-ring-shadow, 0 1px 8px rgba(28, 25, 23, 0.45))' }}
                 >
-                  <div className="w-full h-full rounded-xl overflow-hidden bg-[#163385] relative">
+                  <div className="w-full h-full rounded-xl overflow-hidden bg-[#0C0A09] relative">
                     <img 
                       src={story.authorAvatar} 
                       alt="" 
@@ -612,10 +619,10 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
         {SHOW_CAROUSEL_ARROWS && (
         <button
           onClick={prevSlide}
-          className="hidden md:flex absolute left-4 lg:left-8 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+          className="hidden md:flex absolute left-4 lg:left-8 z-30 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/15 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
           title="Précédent"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <NavRetourIcon className="w-5 h-5" />
         </button>
         )}
 
@@ -623,10 +630,10 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
         {SHOW_CAROUSEL_ARROWS && (
         <button
           onClick={nextSlide}
-          className="hidden md:flex absolute right-4 lg:right-8 z-30 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+          className="hidden md:flex absolute right-4 lg:right-8 z-30 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/15 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
           title="Suivant"
         >
-          <ChevronRight className="w-5 h-5" />
+          <NavSuivantIcon className="w-5 h-5" />
         </button>
         )}
 
@@ -709,7 +716,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                       transition: isDragging ? 'none' : 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.26s ease'
                     }}
                     className={`absolute ${STAGE_CARD_DIMENSIONS_CLASS} rounded-2xl sm:rounded-3xl overflow-hidden border ${
-                      idx === 1 ? 'bg-[#A2482B]' : 'bg-[#1F44A8]'
+                      idx === 1 ? 'bg-[#A2482B]' : 'bg-[#1C1917]'
                     } text-white flex flex-col justify-between select-none ${
                       isCenter 
                         ? idx === 1
@@ -755,7 +762,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                           <>
                             {/* EN-TÊTE DE CARTE : TITRE DE LA SÉRIE EN HAUT À GAUCHE & BOUTON TÉLÉ EN HAUT À DROITE */}
                             <div className="relative z-20 pt-3.5 px-3 flex items-center justify-between gap-1 pointer-events-auto min-w-0">
-                              <div className="inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md">
+                              <div className="inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md">
                                 <span className="font-editorial text-[8px] sm:text-[10px] font-semibold text-white tracking-wide leading-tight select-none">
                                   {formatFirstLetterOnly(rawSeriesTitle)}
                                 </span>
@@ -770,12 +777,12 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                 }}
                                 className={`w-8.5 h-8.5 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-95 ${
                                   isThisVideoPlaying 
-                                    ? 'bg-[#A2482B] text-white border border-[#8A3B22]' 
-                                    : 'bg-[#121F4B]/70 backdrop-blur-sm text-white border border-white/20 hover:bg-[#A2482B]'
+                                    ? 'bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/40' 
+                                    : 'bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] border border-[#FBF8F4]/25 hover:bg-[#9C432A]'
                                 }`}
                                 title={isThisVideoPlaying ? 'Mettre en pause' : 'Lancer la vidéo'}
                               >
-                                <TvPlayerIcon className="w-5 h-5 text-current" />
+                                <TvPlayerIcon className="w-5 h-5 text-current" strokeWidth={1.85} />
                               </button>
                             </div>
 
@@ -803,10 +810,10 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                   className="w-full h-full object-cover pointer-events-none"
                                 />
                               )}
-                              <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/70 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
                             </div>
 
-                            {/* COLONNE D'ACTIONS LATÉRALE DROITE (ÉPURÉE : MUTE, PROTAGONISTE MIROIR, PORTRAIT, PARTAGE) */}
+                            {/* COLONNE D'ACTIONS LATÉRALE DROITE (MUTE, PROTAGONISTE MIROIR, PORTRAIT, GÉNÉRIQUE, PARTAGE) */}
                             <div className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2.5 pointer-events-auto">
                               {/* 1. Mute toggle si vidéo en lecture */}
                               {isThisVideoPlaying && (
@@ -816,14 +823,14 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                     e.stopPropagation();
                                     setIsMuted(m => !m);
                                   }}
-                                  className="w-8.5 h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm text-white hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 group"
+                                  className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 group"
                                   title={isMuted ? 'Activer le son' : 'Couper le son'}
                                   aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
                                 >
                                   {isMuted ? (
-                                    <VolumeX className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
+                                    <VolumeX className="w-4.5 h-4.5 text-[#FBF8F4] group-hover:scale-110 transition-transform" />
                                   ) : (
-                                    <Volume2 className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
+                                    <Volume2 className="w-4.5 h-4.5 text-[#FBF8F4] group-hover:scale-110 transition-transform" />
                                   )}
                                 </button>
                               )}
@@ -835,7 +842,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                   e.stopPropagation();
                                   goToSlide(otherSlideTarget as 0 | 2);
                                 }}
-                                className="w-9 h-9 rounded-xl overflow-hidden p-0.5 border border-white/30 hover:border-[#A2482B] shadow-md flex items-center justify-center transition-all cursor-pointer group active:scale-95 bg-[#121F4B]/70 backdrop-blur-sm"
+                                className="w-9 h-9 rounded-xl overflow-hidden p-0.5 border border-[#FBF8F4]/30 hover:border-[#9C432A] shadow-md flex items-center justify-center transition-all cursor-pointer group active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm"
                                 title={`Passer à la vidéo de ${otherFirstName}`}
                               >
                                 <img 
@@ -855,23 +862,37 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                   e.stopPropagation();
                                   onNavigate({ type: 'profile', protagonistId: protagonist.id });
                                 }}
-                                className="w-8.5 h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm text-white hover:bg-[#A2482B] border border-white/20 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
+                                className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] hover:bg-[#9C432A] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
                                 title={`Portrait de ${pFirstName}`}
                               >
-                                <ProfileSoloIcon className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
+                                <ProfileSoloIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} />
                               </button>
 
-                              {/* 4. Icône Partage */}
+                              {/* 4. Générique (Fauteuil de réalisateur) sous le profil, au-dessus du partage */}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsCreditsModalOpen(true);
+                                }}
+                                className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 group"
+                                title="Générique"
+                                aria-label="Générique"
+                              >
+                                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} title="Générique" />
+                              </button>
+
+                              {/* 5. Icône Partage */}
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setShareModalItem({ title: `Duo : ${protagonist.name}`, id: protagonist.id });
                                 }}
-                                className="w-8.5 h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm text-white hover:bg-[#A2482B] border border-white/20 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
+                                className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] hover:bg-[#9C432A] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
                                 title="Partager"
                               >
-                                <ShareIcon className="w-4 h-4" />
+                                <ShareIcon className="w-4.5 h-4.5 text-[#FBF8F4]" />
                               </button>
                             </div>
 
@@ -923,7 +944,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
       {/* ========================================================================= */}
       {showQuestionModal && (
         <div 
-          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#121F4B]/75 select-none"
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-[#0C0A09]/75 select-none"
           onClick={() => setShowQuestionModal(false)}
         >
           <div 
@@ -943,6 +964,34 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
             </p>
           </div>
         </div>
+      )}
+
+      {/* Modale Générique du Duocumentaire (2 portraits + rôles structurés) */}
+      {currentDuo && pA && pB && (
+        <SequenceCreditsModal
+          isOpen={isCreditsModalOpen}
+          onClose={() => setIsCreditsModalOpen(false)}
+          title={currentDuo.questionTitle || duoQuestion || rawSeriesTitle}
+          seriesTitle={rawSeriesTitle}
+          duoPortraits={[
+            {
+              name: pA.name,
+              label: 'Personnage A',
+              role: pA.role,
+              avatarUrl: pA.photoUrl,
+              protagonistId: pA.id
+            },
+            {
+              name: pB.name,
+              label: 'Personnage B',
+              role: pB.role,
+              avatarUrl: pB.photoUrl,
+              protagonistId: pB.id
+            }
+          ]}
+          credits={currentDuo.credits}
+          onNavigateToProfile={(protagonistId) => onNavigate({ type: 'profile', protagonistId })}
+        />
       )}
 
       {/* Modale Partage */}

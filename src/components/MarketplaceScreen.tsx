@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, Suspense } from 'react';
 import { ViewScreen, AffiliationPerson } from '../types';
-import { ActionClapperboardIcon } from './YonywoodBrandIcons';
+import { CoproductionIrisIcon } from './YonywoodBrandIcons';
 import { FocusVideoCard } from './FocusVideoCard';
 import { VideoCardShareModal } from './VideoCardShareModal';
 import { ACTION_SHAREHOLDERS, ActionShareholderProfile } from '../data/actionShareholdersData';
@@ -179,7 +179,7 @@ const ActionShareholdersFeed: React.FC<{ onNavigate: (screen: ViewScreen) => voi
 
       {seriesModalPerson && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/80 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/80 animate-in fade-in duration-200"
           onClick={(e) => {
             e.stopPropagation();
             setSeriesModalPerson(null);
@@ -189,10 +189,10 @@ const ActionShareholdersFeed: React.FC<{ onNavigate: (screen: ViewScreen) => voi
             className="w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] bg-[#FAF7F2] rounded-3xl p-4 sm:p-5 shadow-2xl border border-stone-200 space-y-3 animate-in zoom-in-95 duration-200 text-stone-800 select-none"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* En-tête épuré : Icône Clap + Titre « Coproduction » */}
+            {/* En-tête épuré : Icône Coproduction + Titre « Coproduction » */}
             <div className="flex items-center gap-2.5 border-b border-stone-200/80 pb-2.5">
-              <div className="w-7.5 h-7.5 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                <ActionClapperboardIcon className="w-3.5 h-3.5" />
+              <div className="w-7.5 h-7.5 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
+                <CoproductionIrisIcon className="w-4 h-4" active={true} />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
                 <h3 className="font-editorial text-sm sm:text-base font-semibold text-stone-900 leading-snug">

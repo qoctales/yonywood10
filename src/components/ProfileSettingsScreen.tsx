@@ -698,7 +698,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
           normalizedCategory === 'parcours'
             ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-[0_0_12px_rgba(162,72,43,0.6)]'
-            : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95'
+            : 'bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95'
         }`}
         title="Parcours de vie"
         aria-label="Parcours de vie"
@@ -714,15 +714,15 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             e.stopPropagation();
             setActiveCategory('produits');
           }}
-          className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+          className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
             activeCategory === 'produits' || activeCategory === 'offre' || activeCategory === 'production'
-              ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-[0_0_12px_rgba(162,72,43,0.6)]'
-              : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95'
+              ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_12px_rgba(156,67,42,0.55)]'
+              : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
           }`}
           title="Produits et services"
           aria-label="Produits et services"
         >
-          <ProduitsServicesIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.75} />
+          <ProduitsServicesIcon className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
         </button>
       )}
 
@@ -733,15 +733,15 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           e.stopPropagation();
           setActiveCategory('projets');
         }}
-        className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+        className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
           normalizedCategory === 'projets'
-            ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-[0_0_12px_rgba(162,72,43,0.6)]'
-            : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95'
+            ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_12px_rgba(156,67,42,0.55)]'
+            : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
         }`}
         title="Initiative personnelle"
         aria-label="Initiative personnelle"
       >
-        <ProjetsIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.75} />
+        <ProjetsIcon className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
       </button>
 
       {/* Catégorie masquée : Besoins (conservée dans le code sans affichage) */}
@@ -752,15 +752,15 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             e.stopPropagation();
             setActiveCategory('besoins');
           }}
-          className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+          className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
             activeCategory === 'besoins' || activeCategory === 'appel'
-              ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-[0_0_12px_rgba(162,72,43,0.6)]'
-              : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95'
+              ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_12px_rgba(156,67,42,0.55)]'
+              : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
           }`}
           title="Besoins exprimés"
           aria-label="Besoins exprimés"
         >
-          <BesoinsHandsIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.75} />
+          <BesoinsHandsIcon className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
         </button>
       )}
 
@@ -771,11 +771,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           e.stopPropagation();
           onNavigate({ type: 'messaging' });
         }}
-        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95"
+        className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
         title="Messagerie"
         aria-label="Messagerie"
       >
-        <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+        <MessageSquare className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
       </button>
 
       {/* 4 (Propriétaire uniquement). Paramètres */}
@@ -786,11 +786,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             e.stopPropagation();
             onNavigate({ type: 'settings', returnTo: 'profile' });
           }}
-          className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95"
+          className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
           title="Paramètres"
           aria-label="Paramètres"
         >
-          <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.8} />
+          <Settings className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
         </button>
       )}
 
@@ -801,11 +801,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           e.stopPropagation();
           handleShareVideo();
         }}
-        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border-white/20 hover:border-[#A2482B] text-white/95"
+        className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
         title="Partager"
         aria-label="Partager"
       >
-        <ShareIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+        <ShareIcon className="w-4 h-4 text-[#FBF8F4]" />
       </button>
     </div>
   ), [activeCategory, normalizedCategory, isOwner, onNavigate]);
@@ -871,7 +871,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
     <div className="w-full h-full max-h-full pb-20 sm:pb-24 pt-safe overflow-hidden flex flex-col justify-between text-[#1C1917] select-none bg-transparent">
       {/* TOAST SUCCÈS */}
       {shareToast && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-sm w-full px-4 py-2.5 rounded-2xl bg-[#1F44A8] text-white border border-white/20 text-xs font-semibold flex items-center gap-2 shadow-xl animate-in fade-in">
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-sm w-full px-4 py-2.5 rounded-2xl bg-[#1C1917] text-white border border-white/20 text-xs font-semibold flex items-center gap-2 shadow-xl animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{shareToast}</span>
         </div>
@@ -881,7 +881,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
         {totalItemsInActiveCategory === 0 || !currentSimulationItem ? (
           <div className="flex-1 flex items-center justify-center min-h-0 py-1">
-            <div className="aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white border border-white/25 relative flex flex-col justify-between p-4 sm:p-5 text-center my-auto">
+            <div className="aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white border border-white/25 relative flex flex-col justify-between p-4 sm:p-5 text-center my-auto">
               <div className="my-auto flex flex-col items-center justify-center space-y-3 px-2">
                 <div className="w-12 h-12 rounded-full bg-[#A2482B]/20 text-[#A2482B] flex items-center justify-center border border-[#A2482B]/40">
                   <Video className="w-6 h-6 text-[#A2482B]" />
@@ -944,12 +944,12 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                     />
                   )}
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
                   <UnifiedVideoCardOverlay
                     titleBadge={getBadgeTitleForItem(item)}
                     topLeftSlot={
-                      <div className="inline-flex w-fit max-w-full min-w-0 items-center rounded-full px-2.5 py-1 bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md">
+                      <div className="inline-flex w-fit max-w-full min-w-0 items-center rounded-full px-2.5 py-1 bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md">
                         <span
                           className="font-editorial text-[8.5px] sm:text-[9.5px] md:text-[10.5px] font-semibold text-white leading-tight tracking-wide select-none truncate"
                           title={formatFirstLetterOnly(getBadgeTitleForItem(item))}
@@ -997,7 +997,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       {/* ========================================================================= */}
       {isShareModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#121F4B]/75 flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/75 flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
           onClick={() => setIsShareModalOpen(false)}
         >
           <div
@@ -1064,7 +1064,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                 rel="noopener noreferrer"
                 className="flex items-center gap-2.5 p-3 rounded-2xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-900 text-xs font-bold transition-all"
               >
-                <span className="w-6 h-6 rounded-full bg-[#1F44A8] text-white flex items-center justify-center text-[10px] font-black">𝕏</span>
+                <span className="w-6 h-6 rounded-full bg-[#1C1917] text-white flex items-center justify-center text-[10px] font-black">𝕏</span>
                 <span>Twitter / X</span>
               </a>
 
@@ -1134,7 +1134,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                   );
                   setTimeout(() => setShareToast(null), 3000);
                 }}
-                className="w-full h-11 px-4 rounded-xl bg-[#1F44A8] hover:bg-[#A2482B] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer active:scale-[0.98]"
+                className="w-full h-11 px-4 rounded-xl bg-[#1C1917] hover:bg-[#A2482B] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer active:scale-[0.98]"
               >
                 <Copy className="w-4 h-4 text-white" />
                 <span>
@@ -1151,7 +1151,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       {/* ========================================================================= */}
       {isInviteModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#121F4B]/75 flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/75 flex items-center justify-center p-3 sm:p-4 animate-in fade-in"
           onClick={() => setIsInviteModalOpen(false)}
         >
           <div

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { NavSuivantIcon } from '../YonywoodBrandIcons';
 
 export function playLegbaKnock(): void {
   // Son désactivé
@@ -110,54 +111,15 @@ export const LegbaArchButton: React.FC<LegbaArchButtonProps> = ({
     <button
       type="button"
       aria-label="Valider"
+      title="Valider"
       aria-pressed={isOn}
       onClick={handleClick}
-      className={`legba-arch-btn ${isOn ? 'on' : ''} relative w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer shadow-md hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F0E8DC]/75 before:content-[''] before:absolute before:-inset-1.5 ${className}`}
+      className={`legba-arch-btn ${isOn ? 'on' : ''} relative w-8.5 h-8.5 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer shadow-md hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBF8F4]/75 before:content-[''] before:absolute before:-inset-1.5 ${className}`}
     >
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {isOn ? 'Choix validé' : ''}
       </span>
-      <svg
-        className="clap w-4 h-4 sm:w-[17px] sm:h-[17px] overflow-visible block"
-        viewBox="0 0 24 24"
-        fill="none"
-        overflow="visible"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <g transform="translate(12 13.5)">
-          <circle className="clap__ring" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
-        </g>
-        <g className="clap__shake">
-          {/* Boîtier inférieur de la claquette */}
-          <path
-            d="M 3 11 H 21 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 Z"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          {/* Bras supérieur articulé à la charnière (3, 11) */}
-          <g transform="translate(3 11)">
-            <g className="clap__arm">
-              <path
-                d="M 0 0 V -2.4 A 1.7 1.7 0 0 1 1.7 -4.1 H 16.4 A 1.6 1.6 0 0 1 18 -2.5 V 0 Z"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                className="clap__stripes"
-                d="M 4.4 -4.0 L 7.2 -0.1 M 10.6 -4.0 L 13.4 -0.1"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-              />
-            </g>
-          </g>
-        </g>
-      </svg>
+      <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={2.1} title="Valider" />
     </button>
   );
 };

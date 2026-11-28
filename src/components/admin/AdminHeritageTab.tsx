@@ -322,7 +322,7 @@ export const AdminHeritageTab: React.FC<AdminHeritageTabProps> = ({
                 className="bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-xs hover:border-[#A2482B]/40 transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="h-32 w-full relative bg-[#1F44A8]">
+                  <div className="h-32 w-full relative bg-[#1C1917]">
                     <img 
                       src={them.coverImage} 
                       alt={them.title} 
@@ -417,7 +417,7 @@ export const AdminHeritageTab: React.FC<AdminHeritageTabProps> = ({
 
       {/* MODAL D'EXAMEN APPROFONDI D'UNE HISTOIRE */}
       {examiningStory && (
-        <div className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-stone-200 my-8 space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-stone-100">
               <div>

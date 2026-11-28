@@ -815,7 +815,7 @@ export const INITIAL_ADVERTISING_CAMPAIGNS: AdvertisingCampaign[] = [
     id: 'camp-1',
     title: 'Sponsoring Majeur — Transmission Vivante',
     brandName: 'Maison Dixeat & Artisans',
-    brandLogo: '/Logo Gbadoo.svg',
+    brandLogo: '/Logo_Gbadoo.svg',
     targetThematiqueId: 'th-competences',
     targetThematiqueTitle: 'Compétences & Métiers d\'Art',
     targetSeriesId: 'bambous-irokos',

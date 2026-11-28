@@ -221,7 +221,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
 
       {/* TOAST SUCCÈS CONFIRMATION */}
       {confirmToast && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-sm px-4 py-2.5 rounded-2xl bg-[#1F44A8] text-white text-xs font-semibold flex items-center gap-2 shadow-2xl animate-in fade-in">
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-sm px-4 py-2.5 rounded-2xl bg-[#1C1917] text-white text-xs font-semibold flex items-center gap-2 shadow-2xl animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{confirmToast}</span>
         </div>
@@ -394,7 +394,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
         {activeTab === 'parts' && (
           <div className="space-y-3">
             {/* Résumé de portefeuille */}
-            <div className="bg-[#1F44A8] text-white p-4 rounded-2xl flex items-center justify-between shadow-lg">
+            <div className="bg-[#1C1917] text-white p-4 rounded-2xl flex items-center justify-between shadow-lg">
               <div>
                 <p className="text-xs text-white/75 uppercase tracking-wider font-semibold">Portefeuille Coproductions</p>
                 <h3 className="font-editorial text-2xl font-bold text-white mt-0.5">

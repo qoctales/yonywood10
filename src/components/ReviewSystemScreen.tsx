@@ -41,7 +41,7 @@ export const ReviewSystemScreen: React.FC<ReviewSystemScreenProps> = ({ onNaviga
       <div className="flex items-center justify-between">
         <button
           onClick={() => onNavigate({ type: 'home' })}
-          className="text-xs font-semibold text-[#8B6845] hover:text-[#1F44A8] flex items-center gap-1.5"
+          className="text-xs font-semibold text-[#8B6845] hover:text-[#1C1917] flex items-center gap-1.5"
         >
           <ArrowLeft className="w-4 h-4 text-[#A2482B]" />
           <span>Retour à la forêt</span>
@@ -99,7 +99,7 @@ export const ReviewSystemScreen: React.FC<ReviewSystemScreenProps> = ({ onNaviga
             </div>
 
             {/* Video preview simulation */}
-            <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden bg-[#121F4B] group">
+            <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden bg-[#0C0A09] group">
               <img
                 src={selectedCandidate.videoCoverUrl}
                 alt={selectedCandidate.storyTitle}
@@ -107,12 +107,12 @@ export const ReviewSystemScreen: React.FC<ReviewSystemScreenProps> = ({ onNaviga
                 loading="lazy"
                 decoding="async"
               />
-              <div className="absolute inset-0 bg-[#121F4B]/30 flex items-center justify-center">
+              <div className="absolute inset-0 bg-[#0C0A09]/30 flex items-center justify-center">
                 <div className="w-16 h-16 rounded-full bg-[#A2482B] flex items-center justify-center text-white shadow-lg">
                   <Play className="w-7 h-7 fill-white text-white ml-0.5" />
                 </div>
               </div>
-              <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs px-3 py-1.5 rounded-lg bg-[#121F4B]/72 backdrop-blur-sm border border-white/15">
+              <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs px-3 py-1.5 rounded-lg bg-[#0C0A09]/72 backdrop-blur-sm border border-white/15">
                 <span>Candidat : {selectedCandidate.candidateName}</span>
                 <span className="font-mono">{selectedCandidate.duration}</span>
               </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { NavRetourIcon } from '../YonywoodBrandIcons';
 
 export interface BreadcrumbItem {
   label: string;
@@ -36,32 +36,34 @@ export const StageBreadcrumb: React.FC<StageBreadcrumbProps> = ({
               <button
                 type="button"
                 onClick={item.onClick}
-                className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0 min-h-[36px]"
+                className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0 min-h-[36px]"
                 title={`Revenir à ${item.label}`}
               >
                 {idx === 0 && (
-                  <ChevronLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform shrink-0" />
+                  <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                    <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+                  </span>
                 )}
                 <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">
                   {item.label}
                 </span>
               </button>
             ) : (
-              <span className="text-[11px] sm:text-sm font-medium text-stone-500 whitespace-nowrap py-1 shrink-0">
+              <span className="text-[11px] sm:text-sm font-medium text-[#2A1A14]/70 whitespace-nowrap py-1 shrink-0">
                 {item.label}
               </span>
             )}
-            <span className="text-stone-300 font-light text-xs shrink-0" aria-hidden="true">
+            <span className="text-[#2A1A14]/35 font-light text-xs shrink-0" aria-hidden="true">
               ›
             </span>
           </React.Fragment>
         ))}
 
         <div className="relative flex items-center h-full min-w-0">
-          <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-none whitespace-nowrap pr-2 select-none truncate">
+          <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-none whitespace-nowrap pr-2 select-none truncate">
             {current.label}
           </span>
-          <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+          <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
         </div>
       </nav>
 

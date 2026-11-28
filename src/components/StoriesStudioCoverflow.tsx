@@ -1,15 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   X, 
-  ChevronLeft, 
-  ChevronRight, 
   Volume2, 
   VolumeX,
   Pause
 } from 'lucide-react';
 import { ThematicStory } from '../data/thematicStoriesData';
 import { celestialAudio } from '../utils/celestialAudio';
-import { TvPlayerIcon, DoorArchIcon } from './YonywoodBrandIcons';
+import { TvPlayerIcon, DoorArchIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 
@@ -222,10 +220,11 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
         {SHOW_CAROUSEL_ARROWS && (
         <button
           onClick={goToPrev}
-          className="hidden sm:flex absolute left-2 sm:left-4 md:left-8 z-40 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+          className="hidden sm:flex absolute left-2 sm:left-4 md:left-8 z-40 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
           title="Story précédente"
+          aria-label="Story précédente"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
         </button>
         )}
 
@@ -233,10 +232,11 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
         {SHOW_CAROUSEL_ARROWS && (
         <button
           onClick={goToNext}
-          className="hidden sm:flex absolute right-2 sm:right-4 md:right-8 z-40 w-10 h-10 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-stone-200 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+          className="hidden sm:flex absolute right-2 sm:right-4 md:right-8 z-40 w-10 h-10 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
           title="Story suivante"
+          aria-label="Story suivante"
         >
-          <ChevronRight className="w-5 h-5" />
+          <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
         </button>
         )}
 
@@ -323,8 +323,8 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                     pointerEvents,
                     transition: isDraggingRef.current ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease'
                   }}
-                  className={`absolute aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col justify-between p-3 sm:p-4 cursor-pointer select-none bg-[#121F4B] text-white shadow-2xl transition-all ${
-                    isCenter ? 'border-none ring-0 shadow-[0_12px_40px_rgba(31,68,168,0.45)]' : 'border-none ring-0 opacity-55 [&_*]:!pointer-events-none'
+                  className={`absolute aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col justify-between p-3 sm:p-4 cursor-pointer select-none bg-[#0C0A09] text-white shadow-2xl transition-all ${
+                    isCenter ? 'border-none ring-0 shadow-[0_12px_40px_rgba(28, 25, 23,0.45)]' : 'border-none ring-0 opacity-55 [&_*]:!pointer-events-none'
                   }`}
                 >
                   
@@ -352,7 +352,7 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                       />
                     )}
                     {/* Voile subtil pour la lisibilité */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
                   </div>
 
                   {/* ========================================================================= */}
@@ -361,7 +361,7 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                   {/* ========================================================================= */}
                   <div className="relative z-20 w-full flex items-center justify-between gap-1 pointer-events-auto">
                     {/* Titre thématique en haut à gauche */}
-                    <div className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md shrink-0">
+                    <div className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md shrink-0">
                       <span className="font-editorial text-[8.5px] sm:text-[10.5px] font-semibold text-white whitespace-nowrap leading-none tracking-wide select-none">
                         {formatFirstLetterOnly(storyThemeTitle)}
                       </span>
@@ -376,12 +376,12 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                       }}
                       className={`w-8.5 h-8.5 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-95 ${
                         isPlaying && isCenter
-                          ? 'bg-[#A2482B] text-white border border-[#8A3B22]' 
-                          : 'bg-[#121F4B]/70 backdrop-blur-sm text-white border border-white/20 hover:bg-[#A2482B]'
+                          ? 'bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/40' 
+                          : 'bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] border border-[#FBF8F4]/25 hover:bg-[#9C432A]'
                       }`}
                       title={isPlaying && isCenter ? 'Mettre en pause' : 'Lancer la vidéo'}
                     >
-                      <TvPlayerIcon className="w-4.5 h-4.5 text-current" strokeWidth={1.7} />
+                      <TvPlayerIcon className="w-5 h-5 text-current" strokeWidth={1.85} />
                     </button>
                   </div>
 
@@ -398,12 +398,12 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                       {/* Hauteur réservée fixe : le prénom ne bouge JAMAIS lorsque la lecture démarre */}
                       <div className="h-2 flex items-center mt-1">
                         <div 
-                          className={`w-20 sm:w-24 h-1 bg-white/25 rounded-full overflow-hidden shadow-xs transition-opacity duration-200 ${
+                          className={`w-20 sm:w-24 h-1 bg-[#FBF8F4]/25 rounded-full overflow-hidden shadow-xs transition-opacity duration-200 ${
                             isCenter && isPlaying ? 'opacity-100' : 'opacity-0'
                           }`}
                         >
                           <div 
-                            className="h-full bg-white transition-all duration-100 rounded-full"
+                            className="h-full bg-[#FBF8F4] transition-all duration-100 rounded-full"
                             style={{ width: `${Math.min(100, (storyElapsed / 64) * 100)}%` }}
                           />
                         </div>
@@ -424,10 +424,10 @@ export const StoriesStudioCoverflow: React.FC<StoriesStudioCoverflowProps> = ({
                             onNavigateToDuo(story);
                           }
                         }}
-                        className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
+                        className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center shadow-lg transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
                         title={`Entrer dans les vidéos de la thématique ${storyThemeTitle}`}
                       >
-                        <DoorArchIcon className="w-4 h-4 text-white" strokeWidth={1.75} />
+                        <DoorArchIcon className="w-4.5 h-4.5 text-[#FBF8F4]" strokeWidth={1.85} />
                       </button>
                     )}
                   </div>

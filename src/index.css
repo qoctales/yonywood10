@@ -15,21 +15,21 @@
     --color-accent-earth: #8B6845;
     --color-clairiere-tint: #FAFAF9;
     
-    --color-bg-dark: #1F44A8;
-    --color-surface-dark: #163385;
+    --color-bg-dark: #1C1917;
+    --color-surface-dark: #0C0A09;
     --color-text-dark: #F5F1E8;
-    --color-text-dark-secondary: #DCE4FA;
+    --color-text-dark-secondary: #E7E5E4;
 
     --color-terracotta: #A2482B;
     --color-terracotta-hover: #8A3B22;
 
     /* Couleurs de l'en-tête officielles Gbadoo */
     --color-header-logo: #FFFFFF;
-    --color-header-stories: #1F44A8;
-    --color-header-stories-gradient: #1F44A8;
+    --color-header-stories: #1C1917;
+    --color-header-stories-gradient: #1C1917;
     --color-header-bg: #FFFFFF;
-    /* Ombre très légère préservant la netteté des anneaux blancs sur fond bleu indigo */
-    --story-ring-shadow: 0 1px 8px rgba(31, 68, 168, 0.45);
+    /* Ombre très légère préservant la netteté des anneaux blancs sur fond sombre */
+    --story-ring-shadow: 0 1px 8px rgba(28, 25, 23, 0.45);
 
     /* Design tokens Lumières & Organisation */
     --gold: #c9962b;
@@ -39,7 +39,7 @@
 
     /* Variables de style des icônes de dimensions */
     --icon-stroke-width: 1.75;
-    --icon-color-idle: #1F44A8; /* bleu au repos */
+    --icon-color-idle: #78716C; /* même couleur que le texte inactif (stone-500) */
     --icon-color-active: #FFFFFF;
     --icon-bg-active: #A2482B; /* pastille ronde terracotta signature */
     --icon-size-default: 24px;
@@ -226,16 +226,20 @@
   0% {
     transform: scale(1);
   }
-  50% {
-    transform: scale(1.08);
+  30% {
+    transform: scale(1.11);
+  }
+  65% {
+    transform: scale(1.14);
   }
   100% {
-    transform: scale(1);
+    transform: scale(1.06);
   }
 }
 
 .animate-poster-kenburns {
-  animation: posterKenBurns 14s ease-in-out infinite;
+  animation: posterKenBurns 12s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+  transform-origin: center 42%;
   will-change: transform;
 }
 
@@ -317,26 +321,26 @@
 /* Logo officiel Gbadoo — Redimensionnement réactif fluide via clamp() */
 .gbadoo-header-logo,
 .yonywood-header-logo {
-  /* Mobile (< 600px) : 50 à 55 % de la largeur, max 240px */
-  width: clamp(195px, 56vw, 240px);
+  /* Mobile (< 600px) : ~28 % de la largeur, max 120px */
+  width: clamp(98px, 28vw, 120px);
   height: auto;
-  aspect-ratio: 467 / 110;
+  aspect-ratio: 460 / 142;
   max-width: 100%;
 }
 
 @media (min-width: 600px) {
-  /* Tablette (600 à 1024px) : 240 à 280px */
+  /* Tablette (600 à 1024px) : 120 à 140px */
   .gbadoo-header-logo,
   .yonywood-header-logo {
-    width: clamp(240px, 32vw, 280px);
+    width: clamp(120px, 16vw, 140px);
   }
 }
 
 @media (min-width: 1024px) {
-  /* Web / Desktop (> 1024px) : 270 à 305px */
+  /* Web / Desktop (> 1024px) : 135 à 152px */
   .gbadoo-header-logo,
   .yonywood-header-logo {
-    width: clamp(270px, 22vw, 305px);
+    width: clamp(135px, 11vw, 152px);
   }
 }
 
@@ -361,135 +365,50 @@
   transform-origin: center;
 }
 
-/* Bouton validation : claquette épurée entrouverte au repos (blanc/crème sur sombre), claquement + terracotta (#A2482B) */
+/* Bouton validation / forward : double flèche Suivant (#FBF8F4 sur #2A1A14 au repos, #9C432A à la validation) */
 .legba-arch-btn {
-  background-color: rgba(18, 31, 75, 0.72);
+  background-color: rgba(42, 26, 20, 0.78);
   backdrop-filter: blur(4px);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #F0E8DC;
+  border-color: rgba(251, 248, 244, 0.25);
+  color: #FBF8F4;
   transition:
-    background-color 0.2s ease 0s,
-    border-color 0.2s ease 0s,
-    color 0.2s ease 0s,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
     transform 0.2s ease;
-}
-
-.legba-arch-btn .clap__arm {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
-  transform: rotate(-14deg);
-  transition: transform 0.22s ease;
-}
-
-.legba-arch-btn .clap__shake {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.legba-arch-btn .clap__ring {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(0.8);
 }
 
 @media (hover: hover) {
   .legba-arch-btn:hover:not(.on) {
-    background-color: #A2482B;
-    border-color: rgba(240, 232, 220, 0.85);
+    background-color: #9C432A;
+    border-color: rgba(251, 248, 244, 0.85);
   }
 }
 
 .legba-arch-btn.on {
-  background-color: #A2482B;
-  border-color: #F0E8DC;
-  transition:
-    background-color 0.16s ease 0.15s,
-    border-color 0.16s ease 0.15s,
-    color 0.16s ease 0.15s,
-    transform 0.2s ease;
+  background-color: #9C432A;
+  border-color: #FBF8F4;
+  color: #FBF8F4;
+  animation: check-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.legba-arch-btn.on .clap__arm {
-  transform: rotate(0deg);
-  animation: recade-clap 0.38s ease-in-out forwards;
-}
-
-.legba-arch-btn.on .clap__shake {
-  animation: clap-shake 0.38s ease-out forwards;
-}
-
-.legba-arch-btn.on .clap__ring {
-  animation: clap-ring 0.38s ease-out forwards;
-}
-
-@keyframes recade-clap {
+@keyframes check-pop {
   0% {
-    transform: rotate(-14deg);
+    transform: scale(0.92);
   }
-  28% {
-    transform: rotate(-26deg);
-  }
-  56% {
-    transform: rotate(0deg);
-  }
-  76% {
-    transform: rotate(-4deg);
-  }
-  100% {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes clap-shake {
-  0%,
-  52% {
-    transform: translateY(0);
-  }
-  60% {
-    transform: translateY(1.3px);
-  }
-  76% {
-    transform: translateY(-0.4px);
-  }
-  90%,
-  100% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes clap-ring {
-  0%,
   50% {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  60% {
-    opacity: 0.72;
+    transform: scale(1.08);
   }
   100% {
-    opacity: 0;
-    transform: scale(1.45);
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .legba-arch-btn,
-  .legba-arch-btn.on,
-  .legba-arch-btn .clap__arm {
+  .legba-arch-btn.on {
     transition: none;
-  }
-  .legba-arch-btn.on .clap__arm {
     animation: none;
-    transform: rotate(0deg);
-  }
-  .legba-arch-btn.on .clap__shake {
-    animation: none;
-    transform: none;
-  }
-  .legba-arch-btn.on .clap__ring {
-    animation: none;
-    opacity: 0;
   }
 }
 

@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
-  ChevronLeft, 
-  ChevronRight, 
   Pause,
   Volume2,
   VolumeX,
@@ -9,7 +7,6 @@ import {
   X,
   UploadCloud,
   CheckCircle2,
-  ArrowLeft,
   Check,
   AtSign,
   Loader2,
@@ -20,12 +17,14 @@ import { ViewScreen } from '../types';
 import { STUDIO_PILLARS, StudioPillar, StudioPillarItem } from '../data/studioPillarsData';
 import { DOCUMENTARIES } from '../data/mockData';
 import { SERIES_REGISTRY, resolveCanonicalSeriesId, resolveSeriesById, SeriesSide } from '../data/seriesRegistry';
-import { TvPlayerIcon, ProductionTokenIcon } from './YonywoodBrandIcons';
+import { TvPlayerIcon, CoproductionIrisIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
 import { LegbaArchButton } from './shared/LegbaArchButton';
 import { CardWidthModal } from './shared/CardWidthModal';
 import { StageCarousel3D } from './shared/StageCarousel3D';
 import {
   addUserCoproduction,
+  getUserCoproductions,
+  COPRODUCTIONS_UPDATED_EVENT,
   getSeriesStats,
   formatFcfa,
   DEMO_SHARE_UNIT_FCFA
@@ -497,6 +496,23 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   const [isSynopsisModalLoading, setIsSynopsisModalLoading] = useState(false);
   const [coproduceModalSeriesId, setCoproduceModalSeriesId] = useState<string | null>(null);
   const [coproduceShares, setCoproduceShares] = useState<number>(1);
+  const [coproducedSeriesIds, setCoproducedSeriesIds] = useState<Set<string>>(() =>
+    new Set(getUserCoproductions().map((c) => resolveCanonicalSeriesId(c.seriesId) || c.seriesId))
+  );
+
+  useEffect(() => {
+    const syncCoproductions = () => {
+      setCoproducedSeriesIds(
+        new Set(getUserCoproductions().map((c) => resolveCanonicalSeriesId(c.seriesId) || c.seriesId))
+      );
+    };
+    window.addEventListener('storage', syncCoproductions);
+    window.addEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoproductions);
+    return () => {
+      window.removeEventListener('storage', syncCoproductions);
+      window.removeEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoproductions);
+    };
+  }, []);
 
   // 7. Écran direct sur la plateforme : Télécharger sa vidéo (NON MODAL)
   const [isUploadScreenActive, setIsUploadScreenActive] = useState(false);
@@ -657,7 +673,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
         mode: 'trailer',
         synopsis: synopsisModalItem.subtitle,
       },
-      { cacheOnly: false }
+      { cacheOnly: true }
     );
   }, [isTrailerSynopsisModal, synopsisModalItem]);
 
@@ -743,7 +759,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       return {
         mode: 'episode' as const,
         episodeLabel: isPortraitItem ? undefined : cleanLabel,
-        episodeTitle: isPortraitItem ? undefined : item.episodeTitle,
+        episodeTitle: isPortraitItem ? item.title : item.episodeTitle,
         question: item.question,
       };
     },
@@ -758,8 +774,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     if (!activeItem) return;
 
     const isPortraitQuestion = isLevel1 && activePillar?.id === 'soi';
-    const isTrailerSeriesCard =
-      isLevel1 && (activePillar?.id === 'focus' || activePillar?.id === 'duos');
+    const isFocusQuestion = isLevel2 && activePillar?.id === 'focus';
     const timer = window.setTimeout(() => {
       if ((isLevel1 || isSideSelectionLevel) && !isPortraitQuestion && activeItem.subtitle) {
         episodeVoiceReader.preload(
@@ -767,9 +782,9 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
             mode: 'trailer',
             synopsis: activeItem.subtitle,
           },
-          { cacheOnly: !isTrailerSeriesCard }
+          { cacheOnly: true }
         );
-      } else if ((isLevel2 || isPortraitQuestion) && activeItem.question) {
+      } else if (((isLevel2 && !isFocusQuestion) || isPortraitQuestion) && activeItem.question) {
         episodeVoiceReader.preload(
           buildEpisodeVoiceConfig(activeItem, isPortraitQuestion),
           { cacheOnly: true }
@@ -855,8 +870,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
   const renderStudioPillarsHeader = () => (
     <div
-      className="w-full shrink-0 z-30 border-none shadow-none rounded-none bg-[#1F44A8]"
-      style={{ backgroundColor: '#1F44A8' }}
+      className="w-full shrink-0 z-30 border-none shadow-none rounded-none bg-[#1C1917]"
+      style={{ backgroundColor: '#1C1917' }}
     >
       <div className="w-full mx-auto px-2 pt-1.5 pb-2 shrink-0 h-[68px] sm:h-[76px] flex items-center justify-center overflow-hidden">
         <div
@@ -876,14 +891,14 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 title={pillar.title}
               >
                 <div
-                  className={`w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-2xl p-0.5 border transition-all group-hover:scale-105 bg-[#163385] ${
+                  className={`w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-2xl p-0.5 border transition-all group-hover:scale-105 bg-[#0C0A09] ${
                     isSelected
                       ? 'border-[#A2482B] ring-1 ring-[#A2482B]'
                       : 'border-white/25 group-hover:border-[#A2482B]'
                   }`}
-                  style={{ boxShadow: 'var(--story-ring-shadow, 0 1px 8px rgba(31, 68, 168, 0.45))' }}
+                  style={{ boxShadow: 'var(--story-ring-shadow, 0 1px 8px rgba(28, 25, 23, 0.45))' }}
                 >
-                  <div className="w-full h-full rounded-xl overflow-hidden bg-[#163385] relative">
+                  <div className="w-full h-full rounded-xl overflow-hidden bg-[#0C0A09] relative">
                     <img
                       src={pillar.posterUrl}
                       alt={pillar.title}
@@ -1128,27 +1143,29 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2 h-full min-w-0">
             <button
               onClick={() => setIsUploadScreenActive(false)}
-              className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
+              className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
               title="Revenir au choix précédent"
+              aria-label="Retour"
             >
-              <ArrowLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
-              <span className="text-xs sm:text-sm font-medium">Retour</span>
+              <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+              </span>
             </button>
 
             {/* Titre intermédiaire : affiché sur grand écran uniquement pour éviter toute troncature sur mobile */}
-            <span className="text-stone-300 font-light text-xs hidden sm:inline" aria-hidden="true">›</span>
+            <span className="text-[#2A1A14]/35 font-light text-xs hidden sm:inline" aria-hidden="true">›</span>
 
-            <span className="text-xs sm:text-sm text-stone-500 hidden sm:inline whitespace-nowrap" title={selectedFinalChoice.title}>
+            <span className="text-xs sm:text-sm text-[#2A1A14]/70 hidden sm:inline whitespace-nowrap" title={selectedFinalChoice.title}>
               {selectedFinalChoice.title}
             </span>
 
-            <span className="text-stone-300 font-light text-xs" aria-hidden="true">›</span>
+            <span className="text-[#2A1A14]/35 font-light text-xs" aria-hidden="true">›</span>
 
             <div className="relative flex items-center h-full overflow-visible">
-              <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
+              <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
                 Télécharger sa vidéo
               </span>
-              <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+              <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
             </div>
           </div>
         </div>
@@ -1463,20 +1480,22 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   setSelectedSeriesSide(null);
                   setSelectedFinalChoice(null);
                 }}
-                className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
+                className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
                 title="Revenir au choix Studio"
+                aria-label="Retour"
               >
-                <ChevronLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
-                <span className="text-xs sm:text-sm">Retour</span>
+                <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                  <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+                </span>
               </button>
 
-              <span className="text-stone-300 font-light text-xs" aria-hidden="true">›</span>
+              <span className="text-[#2A1A14]/35 font-light text-xs" aria-hidden="true">›</span>
 
               <div className="relative flex items-center h-full overflow-visible">
-                <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
+                <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
                   {activePillar.title}
                 </span>
-                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
               </div>
             </div>
           )}
@@ -1491,46 +1510,29 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   setSelectedSeriesSide(null);
                   setSelectedFinalChoice(null);
                 }}
-                className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
+                className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
                 title={`Revenir à ${activePillar?.title || 'Duocumentaires'}`}
               >
-                <ChevronLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
+                <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                  <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+                </span>
                 <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">{activePillar?.title || 'Duocumentaires'}</span>
               </button>
 
-              <span className="text-stone-300 font-light text-xs shrink-0" aria-hidden="true">›</span>
+              <span className="text-[#2A1A14]/35 font-light text-xs shrink-0" aria-hidden="true">›</span>
 
               <div className="relative flex items-center h-full min-w-0">
-                <span className="font-editorial text-[10px] sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
+                <span className="font-editorial text-[10px] sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
                   {activeCastingCategory.title}
                 </span>
-                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
               </div>
             </div>
           )}
 
-          {/* Niveau 2 : (Retour ›) Porte/Côté › Série/Catégorie */}
+          {/* Niveau 2 : Porte/Côté › Série/Catégorie */}
           {isLevel2 && activePillar && activeCastingCategory && (
             <div className="flex items-center gap-1.5 sm:gap-2 h-full min-w-0">
-              {!activeRegistrySeries && (
-                <>
-                  <button
-                    onClick={() => {
-                      stopVoicePlayback();
-                      setActivePillar(null);
-                      setActiveCastingCategory(null);
-                      setSelectedSeriesSide(null);
-                      setSelectedFinalChoice(null);
-                    }}
-                    className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer items-center gap-1 group py-1 shrink-0 hidden sm:flex"
-                    title="Retour"
-                  >
-                    <span className="text-xs">Retour</span>
-                  </button>
-
-                  <span className="text-stone-300 font-light text-xs hidden sm:inline" aria-hidden="true">›</span>
-                </>
-              )}
 
               <button
                 onClick={() => {
@@ -1542,22 +1544,24 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   }
                   setSelectedFinalChoice(null);
                 }}
-                className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
+                className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
                 title={activeRegistrySeries ? 'Revenir au choix du côté' : `Revenir à ${activePillar?.title || 'Rush'}`}
               >
-                <ChevronLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
+                <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                  <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+                </span>
                 <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">
                   {activeRegistrySeries ? 'Côtés' : (activePillar?.title || 'Rush')}
                 </span>
               </button>
 
-              <span className="text-stone-300 font-light text-xs shrink-0" aria-hidden="true">›</span>
+              <span className="text-[#2A1A14]/35 font-light text-xs shrink-0" aria-hidden="true">›</span>
 
               <div className="relative flex items-center h-full min-w-0">
-                <span className="font-editorial text-[10px] sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
+                <span className="font-editorial text-[10px] sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
                   {activeCastingCategory.title}
                 </span>
-                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
               </div>
             </div>
           )}
@@ -1570,27 +1574,29 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   setSelectedFinalChoice(null);
                   setDuoPreviewVideo(null);
                 }}
-                className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
+                className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
                 title="Changer de thématique"
+                aria-label="Retour"
               >
-                <ArrowLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
-                <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">
-                  <span className="hidden sm:inline">Changer de question</span>
-                  <span className="sm:hidden">Retour</span>
+                <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                  <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+                </span>
+                <span className="hidden sm:inline text-sm font-medium whitespace-nowrap">
+                  Changer de question
                 </span>
               </button>
 
-              <span className="text-stone-300 font-light text-xs shrink-0" aria-hidden="true">›</span>
+              <span className="text-[#2A1A14]/35 font-light text-xs shrink-0" aria-hidden="true">›</span>
 
               <div className="relative flex items-center h-full min-w-0">
-                <span className="font-editorial text-[9.5px] sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
+                <span className="font-editorial text-[9.5px] sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-tight sm:whitespace-nowrap pr-1 sm:pr-2 select-none">
                   {selectedFinalChoice.badge && !/^question\b/i.test(selectedFinalChoice.badge)
                     ? `${selectedFinalChoice.title} — ${selectedFinalChoice.badge}`
                     : selectedFinalChoice.episodeTitle && selectedFinalChoice.episodeTitle !== selectedFinalChoice.title
                       ? `${selectedFinalChoice.title} — ${selectedFinalChoice.episodeTitle}`
                       : selectedFinalChoice.title}
                 </span>
-                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
+                <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
               </div>
             </div>
           )}
@@ -1624,7 +1630,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               
               {/* CARTE 1 : TÉLÉCHARGER SA VIDÉO */}
               <div 
-                className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#121F4B] text-white border border-stone-200/90 group shrink-0"
+                className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
                 {/* Image selfie vidéo afro-futuriste OU Vidéo si lecture */}
                 {duoPreviewVideo === 'upload' ? (
@@ -1646,11 +1652,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                     className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/70 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
 
                 {/* Haut de carte : Titre à gauche + Lecteur & Mute à droite */}
                 <div className="relative z-10 flex items-center justify-between w-full min-w-0">
-                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
+                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
                     <span className="hidden sm:inline">Télécharger sa vidéo</span>
                     <span className="sm:hidden">Télécharger</span>
                   </span>
@@ -1664,23 +1670,23 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           e.stopPropagation();
                           setIsMuted(prev => !prev);
                         }}
-                        className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                        className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
                         title={isMuted ? 'Activer le son' : 'Couper le son'}
                       >
-                        {isMuted ? <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" /> : <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />}
+                        {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" />}
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => setDuoPreviewVideo(prev => prev === 'upload' ? null : 'upload')}
-                      className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                      className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
                       title={duoPreviewVideo === 'upload' ? "Arrêter la vidéo" : "Visionner l'exemple"}
                     >
                       {duoPreviewVideo === 'upload' ? (
-                        <Pause className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white text-white" />
+                        <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                       ) : (
-                        <TvPlayerIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.7} />
+                        <TvPlayerIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" strokeWidth={1.85} />
                       )}
                     </button>
                   </div>
@@ -1701,7 +1707,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
               {/* CARTE 2 : CHOISIR UN EXPERT */}
               <div 
-                className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#121F4B] text-white border border-stone-200/90 group shrink-0"
+                className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
                 {/* Image personne filmée par un pro OU Vidéo si lecture */}
                 {duoPreviewVideo === 'expert' ? (
@@ -1723,11 +1729,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                     className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/70 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
 
                 {/* Haut de carte : Titre à gauche + Lecteur & Mute à droite */}
                 <div className="relative z-10 flex items-center justify-between w-full min-w-0">
-                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
+                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
                     <span className="hidden sm:inline">Choisir un expert</span>
                     <span className="sm:hidden">Un expert</span>
                   </span>
@@ -1741,23 +1747,23 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           e.stopPropagation();
                           setIsMuted(prev => !prev);
                         }}
-                        className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                        className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
                         title={isMuted ? 'Activer le son' : 'Couper le son'}
                       >
-                        {isMuted ? <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" /> : <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" />}
+                        {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" />}
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => setDuoPreviewVideo(prev => prev === 'expert' ? null : 'expert')}
-                      className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                      className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
                       title={duoPreviewVideo === 'expert' ? "Arrêter la vidéo" : "Visionner l'exemple"}
                     >
                       {duoPreviewVideo === 'expert' ? (
-                        <Pause className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white text-white" />
+                        <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                       ) : (
-                        <TvPlayerIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.7} />
+                        <TvPlayerIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" strokeWidth={1.85} />
                       )}
                     </button>
                   </div>
@@ -1804,7 +1810,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
             const isPlaying = playingCardId === pillar.id && isCenter;
 
             return (
-              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#121F4B]">
+              <div className="relative w-full h-full flex flex-col justify-between p-2.5 sm:p-4 text-white bg-[#0C0A09]">
                 {isPlaying ? (
                   <video
                     src={pillar.videoUrl}
@@ -1827,11 +1833,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/70 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
 
                 {/* HAUT : Pastille Titre à gauche + Lecteur & Mute à droite */}
                 <div className="relative z-10 flex items-center justify-between gap-1.5 pointer-events-auto w-full min-w-0">
-                  <div className="inline-flex w-fit max-w-[calc(100%-64px)] items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md">
+                  <div className="inline-flex w-fit max-w-[calc(100%-64px)] items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md">
                     <span
                       className="font-editorial text-[9.5px] sm:text-xs font-semibold text-white leading-none whitespace-nowrap tracking-wide select-none truncate"
                       title={pillar.title}
@@ -1853,10 +1859,10 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           e.stopPropagation();
                           setIsMuted((prev) => !prev);
                         }}
-                        className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
                         title={isMuted ? 'Activer le son' : 'Couper le son'}
                       >
-                        {isMuted ? <VolumeX className="w-3.5 h-3.5 text-white" /> : <Volume2 className="w-3.5 h-3.5 text-white" />}
+                        {isMuted ? <VolumeX className="w-4 h-4 text-[#FBF8F4]" /> : <Volume2 className="w-4 h-4 text-[#FBF8F4]" />}
                       </button>
                     )}
 
@@ -1872,13 +1878,13 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           setPlayingCardId(isPlaying ? null : pillar.id);
                         }
                       }}
-                      className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
+                      className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
                       title={isPlaying ? 'Mettre en pause' : `Visionner ${pillar.title}`}
                     >
                       {isPlaying ? (
-                        <Pause className="w-3.5 h-3.5 fill-white text-white" />
+                        <Pause className="w-3.5 h-3.5 fill-[#FBF8F4] text-[#FBF8F4]" />
                       ) : (
-                        <TvPlayerIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-white transition-transform" strokeWidth={1.7} />
+                        <TvPlayerIcon className="w-5 h-5 text-[#FBF8F4] transition-transform" strokeWidth={1.85} />
                       )}
                     </button>
                   </div>
@@ -1898,10 +1904,10 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       setSynopsisModalItem(pillar);
                       celestialAudio?.playOrbSelect?.();
                     }}
-                    className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
+                    className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
                     title="Lire le synopsis"
                   >
-                    <Scroll className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                    <Scroll className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
                   </button>
 
                   <LegbaArchButton
@@ -1937,11 +1943,12 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           {SHOW_CAROUSEL_ARROWS && (
           <button
             onClick={goToPrev}
-            className="flex absolute left-1 sm:left-3 lg:left-6 z-40 w-8.5 h-8.5 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-[#E7E5E4] hover:border-[#A2482B] shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+            className="flex absolute left-1 sm:left-3 lg:left-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             title="Précédent"
+            aria-label="Précédent"
             id="prev-carousel-btn"
           >
-            <ChevronLeft className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+            <NavRetourIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" />
           </button>
           )}
 
@@ -2008,10 +2015,13 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 const hasSubCategories = isLevel1 && Boolean(castingItem.subCategories && castingItem.subCategories.length > 0);
                 const isSeriesAudioCard = isLevel1 && (activePillar?.id === 'duos' || activePillar?.id === 'focus');
                 const isPortraitQuestionCard = isLevel1 && activePillar?.id === 'soi';
+                const isFocusQuestionCard = isLevel2 && activePillar?.id === 'focus';
                 const isSideAudioCard = isSideSelectionLevel && activePillar?.id === 'duos';
-                const isEpisodeAudioCard = isPortraitQuestionCard || (isLevel2 && (activePillar?.id === 'duos' || activePillar?.id === 'focus'));
+                const isQuestionCard = isPortraitQuestionCard || isFocusQuestionCard || (isLevel2 && activePillar?.id === 'duos');
+                const isEpisodeAudioCard = isPortraitQuestionCard || (isLevel2 && activePillar?.id === 'duos');
                 const isAudioCard = isSeriesAudioCard || isSideAudioCard || isEpisodeAudioCard;
                 const isSynopsisAudioMode = isSeriesAudioCard || isSideAudioCard;
+                const showTopRightPlayButton = !isLevel0 && !isFocusQuestionCard;
                 const resolvedCardPosterUrl =
                   isLevel2 && activePillar?.id === 'duos' && selectedSeriesSide
                     ? selectedSeriesSide === 'part-a'
@@ -2041,7 +2051,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       pointerEvents,
                       transition: isDraggingRef.current ? 'none' : 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease'
                     }}
-                    className={`absolute ${STAGE_CARD_DIMENSIONS_CLASS} rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col justify-between p-2.5 sm:p-4 select-none bg-[#121F4B] text-white border transition-colors ${
+                    className={`absolute ${STAGE_CARD_DIMENSIONS_CLASS} rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col justify-between p-2.5 sm:p-4 select-none bg-[#0C0A09] text-white border transition-colors ${
                       isCenter ? 'border-stone-200/90 ring-1 ring-white/30' : 'border-white/15 cursor-pointer [&_*]:!pointer-events-none'
                     }`}
                   >
@@ -2082,20 +2092,20 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       />
                     )}
 
-                    {/* Voile cinématographique : transparent en haut pour laisser vivre l'illustration, puis dégradé nuit indigo en bas */}
+                    {/* Voile cinématographique : léger en haut pour laisser vivre l'illustration, puis dégradé sombre renforcé en bas pour la lisibilité */}
                     <div
                       style={
-                        isEpisodeAudioCard
+                        isQuestionCard
                           ? {
                               background:
-                                'linear-gradient(to bottom, rgba(18,31,75,0) 0%, rgba(18,31,75,0) 50%, rgba(18,31,75,0.45) 66%, rgba(18,31,75,0.78) 84%, rgba(18,31,75,0.92) 100%)'
+                                'linear-gradient(to bottom, rgba(12, 10, 9,0.06) 0%, rgba(12, 10, 9,0.04) 38%, rgba(12, 10, 9,0.56) 60%, rgba(12, 10, 9,0.85) 82%, rgba(12, 10, 9,0.96) 100%)'
                             }
                           : undefined
                       }
                       className={`absolute inset-0 pointer-events-none ${
-                        isEpisodeAudioCard
+                        isQuestionCard
                           ? ''
-                          : 'bg-gradient-to-b from-[#121F4B]/22 via-transparent to-[#121F4B]/70'
+                          : 'bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78'
                       }`}
                     />
 
@@ -2103,7 +2113,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                     {/* HAUT : Titre série/côté sur une seule ligne + Lecture à droite */}
                     {/* ========================================================= */}
                     <div className="relative z-10 flex items-center justify-between gap-1 pointer-events-auto w-full min-w-0">
-                      <div className="inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 sm:px-2.5 py-1 bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 shadow-md">
+                      <div className="inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 sm:px-2.5 py-1 bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md">
                         <span
                           className="font-editorial text-[8px] sm:text-[9.5px] md:text-[10.5px] font-semibold text-white leading-tight tracking-wide select-none"
                           title={item.title}
@@ -2120,6 +2130,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       </div>
 
                       {/* Déclencheur lecture vidéo (ou lecture vocale sur carte Série / Côté / Épisode) en haut à droite */}
+                      {showTopRightPlayButton && (
                       <div 
                         className="flex items-center gap-1 shrink-0"
                         onMouseDown={(e) => e.stopPropagation()}
@@ -2136,10 +2147,10 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                             }}
                             onMouseDown={(e) => e.stopPropagation()}
                             onTouchStart={(e) => e.stopPropagation()}
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                            className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
                             title={isMuted ? 'Activer le son' : 'Couper le son'}
                           >
-                            {isMuted ? <VolumeX className="w-3.5 h-3.5 text-white" /> : <Volume2 className="w-3.5 h-3.5 text-white" />}
+                            {isMuted ? <VolumeX className="w-4 h-4 text-[#FBF8F4]" /> : <Volume2 className="w-4 h-4 text-[#FBF8F4]" />}
                           </button>
                         )}
 
@@ -2156,13 +2167,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                                 stopVoicePlayback();
                               } else {
                                 setPlayingCardId(item.id);
-                                if (isEpisodeAudioCard) {
-                                  setTypingCardId(item.id);
-                                  setTypingQuestionProgress(0);
-                                } else {
-                                  setTypingCardId(null);
-                                  setTypingQuestionProgress(1);
-                                }
+                                setTypingCardId(null);
+                                setTypingQuestionProgress(1);
                                 episodeVoiceReader.speak(
                                   isSynopsisAudioMode
                                     ? {
@@ -2183,7 +2189,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                                     : {
                                         ...buildEpisodeVoiceConfig(castingItem, isPortraitQuestionCard),
                                         onLoadStart: () => setIsAudioLoading(true),
-                                        onStart: () => setIsAudioLoading(false),
+                                        onStart: () => {
+                                          setIsAudioLoading(false);
+                                          setTypingCardId(item.id);
+                                          setTypingQuestionProgress(0);
+                                        },
                                         onProgress: (_overall, qProgress) => {
                                           setTypingQuestionProgress(qProgress);
                                         },
@@ -2209,10 +2219,10 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           }}
                           onMouseDown={(e) => e.stopPropagation()}
                           onTouchStart={(e) => e.stopPropagation()}
-                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl text-white border flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0 ${
+                          className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl text-[#FBF8F4] border flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0 ${
                             isPlaying && isAudioCard
-                              ? 'bg-[#A2482B] border-[#F3C677]/60 hover:bg-[#8A3B22]'
-                              : 'bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] border-white/20 hover:border-[#A2482B]'
+                              ? 'bg-[#9C432A] border-[#FBF8F4]/40 hover:bg-[#9C432A]'
+                              : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A]'
                           }`}
                           title={
                             isSynopsisAudioMode
@@ -2229,20 +2239,21 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           }
                         >
                           {isPlaying && isAudioCard && isAudioLoading ? (
-                            <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
+                            <Loader2 className="w-4 h-4 text-[#FBF8F4] animate-spin" />
                           ) : isPlaying ? (
-                            <Pause className="w-3.5 h-3.5 fill-white text-white" />
+                            <Pause className="w-4 h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
                           ) : (
-                            <TvPlayerIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-white transition-transform" strokeWidth={1.7} />
+                            <TvPlayerIcon className="w-5 h-5 text-[#FBF8F4] transition-transform" strokeWidth={1.85} />
                           )}
                         </button>
                       </div>
+                      )}
                     </div>
 
                     {/* ========================================================= */}
                     {/* BAS DU VISUEL : Question positionnée en bas + effet dactylo */}
                     {/* ========================================================= */}
-                    {isEpisodeAudioCard && castingItem.question && (() => {
+                    {isQuestionCard && castingItem.question && (() => {
                       const visibleBadge =
                         castingItem.badge && !/^question\b/i.test(castingItem.badge)
                           ? castingItem.badge
@@ -2251,7 +2262,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                         castingItem.episodeTitle && castingItem.episodeTitle !== item.title
                           ? castingItem.episodeTitle
                           : null;
-                      const isTypingThisCard = isPlaying && typingCardId === item.id;
+                      const isTypingThisCard = isPlaying && !isAudioLoading && typingCardId === item.id;
                       const fullQuestion = castingItem.question;
                       const totalChars = fullQuestion.length;
                       const revealedCount = isTypingThisCard
@@ -2260,33 +2271,34 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       const revealedText = fullQuestion.slice(0, revealedCount);
                       const hiddenText = fullQuestion.slice(revealedCount);
 
+                      const isFocusEpisodeCard = activePillar?.id === 'focus';
+                      const combinedHeaderText =
+                        visibleBadge && visibleEpisodeTitle
+                          ? `${visibleBadge} : ${visibleEpisodeTitle}`
+                          : visibleBadge || visibleEpisodeTitle;
+
                       return (
                         <div className="relative z-10 flex-1 flex flex-col justify-end min-h-0 px-1 sm:px-2 pb-2 sm:pb-3.5 pt-4 pointer-events-none">
-                          {(visibleBadge || visibleEpisodeTitle) && (
-                            <div className="w-full text-left mb-1.5 sm:mb-2 space-y-0.5">
-                              {visibleBadge && (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#F3C677] drop-shadow-sm">
-                                    {visibleBadge}
-                                  </span>
-                                  {isPlaying && (
-                                    <span className="inline-flex items-center gap-0.5 h-3" aria-hidden="true">
-                                      <span className="w-0.5 h-2.5 bg-[#F3C677] rounded-full animate-modern-wave" />
-                                      <span className="w-0.5 h-3 bg-[#F3C677] rounded-full animate-modern-wave [animation-delay:0.15s]" />
-                                      <span className="w-0.5 h-2 bg-[#F3C677] rounded-full animate-modern-wave [animation-delay:0.3s]" />
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                              {visibleEpisodeTitle && (
-                                <p className="font-editorial text-xs sm:text-sm font-semibold text-white text-left leading-snug drop-shadow-sm">
-                                  {visibleEpisodeTitle}
-                                </p>
+                          {combinedHeaderText && (
+                            <div className="w-full text-left mb-1.5 sm:mb-2 flex items-center gap-1.5">
+                              <p
+                                className={`font-editorial text-xs sm:text-[13.5px] font-bold text-left leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.92)] ${
+                                  isFocusEpisodeCard ? 'text-[#F9AC8E]' : 'text-[#F3C677]'
+                                }`}
+                              >
+                                {combinedHeaderText}
+                              </p>
+                              {isPlaying && visibleBadge && (
+                                <span className="inline-flex items-center gap-0.5 h-3 shrink-0" aria-hidden="true">
+                                  <span className="w-0.5 h-2.5 bg-[#F3C677] rounded-full animate-modern-wave" />
+                                  <span className="w-0.5 h-3 bg-[#F3C677] rounded-full animate-modern-wave [animation-delay:0.15s]" />
+                                  <span className="w-0.5 h-2 bg-[#F3C677] rounded-full animate-modern-wave [animation-delay:0.3s]" />
+                                </span>
                               )}
                             </div>
                           )}
 
-                          <p className="text-center text-[11.5px] sm:text-[13px] font-medium text-white leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]">
+                          <p className="text-justify text-[11.5px] sm:text-[13px] font-medium text-white leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]">
                             {isTypingThisCard ? (
                               <>
                                 <span>{revealedText}</span>
@@ -2331,37 +2343,45 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                             setSynopsisModalItem(item);
                             celestialAudio?.playOrbSelect?.();
                           }}
-                          className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                          className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 hover:border-[#9C432A] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
                           title={
                             isLevel2 && (activePillar?.id === 'duos' || activePillar?.id === 'focus')
                               ? 'Rappel de la série'
                               : 'Lire le synopsis'
                           }
                         >
-                          <Scroll className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+                          <Scroll className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
                         </button>
 
-                        {isSeriesAudioCard && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (!isCenter) {
-                                setCurrentIndex(idx);
-                                return;
-                              }
-                              setCoproduceShares(1);
-                              setCoproduceModalSeriesId(castingItem.seriesId || castingItem.id);
-                              celestialAudio?.playOrbSelect?.();
-                            }}
-                            className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 hover:border-[#A2482B] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                            title="Coproduire"
-                            aria-label={`Coproduire ${item.title}`}
-                          >
-                            <ProductionTokenIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.75} />
-                          </button>
-                        )}
+                        {isSeriesAudioCard && (() => {
+                          const seriesKey = resolveCanonicalSeriesId(castingItem.seriesId || castingItem.id) || castingItem.seriesId || castingItem.id;
+                          const isCoproduced = coproducedSeriesIds.has(seriesKey);
+                          return (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (!isCenter) {
+                                  setCurrentIndex(idx);
+                                  return;
+                                }
+                                setCoproduceShares(1);
+                                setCoproduceModalSeriesId(castingItem.seriesId || castingItem.id);
+                                celestialAudio?.playOrbSelect?.();
+                              }}
+                              className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 ${
+                                isCoproduced
+                                  ? 'bg-[#FBF8F4] border-[#9C432A] text-[#9C432A]'
+                                  : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
+                              }`}
+                              title="Coproduire"
+                              aria-label={`Coproduire ${item.title}`}
+                            >
+                              <CoproductionIrisIcon className="w-5 h-5" active={isCoproduced} />
+                            </button>
+                          );
+                        })()}
                       </div>
 
                       {/* GROUPE DROIT : Bouton discret « Choisir » avec icône porte */}
@@ -2422,11 +2442,12 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           {SHOW_CAROUSEL_ARROWS && (
           <button
             onClick={goToNext}
-            className="flex absolute right-1 sm:right-3 lg:right-6 z-40 w-8.5 h-8.5 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#A2482B] text-[#A2482B] hover:text-white border border-[#E7E5E4] hover:border-[#A2482B] shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
+            className="flex absolute right-1 sm:right-3 lg:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/20 shadow-lg items-center justify-center transition-all cursor-pointer transform hover:scale-105 active:scale-95"
             title="Suivant"
+            aria-label="Suivant"
             id="next-carousel-btn"
           >
-            <ChevronRight className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+            <NavSuivantIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" />
           </button>
           )}
         </div>
@@ -2437,7 +2458,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       {/* ========================================================================= */}
       {synopsisModalItem && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/45 backdrop-blur-[2px] animate-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/45 backdrop-blur-[2px] animate-modal-backdrop"
           onClick={closeSynopsisModal}
         >
           {/* Largeur strictement égale à la largeur d'une carte vidéo */}
@@ -2503,7 +2524,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 )}
 
                 <div className="flex-1 min-h-0 flex items-center justify-center py-0.5">
-                  <div className="h-[min(44dvh,305px)] max-w-full aspect-[9/16] rounded-2xl overflow-hidden border border-stone-200 shadow-md bg-[#1F44A8] relative">
+                  <div className="h-[min(44dvh,305px)] max-w-full aspect-[9/16] rounded-2xl overflow-hidden border border-stone-200 shadow-md bg-[#1C1917] relative">
                     <img
                       src={
                         chosenSeriesSide && seriesReminderView === 'side'
@@ -2545,7 +2566,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       className={`w-7.5 h-7.5 rounded-xl border flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 shadow-xs hover:scale-105 active:scale-95 ${
                         isSynopsisModalPlaying || isSynopsisModalLoading
                           ? 'bg-[#A2482B] border-[#A2482B] text-white'
-                          : 'bg-[#1F44A8] hover:bg-[#A2482B] border-[#1F44A8]/20 hover:border-[#A2482B] text-white'
+                          : 'bg-[#1C1917] hover:bg-[#A2482B] border-[#1C1917]/20 hover:border-[#A2482B] text-white'
                       }`}
                       title={
                         isSynopsisModalLoading
@@ -2610,18 +2631,18 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           return (
             <>
               <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-                <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                  <ProductionTokenIcon className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <div className="w-8 h-8 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
+                  <CoproductionIrisIcon className="w-5 h-5" active={true} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-editorial text-xs sm:text-sm font-semibold text-stone-900 leading-tight truncate">
+                  <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#2A1A14] leading-tight truncate">
                     {stats.seriesTitle}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCoproduceModalSeriesId(null)}
-                  className="w-7 h-7 rounded-lg hover:bg-[#A2482B]/10 text-[#A2482B] hover:text-[#8A3B22] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="w-7 h-7 rounded-lg bg-[#2A1A14]/5 hover:bg-[#9C432A] text-[#2A1A14] hover:text-[#FBF8F4] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   title="Fermer"
                   aria-label="Fermer"
                 >
@@ -2629,9 +2650,12 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 </button>
               </div>
 
-              <div className="rounded-xl bg-white border border-stone-200 p-3 text-center">
-                <p className="text-xs sm:text-[12.5px] text-stone-700 leading-relaxed font-medium">
+              <div className="rounded-xl bg-[#FBF8F4] border border-[#2A1A14]/15 p-3 text-center space-y-1.5">
+                <p className="text-xs sm:text-[12.5px] text-[#2A1A14] leading-relaxed font-medium">
                   Devenez coproducteur de cette série et participez au partage d&apos;histoires importantes.
+                </p>
+                <p className="text-[10.5px] text-[#2A1A14]/70 leading-relaxed">
+                  Chaque lame de l&apos;objectif représente une part de coproduction, et l&apos;ensemble forme un tout.
                 </p>
               </div>
 
@@ -2712,7 +2736,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
       {/* Toast de succès téléversement */}
       {uploadSuccessToast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#1F44A8] text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in duration-200">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#1C1917] text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in duration-200">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Votre vidéo sera vérifiée par le comité de validation avant sa publication officielle.</span>
         </div>

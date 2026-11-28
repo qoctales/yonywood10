@@ -846,11 +846,11 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
       {activeStakeholderModal && (
         <div
           onClick={() => setActiveStakeholderModal(null)}
-          className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
+            className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
               aspect-[9/16] 
               w-[min(calc(100vw-32px),calc((100dvh-200px)*9/16))] 
               max-w-[280px] sm:max-w-[290px] 
@@ -879,7 +879,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
             )}
 
             {/* Dégradé cinématique sombre */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Overlay standardisé */}
             <UnifiedVideoCardOverlay
@@ -926,11 +926,11 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
             setActiveCompanyModal(null);
             setIsCompanyPlaying(false);
           }}
-          className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
+            className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
               aspect-[9/16] 
               w-[min(calc(100vw-32px),calc((100dvh-200px)*9/16))] 
               max-w-[280px] sm:max-w-[290px] 
@@ -959,7 +959,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
             )}
 
             {/* Dégradé cinématique sombre */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Overlay standardisé identique à celui d'une personne :
                 - En haut à gauche : le domaine d'activité
@@ -1014,7 +1014,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
       {/* MODALE DE PRISE DE CONTACT AVEC L'ORGANISATION                           */}
       {/* ========================================================================= */}
       {isContactCompanyModalOpen && curOrg && (
-        <div className="fixed inset-0 z-50 bg-[#121F4B]/80 flex items-center justify-center p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 bg-[#0C0A09]/80 flex items-center justify-center p-4 animate-in fade-in">
           <div className="bg-white max-w-md w-full rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200">
               <div className="flex items-center gap-3">
@@ -1143,7 +1143,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
 
       {/* Toast de confirmation */}
       {toastMessage && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#1F44A8] text-white border border-white/25 px-4 py-2 rounded-full text-xs font-semibold shadow-2xl animate-in fade-in pointer-events-none">
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#1C1917] text-white border border-white/25 px-4 py-2 rounded-full text-xs font-semibold shadow-2xl animate-in fade-in pointer-events-none">
           {toastMessage}
         </div>
       )}

@@ -233,7 +233,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
               photoUrl={protagonist.photoUrl}
               alt={protagonist.name}
               className="w-24 h-24 sm:w-28 sm:h-28"
-              strokeColor="#1F44A8"
+              strokeColor="#1C1917"
             />
 
             {/* Prénom harmonisé avec les cartes vidéo, sans coupure de lettre */}
@@ -298,7 +298,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
               photoUrl={protagonist.photoUrl}
               alt={protagonist.name}
               className="w-20 h-20 sm:w-24 sm:h-24"
-              strokeColor="#1F44A8"
+              strokeColor="#1C1917"
             />
             <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#1C1917] tracking-normal leading-tight pb-0.5 mt-2">
               {protagonist.name.split(' ')[0]}
@@ -339,7 +339,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
           <button
             onClick={() => setShowDuosModal(true)}
             id="btn-see-in-duos"
-            className="px-5 py-2.5 rounded-full bg-[#1F44A8] hover:bg-[#A2482B] text-[#FFFFFF] text-xs font-semibold shadow-md flex items-center gap-2 transition-all hover:scale-102 active:scale-98 mx-auto cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-[#1C1917] hover:bg-[#A2482B] text-[#FFFFFF] text-xs font-semibold shadow-md flex items-center gap-2 transition-all hover:scale-102 active:scale-98 mx-auto cursor-pointer"
           >
             <Link2 className="w-3.5 h-3.5 text-[#FFE7A3]" />
             <span>Le voir dans des duos</span>
@@ -350,7 +350,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
 
       {/* 3. MODAL: LE VOIR DANS DES DUOS */}
       {showDuosModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/80">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/80">
           <div className="w-full max-w-xl max-h-[85vh] bg-[#FFFFFF] rounded-3xl border border-[#E7E5E4] shadow-2xl overflow-y-auto flex flex-col">
             
             {/* Modal Header */}
@@ -429,7 +429,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
                               documentaryTitle: duo.documentaryTitle 
                             });
                           }}
-                          className="flex-1 py-2 px-3 rounded-xl bg-[#1F44A8] hover:bg-[#A2482B] text-[#FFFFFF] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="flex-1 py-2 px-3 rounded-xl bg-[#1C1917] hover:bg-[#A2482B] text-[#FFFFFF] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
                           <span>Visionner ce duo</span>
@@ -462,7 +462,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
       {/* MODALE DÉTAIL DES 3 CRITÈRES DU CASTING */}
       {showCastingDetails && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/85 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200"
           onClick={() => setShowCastingDetails(false)}
         >
           <div 
@@ -488,7 +488,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
               </p>
             </div>
 
-            <div className="mt-4 p-3.5 rounded-2xl bg-[#1F44A8] text-white flex items-center justify-between">
+            <div className="mt-4 p-3.5 rounded-2xl bg-[#1C1917] text-white flex items-center justify-between">
               <div>
                 <p className="text-[10px] text-white/80 uppercase font-semibold">Note Globale</p>
                 <p className="text-xs text-white/95">Éligible Matrice</p>
@@ -528,7 +528,7 @@ export const ProtagonistProfileScreen: React.FC<ProtagonistProfileScreenProps> =
                   <span className="font-bold text-stone-900">{castingScores.cinematography}%</span>
                 </div>
                 <div className="w-full bg-stone-100 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-[#1F44A8] h-full rounded-full" style={{ width: `${castingScores.cinematography}%` }} />
+                  <div className="bg-[#1C1917] h-full rounded-full" style={{ width: `${castingScores.cinematography}%` }} />
                 </div>
               </div>
             </div>

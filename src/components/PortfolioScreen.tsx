@@ -1,7 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
-  ChevronLeft, 
-  ChevronRight, 
   TrendingUp, 
   Eye, 
   Plus, 
@@ -12,7 +10,7 @@ import {
   X
 } from 'lucide-react';
 import { ViewScreen, UserProductionShare } from '../types';
-import { ProductionTokenIcon } from './YonywoodBrandIcons';
+import { CoproductionIrisIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
 import { SERIES_POSTER_FILES } from '../data/seriesRegistry';
 
 export interface PortfolioTransactionItem {
@@ -341,7 +339,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
     >
       {/* Toast de confirmation */}
       {toastMessage && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1F44A8] text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-white/20 animate-in fade-in slide-in-from-top-3">
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1C1917] text-white text-xs font-semibold shadow-2xl flex items-center gap-2 border border-white/20 animate-in fade-in slide-in-from-top-3">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
@@ -355,10 +353,11 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
           <button
             type="button"
             onClick={handleReturnToProfile}
-            className="w-8 h-8 rounded-full bg-white hover:bg-stone-100 border border-stone-200 text-[#A2482B] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
+            className="w-8 h-8 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
             title="Retour au profil"
+            aria-label="Retour au profil"
           >
-            <ChevronLeft className="w-4 h-4 stroke-[2.2]" />
+            <NavRetourIcon className="w-4 h-4 text-[#FBF8F4]" strokeWidth={2.1} />
           </button>
 
           <div className="relative flex items-center h-full">
@@ -423,18 +422,18 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 />
 
                 {/* Voile dégradé subtil pour la lisibilité du titre */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/70 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
                 {/* Titre de la série en haut à gauche */}
                 <div className="absolute top-3.5 left-3.5 z-20 max-w-[85%]">
-                  <div className="px-3 py-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm text-white font-editorial text-xs sm:text-sm font-bold border border-white/20 shadow-md truncate">
+                  <div className="px-3 py-1.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm text-white font-editorial text-xs sm:text-sm font-bold border border-white/20 shadow-md truncate">
                     {currentProd?.seriesTitle}
                   </div>
                 </div>
 
                 {/* Badge d'état en haut à droite */}
                 <div className="absolute top-3.5 right-3.5 z-20">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#121F4B]/70 backdrop-blur-sm text-white border border-white/20">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0C0A09]/70 backdrop-blur-sm text-white border border-white/20">
                     {currentProd?.status}
                   </span>
                 </div>
@@ -444,10 +443,11 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveIndex(prev => prev - 1)}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-xl bg-[#2A1A14]/85 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
                     title="Série précédente"
+                    aria-label="Série précédente"
                   >
-                    <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+                    <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
                   </button>
                 )}
 
@@ -456,10 +456,11 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveIndex(prev => prev + 1)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-xl bg-[#2A1A14]/85 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
                     title="Série suivante"
+                    aria-label="Série suivante"
                   >
-                    <ChevronRight className="w-5 h-5 stroke-[2.2]" />
+                    <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
                   </button>
                 )}
 
@@ -588,14 +589,14 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 )}
               </div>
 
-              {/* 6. BOUTON D'ACTION AVEC L'ICÔNE OFFICIELLE DE COPRODUCTION (Anneaux Yonywood) */}
+              {/* 6. BOUTON D'ACTION AVEC L'ICÔNE OFFICIELLE DE COPRODUCTION */}
               <div className="pt-1.5">
                 <button
                   type="button"
                   onClick={() => setIsQuickSellOpen(true)}
-                  className="w-full h-11 sm:h-12 rounded-2xl bg-[#A2482B] hover:bg-[#8B3A20] text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-md active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2.5"
+                  className="w-full h-11 sm:h-12 rounded-2xl bg-[#9C432A] hover:bg-[#2A1A14] text-[#FBF8F4] font-bold text-xs sm:text-sm uppercase tracking-wider transition-all shadow-md active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2.5"
                 >
-                  <ProductionTokenIcon className="w-5 h-5 text-white" />
+                  <CoproductionIrisIcon className="w-5 h-5" active={false} />
                   <span>Vendre des parts</span>
                 </button>
               </div>
@@ -622,10 +623,10 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   decoding="async"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/70 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
                 <div className="absolute top-3.5 left-3.5 z-20 max-w-[85%]">
-                  <div className="px-3 py-1.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm text-white font-editorial text-xs sm:text-sm font-bold border border-white/20 shadow-md truncate">
+                  <div className="px-3 py-1.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm text-white font-editorial text-xs sm:text-sm font-bold border border-white/20 shadow-md truncate">
                     {activeTx.seriesTitle}
                   </div>
                 </div>
@@ -635,10 +636,11 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setHistoryActiveIndex(prev => prev - 1)}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-xl bg-[#2A1A14]/85 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
                     title="Cession précédente"
+                    aria-label="Cession précédente"
                   >
-                    <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
+                    <NavRetourIcon className="w-5 h-5 text-[#FBF8F4]" />
                   </button>
                 )}
 
@@ -647,10 +649,11 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setHistoryActiveIndex(prev => prev + 1)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-xl bg-[#2A1A14]/85 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer active:scale-90 shadow-lg"
                     title="Cession suivante"
+                    aria-label="Cession suivante"
                   >
-                    <ChevronRight className="w-5 h-5 stroke-[2.2]" />
+                    <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" />
                   </button>
                 )}
               </div>
@@ -754,7 +757,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
       {/* 3. MODALE DE VENTE CLAIRE (« Proposer des parts à la vente »)              */}
       {/* ========================================================================= */}
       {isQuickSellOpen && currentProd && (
-        <div className="fixed inset-0 z-50 bg-[#121F4B]/85 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
+        <div className="fixed inset-0 z-50 bg-[#0C0A09]/85 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in">
           <div className="bg-white max-w-md w-full rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200 space-y-4 animate-in slide-in-from-bottom-5">
             <div className="flex items-center justify-between pb-2 border-b border-stone-200">
               <div>

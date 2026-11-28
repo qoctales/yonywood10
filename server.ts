@@ -140,7 +140,7 @@ const ttsInFlight = new Map<string, Promise<Buffer>>();
 const ttsModelCooldownUntil = new Map<string, number>();
 const MAX_TTS_CACHE_ITEMS = 160;
 const TTS_CACHE_DIR = path.resolve(__dirname, '.cache', 'tts');
-const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] as const;
+const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
 
 try {
   fs.mkdirSync(TTS_CACHE_DIR, { recursive: true });
@@ -285,6 +285,17 @@ function trimSilenceFromWav(wavBuffer: Buffer): Buffer {
   return Buffer.concat([header, trimmedPcm]);
 }
 
+function ensureWavBuffer(rawAudio: Buffer): Buffer {
+  const info = findWavDataOffset(rawAudio);
+  if (info && info.dataSize > 0) {
+    return trimSilenceFromWav(rawAudio);
+  }
+  const evenLength = rawAudio.length - (rawAudio.length % 2);
+  const pcm = evenLength < rawAudio.length ? rawAudio.subarray(0, evenLength) : rawAudio;
+  const trimmedPcm = trimSilenceFromPcm(pcm);
+  return Buffer.concat([buildWavHeader(trimmedPcm.length), trimmedPcm]);
+}
+
 function isQuotaOrRateLimitError(err: any): boolean {
   const status = err?.status || err?.statusCode;
   const raw = typeof err?.message === 'string' ? err.message : '';
@@ -335,7 +346,7 @@ function prepareTtsParams(body: any): { spokenText: string; style: string; voice
   const baseStyle =
     typeof body?.style === 'string' && body.style.trim()
       ? body.style.trim()
-      : 'Voix féminine française très douce, chaleureuse, naturelle, posée et expressive de narratrice documentaire.';
+      : "Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel.";
   const style =
     /\b(vodoun|rays)\b/i.test(spokenText) && !baseStyle.includes('Days')
       ? `${baseStyle} Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).`
@@ -343,10 +354,53 @@ function prepareTtsParams(body: any): { spokenText: string; style: string; voice
   const voiceName =
     typeof body?.voiceName === 'string' && body.voiceName.trim()
       ? body.voiceName.trim()
-      : 'Kore';
+      : 'Algenib';
 
   const cacheKey = `${voiceName}::${style}::${spokenText}`;
   return { spokenText, style, voiceName, cacheKey };
+}
+
+function extractInlineAudioData(candidate: any): { data: string; mimeType: string } | undefined {
+  const parts = candidate?.content?.parts;
+  if (!Array.isArray(parts)) return undefined;
+  for (const part of parts) {
+    if (typeof part?.inlineData?.data === 'string' && part.inlineData.data.length > 0) {
+      return {
+        data: part.inlineData.data,
+        mimeType: typeof part.inlineData.mimeType === 'string' ? part.inlineData.mimeType : '',
+      };
+    }
+  }
+  return undefined;
+}
+
+function isInvalidVoiceError(err: any): boolean {
+  const raw = typeof err?.message === 'string' ? err.message : '';
+  return (
+    (err?.status === 400 || err?.statusCode === 400 || raw.includes('INVALID_ARGUMENT')) &&
+    /voice|prebuiltVoiceConfig|voiceName/i.test(raw)
+  );
+}
+
+let speechMetadataUnsupported = false;
+
+function isSpeechMetadataError(err: any): boolean {
+  const raw = typeof err?.message === 'string' ? err.message : '';
+  return raw.includes('speechMetadata') && (raw.includes('Unknown name') || raw.includes('Cannot find field'));
+}
+
+function buildTtsParts(text: string, style: string, withSpeechMetadata: boolean) {
+  if (withSpeechMetadata && !speechMetadataUnsupported) {
+    return [{ text, speechMetadata: { style } }];
+  }
+  const cleanDirective = style
+    .replace(/Prononcer[^.]*\./gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const promptText = cleanDirective
+    ? `Say in this style (${cleanDirective}): ${text}`
+    : text;
+  return [{ text: promptText }];
 }
 
 async function synthesizeSpeechWav(text: string, style: string, voiceName: string): Promise<Buffer> {
@@ -359,48 +413,69 @@ async function synthesizeSpeechWav(text: string, style: string, voiceName: strin
     throw err;
   }
 
+  const candidateVoices = Array.from(new Set([voiceName, 'Charon', 'Fenrir']));
   let lastError: any;
+
   for (const model of modelsToTry) {
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [
-          {
-            role: 'user',
-            parts: [
+    for (const activeVoice of candidateVoices) {
+      let useMetadata = !speechMetadataUnsupported;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents: [
               {
-                text,
-                speechMetadata: {
-                  style,
-                },
+                role: 'user',
+                parts: buildTtsParts(text, style, useMetadata),
               },
             ],
-          },
-        ],
-        config: {
-          temperature: 0.2,
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName },
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: activeVoice },
+                },
+              },
             },
-          },
-        },
-      });
+          });
 
-      const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-      if (!base64Audio) {
-        throw new Error('Réponse audio vide reçue du service TTS.');
-      }
+          const inlineAudio = extractInlineAudioData(response.candidates?.[0]);
+          if (!inlineAudio?.data) {
+            throw new Error('Réponse audio vide reçue du service TTS.');
+          }
 
-      return trimSilenceFromWav(Buffer.from(base64Audio, 'base64'));
-    } catch (err: any) {
-      lastError = err;
-      if (isQuotaOrRateLimitError(err)) {
-        markModelCooldown(model, err);
-        continue;
+          const rawBytes = Buffer.from(inlineAudio.data, 'base64');
+          const mime = inlineAudio.mimeType.toLowerCase();
+          if (mime && !mime.includes('wav') && !mime.includes('pcm') && !mime.includes('l16')) {
+            return rawBytes;
+          }
+          return ensureWavBuffer(rawBytes);
+        } catch (err: any) {
+          lastError = err;
+          if (useMetadata && isSpeechMetadataError(err)) {
+            speechMetadataUnsupported = true;
+            useMetadata = false;
+            continue;
+          }
+          if (isInvalidVoiceError(err) && activeVoice !== candidateVoices[candidateVoices.length - 1]) {
+            break;
+          }
+          if (isQuotaOrRateLimitError(err)) {
+            markModelCooldown(model, err);
+            attempt = 2;
+            break;
+          }
+          const status = err?.status || err?.statusCode;
+          if (status === 401 || status === 403) {
+            throw err;
+          }
+          attempt = 2;
+          break;
+        }
       }
-      throw err;
+      if (lastError && (isQuotaOrRateLimitError(lastError) || !isInvalidVoiceError(lastError))) {
+        break;
+      }
     }
   }
 
@@ -420,6 +495,17 @@ function formatTtsErrorMessage(err: any, status: number): string {
       const parsed = JSON.parse(raw);
       const nestedMsg = parsed?.error?.message;
       if (typeof nestedMsg === 'string' && nestedMsg.trim()) {
+        if (nestedMsg.trim().startsWith('{')) {
+          try {
+            const inner = JSON.parse(nestedMsg.trim());
+            const innerMsg = inner?.error?.message;
+            if (typeof innerMsg === 'string' && innerMsg.trim()) {
+              return `Erreur lecture vocale : ${innerMsg.trim().split('\n')[0]}`;
+            }
+          } catch {
+            // ignore inner JSON parse error
+          }
+        }
         return `Erreur lecture vocale : ${nestedMsg.trim().split('\n')[0]}`;
       }
     } catch {
@@ -534,112 +620,160 @@ app.post('/api/tts-stream', async (req: Request, res: Response) => {
       return;
     }
 
+    const candidateVoices = Array.from(new Set([voiceName, 'Charon', 'Fenrir']));
     let lastError: any = null;
     for (const model of modelsToTry) {
-      const pcmChunks: Buffer[] = [];
-      let headersSent = false;
-      let abortedByClient = false;
-      let speechStarted = false;
+      for (const activeVoice of candidateVoices) {
+        let useMetadata = !speechMetadataUnsupported;
+        let retryWithoutMetadata = false;
 
-      const onClose = () => {
-        abortedByClient = true;
-      };
-      req.on('close', onClose);
+        do {
+          retryWithoutMetadata = false;
+          const pcmChunks: Buffer[] = [];
+          let headersSent = false;
+          let abortedByClient = false;
+          let speechStarted = false;
 
-      try {
-        const responseStream = await ai.models.generateContentStream({
-          model,
-          contents: [
-            {
-              role: 'user',
-              parts: [
+          const onClose = () => {
+            if (!res.writableEnded) {
+              abortedByClient = true;
+            }
+          };
+          res.on('close', onClose);
+
+          try {
+            const responseStream = await ai.models.generateContentStream({
+              model,
+              contents: [
                 {
-                  text: spokenText,
-                  speechMetadata: {
-                    style,
-                  },
+                  role: 'user',
+                  parts: buildTtsParts(spokenText, style, useMetadata),
                 },
               ],
-            },
-          ],
-          config: {
-            temperature: 0.2,
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
+              config: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: activeVoice },
+                  },
+                },
               },
-            },
-          },
-        });
+            });
 
-        for await (const chunk of responseStream) {
-          if (abortedByClient) break;
-          const base64Data = chunk.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (!base64Data) continue;
+            let streamFormat: 'pcm' | 'encoded' = 'pcm';
+            let streamContentType = 'application/octet-stream';
 
-          let pcm = Buffer.from(base64Data, 'base64');
-          if (pcm.length === 0) continue;
+            for await (const chunk of responseStream) {
+              if (abortedByClient) break;
+              const inlineAudio = extractInlineAudioData(chunk.candidates?.[0]);
+              if (!inlineAudio?.data) continue;
 
-          if (!speechStarted) {
-            const sampleCount = Math.floor(pcm.length / 2);
-            let firstActive = -1;
-            for (let i = 0; i < sampleCount; i++) {
-              if (Math.abs(pcm.readInt16LE(i * 2)) >= PCM_SILENCE_THRESHOLD) {
-                firstActive = i;
-                break;
+              let pcm = Buffer.from(inlineAudio.data, 'base64');
+              if (pcm.length === 0) continue;
+
+              const chunkMime = inlineAudio.mimeType.split(';')[0].trim().toLowerCase();
+              if (
+                !headersSent &&
+                chunkMime &&
+                !chunkMime.includes('pcm') &&
+                !chunkMime.includes('l16') &&
+                !chunkMime.includes('wav') &&
+                !chunkMime.includes('octet-stream')
+              ) {
+                streamFormat = 'encoded';
+                streamContentType = chunkMime;
               }
+
+              if (streamFormat === 'pcm') {
+                // Si un chunk contient un en-tête RIFF (selon modèle), extraire uniquement les octets PCM
+                const wavInfo = findWavDataOffset(pcm);
+                if (wavInfo && wavInfo.dataSize > 0) {
+                  pcm = Buffer.from(pcm.subarray(wavInfo.dataOffset, wavInfo.dataOffset + wavInfo.dataSize));
+                }
+
+                if (!speechStarted) {
+                  const sampleCount = Math.floor(pcm.length / 2);
+                  let firstActive = -1;
+                  for (let i = 0; i < sampleCount; i++) {
+                    if (Math.abs(pcm.readInt16LE(i * 2)) >= PCM_SILENCE_THRESHOLD) {
+                      firstActive = i;
+                      break;
+                    }
+                  }
+                  if (firstActive === -1) {
+                    continue;
+                  }
+                  speechStarted = true;
+                  const startByte = Math.max(0, firstActive - PCM_LEAD_IN_SAMPLES) * 2;
+                  if (startByte > 0) {
+                    pcm = Buffer.from(pcm.subarray(startByte));
+                  }
+                }
+
+                if (pcm.length === 0) continue;
+              }
+
+              if (!headersSent) {
+                headersSent = true;
+                res.status(200);
+                res.setHeader('Content-Type', streamContentType);
+                res.setHeader('X-TTS-Format', streamFormat === 'pcm' ? 'pcm-24000' : 'encoded');
+                res.setHeader('Access-Control-Expose-Headers', 'X-TTS-Format');
+                res.setHeader('Cache-Control', 'no-store');
+              }
+
+              pcmChunks.push(pcm);
+              res.write(pcm);
             }
-            if (firstActive === -1) {
+
+            res.off('close', onClose);
+
+            if (!headersSent) {
+              throw new Error('Flux audio vide reçu du service TTS.');
+            }
+
+            if (!abortedByClient && pcmChunks.length > 0 && streamFormat === 'pcm') {
+              const pcmAll = trimSilenceFromPcm(Buffer.concat(pcmChunks));
+              const wavBuffer = Buffer.concat([buildWavHeader(pcmAll.length), pcmAll]);
+              setTtsCache(cacheKey, wavBuffer);
+            }
+
+            res.end();
+            return;
+          } catch (err: any) {
+            res.off('close', onClose);
+            lastError = err;
+            if (headersSent) {
+              res.end();
+              return;
+            }
+            if (abortedByClient) {
+              return;
+            }
+            if (useMetadata && isSpeechMetadataError(err)) {
+              speechMetadataUnsupported = true;
+              useMetadata = false;
+              retryWithoutMetadata = true;
               continue;
             }
-            speechStarted = true;
-            const startByte = Math.max(0, firstActive - PCM_LEAD_IN_SAMPLES) * 2;
-            if (startByte > 0) {
-              pcm = Buffer.from(pcm.subarray(startByte));
+            if (isInvalidVoiceError(err) && activeVoice !== candidateVoices[candidateVoices.length - 1]) {
+              break;
             }
+            if (isQuotaOrRateLimitError(err)) {
+              markModelCooldown(model, err);
+              break;
+            }
+            const status = err?.status || err?.statusCode;
+            if (status === 401 || status === 403) {
+              throw err;
+            }
+            break;
           }
+        } while (retryWithoutMetadata);
 
-          if (pcm.length === 0) continue;
-
-          if (!headersSent) {
-            headersSent = true;
-            res.status(200);
-            res.setHeader('Content-Type', 'application/octet-stream');
-            res.setHeader('X-TTS-Format', 'pcm-24000');
-            res.setHeader('Cache-Control', 'no-store');
-          }
-
-          pcmChunks.push(pcm);
-          res.write(pcm);
+        if (lastError && (isQuotaOrRateLimitError(lastError) || !isInvalidVoiceError(lastError))) {
+          break;
         }
-
-        req.off('close', onClose);
-
-        if (!headersSent) {
-          throw new Error('Flux audio vide reçu du service TTS.');
-        }
-
-        if (!abortedByClient && pcmChunks.length > 0) {
-          const pcmAll = trimSilenceFromPcm(Buffer.concat(pcmChunks));
-          const wavBuffer = Buffer.concat([buildWavHeader(pcmAll.length), pcmAll]);
-          setTtsCache(cacheKey, wavBuffer);
-        }
-
-        res.end();
-        return;
-      } catch (err: any) {
-        req.off('close', onClose);
-        lastError = err;
-        if (headersSent) {
-          res.end();
-          return;
-        }
-        if (isQuotaOrRateLimitError(err)) {
-          markModelCooldown(model, err);
-          continue;
-        }
-        throw err;
       }
     }
 
@@ -986,7 +1120,7 @@ let resolveCanonicalSeriesIdFn: (rawId?: string | null) => string | null = (id) 
 
 const TRAILER_VOICE_NAME = 'Algenib';
 const TRAILER_STYLE =
-  "Voix d'homme noire grave, rauque, ronde et profondément chaleureuse, avec une forte présence dans les graves et un timbre humain très naturel, posé et authentique, comme un conteur intime qui parle près du micro avec calme et intensité, sans ton robotique ni emphase artificielle. Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).";
+  "Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel. Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).";
 
 function cleanSpokenSegmentServer(text?: string): string {
   return (text || '')
@@ -1066,10 +1200,6 @@ function ensureDataLoaded(): Promise<void> {
       } finally {
         unregisterTsx();
       }
-
-      prewarmTrailerSynopses([...focusSynopses, ...seriesSynopses]).catch(() => {
-        // ignore background warmup failure
-      });
     })();
   }
   return dataLoadPromise;

@@ -75,7 +75,7 @@ export const MyForestScreen: React.FC<MyForestScreenProps> = ({ onNavigate }) =>
               onClick={() => setActiveTab(tab.key as any)}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
                 activeTab === tab.key
-                  ? 'bg-[#1F44A8] text-white shadow-xs'
+                  ? 'bg-[#1C1917] text-white shadow-xs'
                   : 'bg-[#FFFFFF] text-[#68655D] hover:bg-[#E7E5E4]/50 border border-[#E7E5E4]'
               }`}
             >

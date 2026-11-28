@@ -97,17 +97,17 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-[#121F4B]/85 animate-fadeIn"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-4 bg-[#0C0A09]/85 animate-fadeIn"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
       <div 
-        className="relative w-full max-w-lg rounded-2xl bg-[#1F44A8] border border-white/25 text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-lg rounded-2xl bg-[#1C1917] border border-white/25 text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* En-tête */}
-        <div className="flex items-start justify-between p-4 sm:p-5 border-b border-white/15 bg-[#121F4B]/70 shrink-0">
+        <div className="flex items-start justify-between p-4 sm:p-5 border-b border-white/15 bg-[#0C0A09]/70 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#A2482B]/25 border border-[#A2482B]/50 flex items-center justify-center text-[#FFE7A3] shrink-0">
               <ShieldAlert className="w-5 h-5 text-[#A2482B]" />
@@ -160,7 +160,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
                       className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
                         isSelected 
                           ? 'bg-[#A2482B]/25 border-[#FFE7A3]/70 text-white shadow-xs' 
-                          : 'bg-[#121F4B]/45 hover:bg-[#121F4B]/70 border-white/15 text-white/90'
+                          : 'bg-[#0C0A09]/45 hover:bg-[#0C0A09]/70 border-white/15 text-white/90'
                       }`}
                     >
                       <input
@@ -169,7 +169,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
                         value={r.id}
                         checked={isSelected}
                         onChange={() => setSelectedReason(r.id)}
-                        className="mt-0.5 text-[#FFE7A3] focus:ring-[#FFE7A3]/40 bg-[#121F4B] border-white/30"
+                        className="mt-0.5 text-[#FFE7A3] focus:ring-[#FFE7A3]/40 bg-[#0C0A09] border-white/30"
                       />
                       <div className="flex-1 text-xs">
                         <div className={`font-medium ${isSelected ? 'text-[#FFE7A3]' : 'text-white'}`}>
@@ -197,7 +197,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="Ex : Passage concerné, horodatage approximatif ou contexte..."
                 maxLength={300}
-                className="w-full px-3 py-2 rounded-xl bg-[#121F4B]/75 border border-white/20 focus:border-[#FFE7A3] focus:ring-1 focus:ring-[#FFE7A3] text-xs text-white placeholder-white/50 outline-none resize-none transition-colors"
+                className="w-full px-3 py-2 rounded-xl bg-[#0C0A09]/75 border border-white/20 focus:border-[#FFE7A3] focus:ring-1 focus:ring-[#FFE7A3] text-xs text-white placeholder-white/50 outline-none resize-none transition-colors"
               />
               <div className="text-[10px] text-white/60 text-right mt-1">
                 {details.length}/300 caractères
@@ -205,7 +205,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
             </div>
 
             {/* Note d'information */}
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#121F4B]/65 border border-white/15 text-[11px] text-white/75 leading-relaxed">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#0C0A09]/65 border border-white/15 text-[11px] text-white/75 leading-relaxed">
               <AlertTriangle className="w-4 h-4 text-[#FFE7A3] shrink-0 mt-0.5" />
               <span>
                 Les signalements abusifs répétés peuvent entraîner une restriction d'accès aux contributions communautaires.
@@ -218,7 +218,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-[#121F4B]/72 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-[#0C0A09]/72 transition-colors"
               >
                 Annuler
               </button>

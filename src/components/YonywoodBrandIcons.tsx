@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface IconProps {
   className?: string;
@@ -403,7 +403,7 @@ export interface DuoIconProps extends IconProps {
 
 export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.75,
+  strokeWidth = 1.85,
   isActive
 }) => {
   return (
@@ -414,7 +414,7 @@ export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>Duocumentaires</title>
@@ -422,9 +422,9 @@ export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({
       <rect x="1.5" y="5.2" width="21" height="10.5" rx="2.2" />
       {/* Séparation médiane formant les deux compartiments carrés */}
       <line x1="12" y1="5.2" x2="12" y2="15.7" />
-      {/* Deux pupilles centrales au cœur de chaque carré (bleues au repos, blanches en mode actif) */}
-      <circle cx="6.75" cy="10.45" r="1.35" fill={isActive === false ? '#1F44A8' : 'currentColor'} stroke="none" />
-      <circle cx="17.25" cy="10.45" r="1.35" fill={isActive === false ? '#1F44A8' : 'currentColor'} stroke="none" />
+      {/* Deux pupilles centrales au cœur de chaque carré */}
+      <circle cx="6.75" cy="10.45" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="17.25" cy="10.45" r="1.35" fill="currentColor" stroke="none" />
       {/* Deux pieds courts et robustes de téléviseur console (hauteur 3px, angle 29° fidèle à la capture) */}
       <path d="M 5.6 15.7 L 3.9 18.7 M 18.4 15.7 L 20.1 18.7" />
     </svg>
@@ -447,7 +447,7 @@ export interface ProfileSoloIconProps extends IconProps {
 
 export const ProfileSoloIcon: React.FC<ProfileSoloIconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.75,
+  strokeWidth = 1.85,
   isActive
 }) => {
   return (
@@ -458,16 +458,16 @@ export const ProfileSoloIcon: React.FC<ProfileSoloIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>Portrait</title>
       {/* Boîtier / tête rétro compacte du protagoniste solo */}
       <rect x="5.2" y="3.6" width="13.6" height="11.8" rx="2.6" />
 
-      {/* Regard / yeux du protagoniste (bleus au repos dans le menu si isActive===false, sinon blanc / currentColor) */}
-      <circle cx="9.9" cy="9.5" r="1.1" fill={isActive === false ? '#1F44A8' : 'currentColor'} stroke="none" />
-      <circle cx="14.1" cy="9.5" r="1.1" fill={isActive === false ? '#1F44A8' : 'currentColor'} stroke="none" />
+      {/* Regard / yeux du protagoniste */}
+      <circle cx="9.9" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="14.1" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
 
       {/* Piétement vintage évasé vers l'extérieur (les deux petits pieds) */}
       <path d="M 8.6 15.4 L 6.2 20.5" />
@@ -486,7 +486,7 @@ export { ProfilePhotoTvFrame } from './ProfilePhotoTvFrame';
  */
 export const TvPlayerIcon: React.FC<IconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.6 
+  strokeWidth = 1.85 
 }) => {
   return (
     <svg 
@@ -578,14 +578,15 @@ export const YonywoodDefinitiveLogo: React.FC<{ className?: string }> = ({
  */
 export interface StudioChairIconProps extends IconProps {
   isActive?: boolean;
+  title?: string;
 }
 
 export const DirectorChairIcon: React.FC<StudioChairIconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.75,
-  isActive
+  strokeWidth = 1.85,
+  isActive,
+  title = 'Générique'
 }) => {
-  const accentColor = isActive === false ? '#1F44A8' : 'currentColor';
   return (
     <svg 
       viewBox="0 0 24 24" 
@@ -594,12 +595,12 @@ export const DirectorChairIcon: React.FC<StudioChairIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
-      <title>Studio</title>
-      {/* Dossier supérieur plein : toile bleue au repos, blanche en mode actif */}
-      <rect x="5" y="3.5" width="14" height="4.5" rx="1" fill={accentColor} stroke={accentColor} />
+      <title>{title}</title>
+      {/* Dossier supérieur en traits arrondis (grille 24px, trait >= 1.75) */}
+      <rect x="5" y="3.5" width="14" height="4.5" rx="1.2" fill="none" />
       {/* Structure et piétement ciseau en X */}
       <path d="M 6.5 8 L 6.5 14 M 17.5 8 L 17.5 14 M 4.5 14 L 19.5 14 M 7 14 L 17.5 21 M 17 14 L 6.5 21" />
     </svg>
@@ -633,7 +634,7 @@ export const BriefcaseIcon: React.FC<BriefcaseIconProps> = ({
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
@@ -657,11 +658,11 @@ export interface ActionClapperProps extends IconProps {
 
 export const ActionClapperboardIcon: React.FC<ActionClapperProps> = ({
   className = 'w-5 h-5',
-  strokeWidth = 1.75,
+  strokeWidth = 1.85,
   isActive,
-  title = 'Coproductions'
+  title = 'Studio'
 }) => {
-  const accentColor = isActive === false ? '#1F44A8' : 'currentColor';
+  const accentColor = 'currentColor';
   return (
     <svg
       viewBox="0 0 24 24"
@@ -670,13 +671,13 @@ export const ActionClapperboardIcon: React.FC<ActionClapperProps> = ({
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
       {/* Bras de claquette supérieur */}
       <path d="M 20.2 6 L 3 11 L 2.1 8.6 A 2.2 2.2 0 0 1 3.4 5.8 L 17.1 0.8 A 2.2 2.2 0 0 1 19.9 2.1 L 20.2 3 Z" />
-      {/* Deux hachures de claquette en terracotta au repos, blanches en actif */}
+      {/* Deux hachures de claquette */}
       <path d="M 6.3 5.3 L 9.4 9.2" stroke={accentColor} />
       <path d="M 12.5 3.4 L 15.6 7.4" stroke={accentColor} />
       {/* Boîtier inférieur de la claquette */}
@@ -1023,7 +1024,7 @@ export const EntrepriseFilmDuoIcon: React.FC<IconProps & { isActive?: boolean }>
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>Focus</title>
@@ -1090,7 +1091,7 @@ export const RoundedSwipeIcon = RoundedSwipeArrowsIcon;
  */
 export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.75,
+  strokeWidth = 1.85,
   isActive,
   title = 'Focus'
 }) => {
@@ -1102,7 +1103,7 @@ export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; tit
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-white' : isActive === false ? 'text-[#1F44A8]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
@@ -1111,8 +1112,8 @@ export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; tit
       <path d="M 16 3.5 H 18.5 A 2 2 0 0 1 20.5 5.5 V 8" />
       <path d="M 20.5 16 V 18.5 A 2 2 0 0 1 18.5 20.5 H 16" />
       <path d="M 8 20.5 H 5.5 A 2 2 0 0 1 3.5 18.5 V 16" />
-      {/* Point au centre (viseur de caméra épuré avec point bleu au repos, blanc en actif) */}
-      <circle cx="12" cy="12" r="1.65" fill={isActive === false ? '#1F44A8' : 'currentColor'} stroke="none" />
+      {/* Point au centre */}
+      <circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none" />
     </svg>
   );
 };
@@ -1203,6 +1204,154 @@ export const LegbaDoorIcon: React.FC<IconProps> = ({
       <path d="M66.6 46.2H113.4" />
       <path d="M75.6 46.2Q75.6 33.6 90 33.6Q104.4 33.6 104.4 46.2Z" fill="currentColor" />
       <path d="M90 67.8C75.6 80.4 68.4 120 64.8 156H115.2C111.6 120 104.4 80.4 90 67.8Z" />
+    </svg>
+  );
+};
+
+/**
+ * CoproductionIrisIcon:
+ * Diaphragme à six lames pleines avec centre ouvert (Icone_Coproduction.svg).
+ * Chaque lame représente une part de coproduction, l'ensemble formant un tout.
+ * Inactif : crème #FBF8F4 · Actif : terracotta #9C432A.
+ */
+export interface CoproductionIrisIconProps {
+  className?: string;
+  active?: boolean;
+  color?: string;
+  title?: string;
+  strokeWidth?: number | string;
+}
+
+export const CoproductionIrisIcon: React.FC<CoproductionIrisIconProps> = ({
+  className = 'w-5 h-5',
+  active = false,
+  color,
+  title = 'Coproduire',
+}) => {
+  const maskId = useId();
+  const fillColor = color ?? (active ? '#9C432A' : '#FBF8F4');
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <defs>
+        <mask id={maskId}>
+          <circle cx="12" cy="12" r="10.9" fill="#fff" />
+          <path
+            d="M16.62 12.00L9.97 0.48M14.31 8.00L1.01 8.00M9.69 8.00L3.04 19.52M7.38 12.00L14.03 23.52M9.69 16.00L22.99 16.00M14.31 16.00L20.96 4.48"
+            stroke="#000"
+            strokeWidth="1.5"
+            strokeLinecap="butt"
+          />
+          <path
+            d="M16.62 12.00L14.31 8.00L9.69 8.00L7.38 12.00L9.69 16.00L14.31 16.00Z"
+            fill="#000"
+          />
+        </mask>
+      </defs>
+      <rect width="24" height="24" fill={fillColor} mask={`url(#${maskId})`} />
+    </svg>
+  );
+};
+
+/**
+ * ValidationCheckCircleIcon:
+ * Cercle + coche en traits arrondis (grille 24 px, trait >= 1.75 px).
+ * Non validé : contour fin crème #FBF8F4.
+ * Validé : cercle plein terracotta #9C432A avec coche crème #FBF8F4.
+ */
+export interface ValidationCheckCircleIconProps extends IconProps {
+  filled?: boolean;
+  title?: string;
+}
+
+export const ValidationCheckCircleIcon: React.FC<ValidationCheckCircleIconProps> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.9,
+  filled = false,
+  title = 'Valider',
+}) => {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <circle
+        cx="12"
+        cy="12"
+        r="9.25"
+        fill={filled ? '#9C432A' : 'none'}
+        stroke={filled ? '#9C432A' : '#FBF8F4'}
+        strokeWidth={strokeWidth}
+      />
+      <path
+        d="M 8.2 12.4 L 10.8 15.1 L 16 9.3"
+        fill="none"
+        stroke="#FBF8F4"
+        strokeWidth={strokeWidth}
+      />
+    </svg>
+  );
+};
+
+/**
+ * NavRetourIcon & NavSuivantIcon:
+ * Icônes officielles Retour / Suivant (double flèche en traits arrondis, grille 24 px).
+ */
+export const NavSuivantIcon: React.FC<IconProps & { title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 2.1,
+  title = 'Suivant',
+}) => {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <path d="M2.6 5.5 V18.5 L10 12 Z" />
+      <path d="M14 5.5 V18.5 L21.4 12 Z" />
+    </svg>
+  );
+};
+
+export const NavRetourIcon: React.FC<IconProps & { title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 2.1,
+  title = 'Retour',
+}) => {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <g transform="translate(24 0) scale(-1 1)">
+        <path d="M2.6 5.5 V18.5 L10 12 Z" />
+        <path d="M14 5.5 V18.5 L21.4 12 Z" />
+      </g>
     </svg>
   );
 };

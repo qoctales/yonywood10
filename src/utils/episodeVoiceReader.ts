@@ -16,21 +16,54 @@ export interface EpisodeVoicePayload {
   onError?: (message?: string) => void;
 }
 
+export type AudioPlaybackPath =
+  | 'idle'
+  | 'cache-webaudio'
+  | 'cache-htmlaudio'
+  | 'pcm-stream'
+  | 'unary-fallback'
+  | 'test-tone';
+
+export interface AudioDiagnosticSnapshot {
+  audioContextState: AudioContextState | 'uninitialized';
+  sampleRate: number | null;
+  currentTime: number;
+  baseLatencyMs: number | null;
+  activeSourcesCount: number;
+  hasHtmlAudio: boolean;
+  htmlAudioMuted: boolean;
+  htmlAudioVolume: number;
+  htmlAudioPaused: boolean;
+  playbackPath: AudioPlaybackPath;
+  streamFormat: string;
+  rmsLevel: number;
+  peakLevel: number;
+  dbLevel: number;
+  rawSignalPeak: number;
+  chunksReceived: number;
+  bytesReceived: number;
+  statusText: string;
+  lastError: string | null;
+  updatedAt: number;
+}
+
 const PRONUNCIATION_HINT =
   'Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).';
 
-const TRAILER_SYNOPSES_STYLE =
-  `Voix d'homme noire grave, rauque, ronde et profondément chaleureuse, avec une forte présence dans les graves et un timbre humain très naturel, posé et authentique, comme un conteur intime qui parle près du micro avec calme et intensité, sans ton robotique ni emphase artificielle. ${PRONUNCIATION_HINT}`;
+const NATURAL_DOCUMENTARY_MALE_STYLE =
+  `Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel. Annoncer d'abord le numéro et le titre de l'épisode avec clarté, marquer une vraie pause silencieuse d'environ une seconde après le titre, puis lire la question avec calme et profondeur. ${PRONUNCIATION_HINT}`;
+
+const NATURAL_SYNOPSIS_MALE_STYLE =
+  `Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel. ${PRONUNCIATION_HINT}`;
 
 const STYLE_BY_MODE: Record<VoiceReaderMode, string> = {
-  episode:
-    `Voix de femme française très douce, chaleureuse, naturelle et posée, rythme intime et fluide de narratrice documentaire. ${PRONUNCIATION_HINT}`,
-  synopsis: TRAILER_SYNOPSES_STYLE,
-  trailer: TRAILER_SYNOPSES_STYLE,
+  episode: NATURAL_DOCUMENTARY_MALE_STYLE,
+  synopsis: NATURAL_SYNOPSIS_MALE_STYLE,
+  trailer: NATURAL_SYNOPSIS_MALE_STYLE,
 };
 
 const VOICE_BY_MODE: Record<VoiceReaderMode, string> = {
-  episode: 'Kore',
+  episode: 'Algenib',
   synopsis: 'Algenib',
   trailer: 'Algenib',
 };
@@ -61,11 +94,18 @@ function buildSpokenParts(payload: EpisodeVoicePayload, mode: VoiceReaderMode): 
   const epTitle = cleanSpokenSegment(payload.episodeTitle);
   const epQuestion = cleanSpokenSegment(payload.question);
 
-  if (epLabel) prefixParts.push(`${epLabel}.`);
-  if (epTitle) prefixParts.push(`${epTitle}.`);
+  if (epLabel && epTitle) {
+    prefixParts.push(`${epLabel}, ${epTitle}.`);
+  } else if (epLabel) {
+    prefixParts.push(`${epLabel}.`);
+  } else if (epTitle) {
+    prefixParts.push(`${epTitle}.`);
+  }
 
   const prefixText = prefixParts.join(' ');
-  const fullText = [prefixText, epQuestion].filter(Boolean).join(' ');
+  const fullText = prefixText && epQuestion
+    ? `${prefixText}\n\n...\n\n${epQuestion}`
+    : [prefixText, epQuestion].filter(Boolean).join(' ');
 
   if (!prefixText || !epQuestion) {
     return {
@@ -74,11 +114,12 @@ function buildSpokenParts(payload: EpisodeVoicePayload, mode: VoiceReaderMode): 
     };
   }
 
-  const prefixWeight = prefixText.length + 4;
+  // Tenir compte de la pause d'environ 1 seconde après le titre avant d'animer le texte de la question
+  const prefixWeight = prefixText.length + 14;
   const totalWeight = prefixWeight + epQuestion.length;
   return {
     text: fullText,
-    questionStartRatio: Math.min(0.65, prefixWeight / Math.max(1, totalWeight)),
+    questionStartRatio: Math.min(0.68, prefixWeight / Math.max(1, totalWeight)),
   };
 }
 
@@ -98,7 +139,12 @@ class QuotaExhaustedError extends Error {
   }
 }
 
-function buildWavBlobFromPcmChunks(chunks: Uint8Array[], sampleRate = 24000, channels = 1, bitsPerSample = 16): Blob {
+function buildWavBlobFromPcmChunks(
+  chunks: Uint8Array[],
+  sampleRate = 24000,
+  channels = 1,
+  bitsPerSample = 16
+): Blob {
   const totalBytes = chunks.reduce((sum, c) => sum + c.byteLength, 0);
   const header = new ArrayBuffer(44);
   const view = new DataView(header);
@@ -128,25 +174,286 @@ function buildWavBlobFromPcmChunks(chunks: Uint8Array[], sampleRate = 24000, cha
   return new Blob([header, ...chunks], { type: 'audio/wav' });
 }
 
+function isWavBuffer(bytes: Uint8Array): boolean {
+  return (
+    bytes.byteLength > 44 &&
+    bytes[0] === 0x52 && // R
+    bytes[1] === 0x49 && // I
+    bytes[2] === 0x46 && // F
+    bytes[3] === 0x46 && // F
+    bytes[8] === 0x57 && // W
+    bytes[9] === 0x41 && // A
+    bytes[10] === 0x56 && // V
+    bytes[11] === 0x45 // E
+  );
+}
+
+function decodeTextSnippet(bytes: Uint8Array, maxBytes = 512): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: false }).decode(
+      bytes.subarray(0, Math.min(bytes.byteLength, maxBytes))
+    );
+  } catch {
+    return '';
+  }
+}
+
+type NormalizedAudioResult =
+  | { kind: 'blob'; blob: Blob }
+  | { kind: 'error'; message: string; canRetryUnary: boolean };
+
+function normalizeAudioBuffer(
+  buffer: ArrayBuffer,
+  contentType = '',
+  isRawPcm = false
+): NormalizedAudioResult {
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+
+  if (buffer.byteLength < 4) {
+    return {
+      kind: 'error',
+      message: 'Flux audio vide reçu du service vocal.',
+      canRetryUnary: true,
+    };
+  }
+
+  const bytes = new Uint8Array(buffer);
+
+  if (isWavBuffer(bytes)) {
+    return { kind: 'blob', blob: new Blob([buffer], { type: 'audio/wav' }) };
+  }
+
+  if (
+    mime === 'audio/mpeg' ||
+    mime === 'audio/mp3' ||
+    mime === 'audio/ogg' ||
+    mime === 'audio/mp4' ||
+    mime === 'audio/aac' ||
+    mime === 'audio/webm' ||
+    mime === 'audio/flac'
+  ) {
+    return { kind: 'blob', blob: new Blob([buffer], { type: mime }) };
+  }
+
+  // Détecter explicitement JSON ou HTML (en évitant les faux positifs sur du PCM brut)
+  if (!isRawPcm || mime.includes('json') || mime.includes('html') || mime.includes('text/')) {
+    const snippet = decodeTextSnippet(bytes).trimStart();
+    if (mime.includes('application/json') || snippet.startsWith('{') || snippet.startsWith('[')) {
+      try {
+        const fullText = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+        const parsed = JSON.parse(fullText);
+        const errMsg =
+          typeof parsed?.error === 'string' && parsed.error.trim()
+            ? parsed.error.trim()
+            : typeof parsed?.message === 'string' && parsed.message.trim()
+              ? parsed.message.trim()
+              : 'La lecture vocale est momentanément indisponible.';
+        return { kind: 'error', message: errMsg, canRetryUnary: false };
+      } catch {
+        // pas du JSON valide
+      }
+    }
+
+    if (
+      mime.includes('text/html') ||
+      /^<!doctype\s+html/i.test(snippet) ||
+      /^<html[\s>]/i.test(snippet) ||
+      /^<head[\s>]/i.test(snippet)
+    ) {
+      return {
+        kind: 'error',
+        message: 'Le service vocal a retourné une réponse HTML inattendue.',
+        canRetryUnary: true,
+      };
+    }
+  }
+
+  const evenLen = bytes.byteLength - (bytes.byteLength % 2);
+  if (evenLen < 120) {
+    return {
+      kind: 'error',
+      message: `Flux audio incomplet (${buffer.byteLength} octets).`,
+      canRetryUnary: true,
+    };
+  }
+
+  return {
+    kind: 'blob',
+    blob: buildWavBlobFromPcmChunks([bytes.subarray(0, evenLen)]),
+  };
+}
+
+function measureAudioBufferPeak(audioBuffer: AudioBuffer): number {
+  let maxPeak = 0;
+  for (let ch = 0; ch < audioBuffer.numberOfChannels; ch++) {
+    const data = audioBuffer.getChannelData(ch);
+    const step = Math.max(1, Math.floor(data.length / 4096));
+    for (let i = 0; i < data.length; i += step) {
+      const abs = Math.abs(data[i]);
+      if (abs > maxPeak) maxPeak = abs;
+    }
+  }
+  return maxPeak;
+}
+
 class EpisodeVoiceReader {
   private sessionId = 0;
   private activeAudio: HTMLAudioElement | null = null;
-  private activeMediaSource: MediaElementAudioSourceNode | null = null;
-  private activeFilterNodes: AudioNode[] = [];
   private activeStreamReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private activeSources: AudioBufferSourceNode[] = [];
-  private activeUtterance: SpeechSynthesisUtterance | null = null;
+  private activeOscillators: OscillatorNode[] = [];
   private activeRafId: number | null = null;
+  private diagRafId: number | null = null;
   private audioCtx: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private meterSamples: Float32Array<ArrayBuffer> | null = null;
   private urlCache = new Map<string, string>();
   private inFlightRequests = new Map<string, Promise<string>>();
   private quotaCooldownUntil = 0;
 
+  private diagListeners = new Set<(snap: AudioDiagnosticSnapshot) => void>();
+  private playbackPath: AudioPlaybackPath = 'idle';
+  private streamFormat = '—';
+  private rmsLevel = 0;
+  private peakLevel = 0;
+  private dbLevel = -90;
+  private rawSignalPeak = 0;
+  private chunksReceived = 0;
+  private bytesReceived = 0;
+  private statusText = 'Prêt';
+  private lastError: string | null = null;
+
   isSupported(): boolean {
     return (
       typeof window !== 'undefined' &&
-      (typeof Audio !== 'undefined' || 'speechSynthesis' in window)
+      (typeof Audio !== 'undefined' ||
+        typeof window.AudioContext !== 'undefined' ||
+        typeof (window as any).webkitAudioContext !== 'undefined')
     );
+  }
+
+  getDiagnostics(): AudioDiagnosticSnapshot {
+    const ctx = this.audioCtx;
+    const htmlAudio = this.activeAudio;
+    const activeSourcesCount =
+      this.activeSources.length +
+      this.activeOscillators.length +
+      (htmlAudio && !htmlAudio.paused && !htmlAudio.ended ? 1 : 0);
+
+    return {
+      audioContextState: ctx ? ctx.state : 'uninitialized',
+      sampleRate: ctx ? ctx.sampleRate : null,
+      currentTime: ctx ? Number(ctx.currentTime.toFixed(2)) : 0,
+      baseLatencyMs:
+        ctx && typeof (ctx as any).baseLatency === 'number'
+          ? Math.round((ctx as any).baseLatency * 1000)
+          : null,
+      activeSourcesCount,
+      hasHtmlAudio: Boolean(htmlAudio),
+      htmlAudioMuted: htmlAudio ? htmlAudio.muted : false,
+      htmlAudioVolume: htmlAudio ? htmlAudio.volume : 1,
+      htmlAudioPaused: htmlAudio ? htmlAudio.paused : true,
+      playbackPath: this.playbackPath,
+      streamFormat: this.streamFormat,
+      rmsLevel: this.rmsLevel,
+      peakLevel: this.peakLevel,
+      dbLevel: this.dbLevel,
+      rawSignalPeak: this.rawSignalPeak,
+      chunksReceived: this.chunksReceived,
+      bytesReceived: this.bytesReceived,
+      statusText: this.statusText,
+      lastError: this.lastError,
+      updatedAt: Date.now(),
+    };
+  }
+
+  subscribeDiagnostics(listener: (snap: AudioDiagnosticSnapshot) => void): () => void {
+    this.diagListeners.add(listener);
+    listener(this.getDiagnostics());
+    this.ensureDiagLoop();
+    return () => {
+      this.diagListeners.delete(listener);
+      if (this.diagListeners.size === 0 && this.diagRafId !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(this.diagRafId);
+        this.diagRafId = null;
+      }
+    };
+  }
+
+  private emitDiagnostics() {
+    if (this.diagListeners.size === 0) return;
+    const snap = this.getDiagnostics();
+    for (const listener of this.diagListeners) {
+      listener(snap);
+    }
+  }
+
+  private sampleMeterLevels() {
+    const analyser = this.analyser;
+    const ctx = this.audioCtx;
+    if (!analyser || !ctx || ctx.state !== 'running') {
+      this.rmsLevel = Math.max(0, this.rmsLevel * 0.8);
+      this.peakLevel = Math.max(0, this.peakLevel * 0.85);
+      this.dbLevel = this.rmsLevel > 0.0001 ? 20 * Math.log10(this.rmsLevel) : -90;
+      return;
+    }
+
+    if (!this.meterSamples || this.meterSamples.length !== analyser.fftSize) {
+      this.meterSamples = new Float32Array(analyser.fftSize);
+    }
+    analyser.getFloatTimeDomainData(this.meterSamples);
+
+    let sumSq = 0;
+    let instantPeak = 0;
+    for (let i = 0; i < this.meterSamples.length; i++) {
+      const s = this.meterSamples[i];
+      sumSq += s * s;
+      const abs = Math.abs(s);
+      if (abs > instantPeak) instantPeak = abs;
+    }
+
+    const rms = Math.sqrt(sumSq / Math.max(1, this.meterSamples.length));
+    this.rmsLevel = rms;
+    this.peakLevel = Math.max(instantPeak, this.peakLevel * 0.92);
+    this.dbLevel = rms > 0.00005 ? Math.max(-90, Math.min(0, 20 * Math.log10(rms))) : -90;
+  }
+
+  private ensureDiagLoop() {
+    if (typeof window === 'undefined' || this.diagListeners.size === 0) return;
+    if (this.diagRafId !== null) return;
+
+    let lastTick = 0;
+    const loop = (now: number) => {
+      if (this.diagListeners.size === 0) {
+        this.diagRafId = null;
+        return;
+      }
+      if (now - lastTick >= 60) {
+        lastTick = now;
+        this.sampleMeterLevels();
+        this.emitDiagnostics();
+      }
+      this.diagRafId = window.requestAnimationFrame(loop);
+    };
+    this.diagRafId = window.requestAnimationFrame(loop);
+  }
+
+  private attachAudioContextListeners(ctx: AudioContext) {
+    ctx.onstatechange = () => {
+      this.emitDiagnostics();
+    };
+  }
+
+  private ensureAnalyser(ctx: AudioContext): AnalyserNode {
+    if (!this.analyser || this.analyser.context !== ctx) {
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.connect(ctx.destination);
+      this.analyser = analyser;
+      this.meterSamples = new Float32Array(analyser.fftSize);
+    }
+    return this.analyser;
   }
 
   private getOrUnlockAudioContext(): AudioContext | null {
@@ -155,35 +462,82 @@ class EpisodeVoiceReader {
     if (!AudioCtx) return null;
 
     if (!this.audioCtx || this.audioCtx.state === 'closed') {
-      try {
-        this.audioCtx = new AudioCtx({ sampleRate: 24000 });
-      } catch {
-        this.audioCtx = new AudioCtx();
-      }
+      this.audioCtx = new AudioCtx();
+      this.analyser = null;
+      this.attachAudioContextListeners(this.audioCtx);
     }
+    this.ensureAnalyser(this.audioCtx);
     if (this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume().catch(() => {
-        // ignore resume errors
-      });
+      this.audioCtx
+        .resume()
+        .then(() => this.emitDiagnostics())
+        .catch(() => {
+          // ignore resume errors
+        });
     }
+    this.emitDiagnostics();
     return this.audioCtx;
   }
 
-  private createTrailerEqChain(ctx: AudioContext): { input: AudioNode; output: AudioNode } {
-    const lowShelf = ctx.createBiquadFilter();
-    lowShelf.type = 'lowshelf';
-    lowShelf.frequency.value = 155;
-    lowShelf.gain.value = 4.5;
+  async resumeAudioContext(): Promise<AudioContextState | 'uninitialized'> {
+    const ctx = this.getOrUnlockAudioContext();
+    if (!ctx) return 'uninitialized';
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
+    this.emitDiagnostics();
+    return ctx.state;
+  }
 
-    const highShelf = ctx.createBiquadFilter();
-    highShelf.type = 'highshelf';
-    highShelf.frequency.value = 4800;
-    highShelf.gain.value = -2.0;
+  async playTestTone(): Promise<void> {
+    const ctx = this.getOrUnlockAudioContext();
+    if (!ctx) {
+      this.lastError = 'AudioContext indisponible sur cet appareil.';
+      this.emitDiagnostics();
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
 
-    lowShelf.connect(highShelf);
-    highShelf.connect(ctx.destination);
-    this.activeFilterNodes.push(lowShelf, highShelf);
-    return { input: lowShelf, output: highShelf };
+    const dest = this.ensureAnalyser(ctx);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, ctx.currentTime);
+
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+
+    osc.connect(gain);
+    gain.connect(dest);
+
+    this.playbackPath = 'test-tone';
+    this.streamFormat = '440Hz sine';
+    this.rawSignalPeak = 0.18;
+    this.statusText = 'Signal test 440Hz actif...';
+    this.lastError = null;
+    this.activeOscillators.push(osc);
+    this.emitDiagnostics();
+
+    osc.onended = () => {
+      this.activeOscillators = this.activeOscillators.filter((o) => o !== osc);
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore disconnect errors
+      }
+      if (this.playbackPath === 'test-tone') {
+        this.playbackPath = 'idle';
+        this.statusText = 'Test 440Hz terminé';
+      }
+      this.emitDiagnostics();
+    };
+
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
   }
 
   private resolveRequest(payload: EpisodeVoicePayload): ResolvedVoiceRequest | null {
@@ -193,8 +547,7 @@ class EpisodeVoiceReader {
 
     const voiceName = payload.voiceName || VOICE_BY_MODE[mode];
     const style = STYLE_BY_MODE[mode];
-    const effectiveModeKey = mode === 'synopsis' ? 'trailer' : mode;
-    const cacheKey = `${effectiveModeKey}::${voiceName}::${text}`;
+    const cacheKey = `v4::${voiceName}::${text}`;
     return { mode, voiceName, text, style, cacheKey, questionStartRatio };
   }
 
@@ -218,6 +571,10 @@ class EpisodeVoiceReader {
   }
 
   private setCachedUrl(key: string, objectUrl: string) {
+    const prev = this.urlCache.get(key);
+    if (prev && prev !== objectUrl) {
+      URL.revokeObjectURL(prev);
+    }
     if (this.urlCache.size >= MAX_CLIENT_AUDIO_CACHE) {
       const oldestKey = this.urlCache.keys().next().value;
       if (oldestKey) {
@@ -227,6 +584,31 @@ class EpisodeVoiceReader {
       }
     }
     this.urlCache.set(key, objectUrl);
+  }
+
+  private evictCachedUrl(key: string) {
+    const existing = this.urlCache.get(key);
+    if (existing) {
+      URL.revokeObjectURL(existing);
+      this.urlCache.delete(key);
+    }
+  }
+
+  private async extractErrorMessage(response: Response): Promise<string> {
+    let errorMessage = `La lecture vocale est momentanément indisponible (HTTP ${response.status}).`;
+    try {
+      const errorBody = await response.json();
+      if (errorBody?.code === 'QUOTA_EXHAUSTED') {
+        this.quotaCooldownUntil = Date.now() + 5 * 60 * 1000;
+        return errorBody?.error || 'Quota vocal Gemini temporairement saturé.';
+      }
+      if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
+        errorMessage = errorBody.error.trim();
+      }
+    } catch {
+      // ignore non-JSON error responses
+    }
+    return errorMessage;
   }
 
   private fetchAndCacheAudio(
@@ -266,24 +648,18 @@ class EpisodeVoiceReader {
       }
 
       if (!response.ok) {
-        let errorMessage = 'La lecture vocale est momentanément indisponible.';
-        try {
-          const errorBody = await response.json();
-          if (errorBody?.code === 'QUOTA_EXHAUSTED') {
-            this.quotaCooldownUntil = Date.now() + 5 * 60 * 1000;
-            throw new QuotaExhaustedError(errorBody?.error);
-          }
-          if (typeof errorBody?.error === 'string' && errorBody.error.trim()) {
-            errorMessage = errorBody.error.trim();
-          }
-        } catch (parseErr) {
-          if (parseErr instanceof QuotaExhaustedError) throw parseErr;
-        }
-        throw new Error(errorMessage);
+        const message = await this.extractErrorMessage(response);
+        throw new Error(message);
       }
 
-      const audioBlob = await response.blob();
-      const objectUrl = URL.createObjectURL(audioBlob);
+      const contentType = response.headers.get('Content-Type') || '';
+      const rawBuffer = await response.arrayBuffer();
+      const normalized = normalizeAudioBuffer(rawBuffer, contentType, false);
+      if (normalized.kind === 'error') {
+        throw new Error(normalized.message);
+      }
+
+      const objectUrl = URL.createObjectURL(normalized.blob);
       this.setCachedUrl(cacheKey, objectUrl);
       return objectUrl;
     })().finally(() => {
@@ -313,115 +689,8 @@ class EpisodeVoiceReader {
       resolved.cacheKey,
       cacheOnly
     ).catch(() => {
-      // Préchargement silencieux : bascule transparente gérée au clic sur Lecture
+      // Préchargement silencieux : erreur gérée uniquement sur action utilisateur
     });
-  }
-
-  private pickBestFrenchVoice(mode: VoiceReaderMode = 'episode'): SpeechSynthesisVoice | null {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || voices.length === 0) return null;
-
-    const frVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('fr'));
-    if (frVoices.length === 0) return null;
-
-    const isTrailerTone = mode === 'trailer' || mode === 'synopsis';
-    const preferredKeywords =
-      isTrailerTone
-        ? ['thomas', 'nicolas', 'daniel', 'paul', 'henri', 'google', 'natural', 'neural']
-        : ['google', 'natural', 'neural', 'thomas', 'amélie', 'amelie', 'denise', 'hortense', 'audrey', 'virginie', 'julie', 'céline'];
-    for (const kw of preferredKeywords) {
-      const match = frVoices.find((v) => v.name.toLowerCase().includes(kw));
-      if (match) return match;
-    }
-    return frVoices.find((v) => v.lang.toLowerCase() === 'fr-fr') || frVoices[0];
-  }
-
-  private speakWithBrowserVoice(
-    text: string,
-    questionStartRatio: number,
-    activeSession: number,
-    payload: EpisodeVoicePayload
-  ): boolean {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      return false;
-    }
-
-    try {
-      const mode: VoiceReaderMode = payload.mode ?? 'episode';
-      const isTrailerTone = mode === 'trailer' || mode === 'synopsis';
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'fr-FR';
-      utterance.rate = isTrailerTone ? 0.93 : 0.96;
-      utterance.pitch = isTrailerTone ? 0.86 : 1.0;
-
-      const preferredVoice = this.pickBestFrenchVoice(mode);
-      if (preferredVoice) {
-        utterance.voice = preferredVoice;
-      }
-
-      this.activeUtterance = utterance;
-      let didNotifyStart = false;
-      let startPerf = 0;
-      let lastOverall = 0;
-      let boundaryRatio = 0;
-      const estimatedDurationMs = Math.max(1800, (text.length / 14.0) * 1000);
-
-      const startLoop = () => {
-        this.stopProgressLoop();
-        startPerf = performance.now();
-        const tick = () => {
-          if (this.sessionId !== activeSession || !this.activeUtterance) return;
-          const elapsedRatio = Math.min(0.97, (performance.now() - startPerf) / estimatedDurationMs);
-          const nextOverall = Math.max(lastOverall, boundaryRatio > 0 ? Math.max(boundaryRatio, elapsedRatio * 0.85) : elapsedRatio);
-          lastOverall = Math.min(0.99, nextOverall);
-          payload.onProgress?.(lastOverall, this.toQuestionProgress(lastOverall, questionStartRatio));
-          this.activeRafId = window.requestAnimationFrame(tick);
-        };
-        this.activeRafId = window.requestAnimationFrame(tick);
-      };
-
-      const notifyStart = () => {
-        if (!didNotifyStart && this.sessionId === activeSession) {
-          didNotifyStart = true;
-          payload.onStart?.();
-          startLoop();
-        }
-      };
-
-      utterance.onboundary = (event) => {
-        if (this.sessionId !== activeSession) return;
-        if (typeof event.charIndex === 'number' && text.length > 0) {
-          const wordProgress = Math.min(0.99, (event.charIndex + (event.charLength || 4)) / text.length);
-          if (wordProgress > boundaryRatio) {
-            boundaryRatio = wordProgress;
-          }
-        }
-      };
-
-      utterance.onstart = notifyStart;
-      utterance.onend = () => {
-        if (this.sessionId !== activeSession) return;
-        this.stopProgressLoop();
-        payload.onProgress?.(1, 1);
-        this.activeUtterance = null;
-        payload.onEnd?.();
-      };
-      utterance.onerror = () => {
-        if (this.sessionId !== activeSession) return;
-        this.stopProgressLoop();
-        this.activeUtterance = null;
-        payload.onEnd?.();
-      };
-
-      window.speechSynthesis.speak(utterance);
-      // Certaines plateformes (Safari/iOS) retardent onstart : confirmer le démarrage immédiatement
-      window.setTimeout(notifyStart, 80);
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   private cleanupPlayback() {
@@ -448,26 +717,6 @@ class EpisodeVoiceReader {
       this.activeSources = [];
     }
 
-    if (this.activeMediaSource) {
-      try {
-        this.activeMediaSource.disconnect();
-      } catch {
-        // ignore media source disconnect errors
-      }
-      this.activeMediaSource = null;
-    }
-
-    if (this.activeFilterNodes.length > 0) {
-      for (const node of this.activeFilterNodes) {
-        try {
-          node.disconnect();
-        } catch {
-          // ignore filter disconnect errors
-        }
-      }
-      this.activeFilterNodes = [];
-    }
-
     if (this.activeAudio) {
       try {
         this.activeAudio.onplay = null;
@@ -480,23 +729,75 @@ class EpisodeVoiceReader {
       }
       this.activeAudio = null;
     }
-
-    if (this.activeUtterance && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        this.activeUtterance.onstart = null;
-        this.activeUtterance.onend = null;
-        this.activeUtterance.onerror = null;
-        window.speechSynthesis.cancel();
-      } catch {
-        // ignore speechSynthesis cancel errors
-      }
-      this.activeUtterance = null;
-    }
+    this.emitDiagnostics();
   }
 
   stop() {
     this.sessionId += 1;
     this.cleanupPlayback();
+    this.playbackPath = 'idle';
+    this.statusText = 'Arrêté';
+    this.emitDiagnostics();
+  }
+
+  private async playDecodedBuffer(
+    audioBuffer: AudioBuffer,
+    ctx: AudioContext,
+    questionStartRatio: number,
+    activeSession: number,
+    payload: EpisodeVoicePayload
+  ) {
+    if (this.sessionId !== activeSession) return;
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
+    if (this.sessionId !== activeSession) return;
+
+    const dest = this.ensureAnalyser(ctx);
+    const peak = measureAudioBufferPeak(audioBuffer);
+    this.rawSignalPeak = Math.max(this.rawSignalPeak, peak);
+    this.playbackPath = 'cache-webaudio';
+    this.statusText = `Lecture WebAudio (${audioBuffer.duration.toFixed(1)}s)`;
+
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(dest);
+    this.activeSources.push(source);
+
+    const duration = Math.max(0.15, audioBuffer.duration);
+    const originTime = ctx.currentTime + 0.015;
+    let lastOverall = 0;
+
+    const startLoop = () => {
+      this.stopProgressLoop();
+      const tick = () => {
+        if (this.sessionId !== activeSession) return;
+        const elapsed = Math.max(0, ctx.currentTime - originTime);
+        const nextOverall = Math.min(1, Math.max(lastOverall, elapsed / duration));
+        lastOverall = nextOverall;
+        payload.onProgress?.(nextOverall, this.toQuestionProgress(nextOverall, questionStartRatio));
+        if (elapsed < duration) {
+          this.activeRafId = window.requestAnimationFrame(tick);
+        }
+      };
+      this.activeRafId = window.requestAnimationFrame(tick);
+    };
+
+    source.onended = () => {
+      if (this.sessionId !== activeSession) return;
+      this.stopProgressLoop();
+      payload.onProgress?.(1, 1);
+      this.cleanupPlayback();
+      this.playbackPath = 'idle';
+      this.statusText = 'Lecture terminée';
+      this.emitDiagnostics();
+      payload.onEnd?.();
+    };
+
+    source.start(originTime);
+    this.emitDiagnostics();
+    payload.onStart?.();
+    startLoop();
   }
 
   private async playAudioUrl(
@@ -504,72 +805,109 @@ class EpisodeVoiceReader {
     questionStartRatio: number,
     activeSession: number,
     payload: EpisodeVoicePayload,
-    mode: VoiceReaderMode = 'episode'
-  ) {
-    const audio = new Audio(audioUrl);
-    audio.preload = 'auto';
-    this.activeAudio = audio;
-
-    if (mode === 'trailer' || mode === 'synopsis') {
-      const ctx = this.getOrUnlockAudioContext();
-      if (ctx) {
-        try {
-          const mediaSource = ctx.createMediaElementSource(audio);
-          const eq = this.createTrailerEqChain(ctx);
-          mediaSource.connect(eq.input);
-          this.activeMediaSource = mediaSource;
-        } catch {
-          // Fallback to direct HTMLAudioElement output if Web Audio routing fails
-        }
+    ctx: AudioContext | null
+  ): Promise<void> {
+    if (ctx) {
+      try {
+        const res = await fetch(audioUrl);
+        const rawBuf = await res.arrayBuffer();
+        this.bytesReceived = rawBuf.byteLength;
+        this.chunksReceived = Math.max(1, this.chunksReceived);
+        if (this.sessionId !== activeSession) return;
+        const decoded = await ctx.decodeAudioData(rawBuf);
+        if (this.sessionId !== activeSession) return;
+        await this.playDecodedBuffer(decoded, ctx, questionStartRatio, activeSession, payload);
+        return;
+      } catch {
+        if (this.sessionId !== activeSession) return;
       }
     }
 
-    let didNotifyStart = false;
-    let lastOverall = 0;
+    await new Promise<void>((resolve, reject) => {
+      const audio = new Audio(audioUrl);
+      audio.preload = 'auto';
+      this.activeAudio = audio;
+      this.playbackPath = 'cache-htmlaudio';
+      this.statusText = 'Lecture HTMLAudio...';
+      this.emitDiagnostics();
 
-    const startLoop = () => {
-      this.stopProgressLoop();
-      const tick = () => {
-        if (this.sessionId !== activeSession || this.activeAudio !== audio) return;
-        const dur = audio.duration;
-        if (Number.isFinite(dur) && dur > 0) {
-          const nextOverall = Math.min(1, Math.max(lastOverall, audio.currentTime / dur));
-          lastOverall = nextOverall;
-          payload.onProgress?.(nextOverall, this.toQuestionProgress(nextOverall, questionStartRatio));
+      let didNotifyStart = false;
+      let lastOverall = 0;
+      let settled = false;
+
+      const startLoop = () => {
+        this.stopProgressLoop();
+        const tick = () => {
+          if (this.sessionId !== activeSession || this.activeAudio !== audio) return;
+          const dur = audio.duration;
+          if (Number.isFinite(dur) && dur > 0) {
+            const nextOverall = Math.min(1, Math.max(lastOverall, audio.currentTime / dur));
+            lastOverall = nextOverall;
+            payload.onProgress?.(nextOverall, this.toQuestionProgress(nextOverall, questionStartRatio));
+          }
+          if (!audio.paused && !audio.ended) {
+            this.activeRafId = window.requestAnimationFrame(tick);
+          }
+        };
+        this.activeRafId = window.requestAnimationFrame(tick);
+      };
+
+      const notifyStart = () => {
+        if (!didNotifyStart && this.sessionId === activeSession) {
+          didNotifyStart = true;
+          this.emitDiagnostics();
+          payload.onStart?.();
+          startLoop();
         }
-        if (!audio.paused && !audio.ended) {
-          this.activeRafId = window.requestAnimationFrame(tick);
+        if (!settled) {
+          settled = true;
+          resolve();
         }
       };
-      this.activeRafId = window.requestAnimationFrame(tick);
-    };
 
-    const notifyStart = () => {
-      if (!didNotifyStart && this.sessionId === activeSession) {
-        didNotifyStart = true;
-        payload.onStart?.();
-        startLoop();
-      }
-    };
+      audio.onplay = notifyStart;
 
-    audio.onplay = notifyStart;
+      audio.onended = () => {
+        if (this.sessionId !== activeSession) return;
+        this.stopProgressLoop();
+        payload.onProgress?.(1, 1);
+        this.cleanupPlayback();
+        this.playbackPath = 'idle';
+        this.statusText = 'Lecture terminée';
+        this.emitDiagnostics();
+        payload.onEnd?.();
+      };
 
-    audio.onended = () => {
-      if (this.sessionId !== activeSession) return;
-      this.stopProgressLoop();
-      payload.onProgress?.(1, 1);
-      this.cleanupPlayback();
-      payload.onEnd?.();
-    };
+      audio.onerror = () => {
+        if (this.sessionId !== activeSession) {
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
+          return;
+        }
+        this.cleanupPlayback();
+        if (!settled) {
+          settled = true;
+          reject(new Error('Impossible de lire le fichier audio.'));
+        } else {
+          payload.onError?.('Impossible de lire le fichier audio.');
+        }
+      };
 
-    audio.onerror = () => {
-      if (this.sessionId !== activeSession) return;
-      this.cleanupPlayback();
-      payload.onError?.('Impossible de lire le fichier audio.');
-    };
-
-    await audio.play();
-    notifyStart();
+      audio
+        .play()
+        .then(() => {
+          notifyStart();
+        })
+        .catch((err) => {
+          this.cleanupPlayback();
+          if (!settled) {
+            settled = true;
+            reject(err);
+          }
+        });
+    });
   }
 
   private async playStreamingPcm(
@@ -581,24 +919,27 @@ class EpisodeVoiceReader {
   ): Promise<boolean> {
     if (!response.body) return false;
 
+    if (ctx.state === 'suspended') {
+      await ctx.resume().catch(() => {});
+    }
+
+    const dest = this.ensureAnalyser(ctx);
     const reader = response.body.getReader();
     this.activeStreamReader = reader;
-
-    const streamDestination: AudioNode =
-      resolved.mode === 'trailer' || resolved.mode === 'synopsis'
-        ? this.createTrailerEqChain(ctx).input
-        : ctx.destination;
+    this.playbackPath = 'pcm-stream';
+    this.statusText = 'Réception flux PCM...';
+    this.emitDiagnostics();
 
     const collectedChunks: Uint8Array[] = [];
     let carryByte: number | null = null;
-    let nextStartTime = ctx.currentTime + 0.03;
+    let nextStartTime = ctx.currentTime + 0.025;
     let playbackOriginTime = 0;
     let didNotifyStart = false;
     let streamEnded = false;
     let finalDuration = 0;
     let lastOverall = 0;
     let lastSource: AudioBufferSourceNode | null = null;
-    const estimatedDurationSec = Math.max(2.0, resolved.text.length / 13.8);
+    const estimatedDurationSec = Math.max(2.0, resolved.text.length / 13.5);
 
     const startLoop = () => {
       this.stopProgressLoop();
@@ -609,11 +950,17 @@ class EpisodeVoiceReader {
         if (streamEnded && finalDuration > 0) {
           rawOverall = Math.min(1, elapsed / finalDuration);
         } else {
-          const dynamicHorizon = Math.max(estimatedDurationSec, (nextStartTime - playbackOriginTime) + 0.35);
+          const dynamicHorizon = Math.max(
+            estimatedDurationSec,
+            nextStartTime - playbackOriginTime + 0.35
+          );
           rawOverall = Math.min(0.92, elapsed / dynamicHorizon);
         }
         lastOverall = Math.max(lastOverall, rawOverall);
-        payload.onProgress?.(lastOverall, this.toQuestionProgress(lastOverall, resolved.questionStartRatio));
+        payload.onProgress?.(
+          lastOverall,
+          this.toQuestionProgress(lastOverall, resolved.questionStartRatio)
+        );
         this.activeRafId = window.requestAnimationFrame(tick);
       };
       this.activeRafId = window.requestAnimationFrame(tick);
@@ -628,6 +975,8 @@ class EpisodeVoiceReader {
         if (done) break;
         if (!value || value.byteLength === 0) continue;
 
+        this.chunksReceived += 1;
+        this.bytesReceived += value.byteLength;
         collectedChunks.push(value);
 
         // Aligner sur un nombre pair d'octets (PCM 16 bits = 2 octets/échantillon)
@@ -650,9 +999,20 @@ class EpisodeVoiceReader {
         if (sampleCount === 0) continue;
 
         const float32 = new Float32Array(sampleCount);
-        const view = new DataView(bytesToDecode.buffer, bytesToDecode.byteOffset, bytesToDecode.byteLength);
+        const view = new DataView(
+          bytesToDecode.buffer,
+          bytesToDecode.byteOffset,
+          bytesToDecode.byteLength
+        );
+        let chunkPeak = 0;
         for (let i = 0; i < sampleCount; i++) {
-          float32[i] = view.getInt16(i * 2, true) / 32768;
+          const s = view.getInt16(i * 2, true) / 32768;
+          float32[i] = s;
+          const abs = Math.abs(s);
+          if (abs > chunkPeak) chunkPeak = abs;
+        }
+        if (chunkPeak > this.rawSignalPeak) {
+          this.rawSignalPeak = chunkPeak;
         }
 
         const audioBuffer = ctx.createBuffer(1, sampleCount, 24000);
@@ -660,7 +1020,7 @@ class EpisodeVoiceReader {
 
         const source = ctx.createBufferSource();
         source.buffer = audioBuffer;
-        source.connect(streamDestination);
+        source.connect(dest);
 
         const startAt = Math.max(ctx.currentTime + 0.015, nextStartTime);
         if (!didNotifyStart) {
@@ -674,6 +1034,8 @@ class EpisodeVoiceReader {
 
         if (!didNotifyStart && this.sessionId === activeSession) {
           didNotifyStart = true;
+          this.statusText = 'Lecture streaming PCM';
+          this.emitDiagnostics();
           payload.onStart?.();
           startLoop();
         }
@@ -691,6 +1053,7 @@ class EpisodeVoiceReader {
 
       streamEnded = true;
       finalDuration = Math.max(0.25, nextStartTime - playbackOriginTime);
+      this.emitDiagnostics();
 
       if (lastSource) {
         const tailSource = lastSource;
@@ -699,12 +1062,18 @@ class EpisodeVoiceReader {
           this.stopProgressLoop();
           payload.onProgress?.(1, 1);
           this.cleanupPlayback();
+          this.playbackPath = 'idle';
+          this.statusText = 'Lecture terminée';
+          this.emitDiagnostics();
           payload.onEnd?.();
         };
       } else {
         this.stopProgressLoop();
         payload.onProgress?.(1, 1);
         this.cleanupPlayback();
+        this.playbackPath = 'idle';
+        this.statusText = 'Flux vide terminé';
+        this.emitDiagnostics();
         payload.onEnd?.();
       }
 
@@ -718,14 +1087,24 @@ class EpisodeVoiceReader {
 
   async speak(payload: EpisodeVoicePayload) {
     this.stop();
+    this.rawSignalPeak = 0;
+    this.chunksReceived = 0;
+    this.bytesReceived = 0;
+    this.lastError = null;
+    this.streamFormat = '—';
 
     if (!this.isSupported()) {
-      payload.onError?.("La lecture audio n'est pas disponible sur cet appareil.");
+      this.lastError = "La lecture audio n'est pas disponible sur cet appareil.";
+      this.statusText = 'Non supporté';
+      this.emitDiagnostics();
+      payload.onError?.(this.lastError);
       return;
     }
 
     const resolved = this.resolveRequest(payload);
     if (!resolved) {
+      this.statusText = 'Texte vide';
+      this.emitDiagnostics();
       payload.onEnd?.();
       return;
     }
@@ -737,19 +1116,48 @@ class EpisodeVoiceReader {
     try {
       const cachedUrl = this.urlCache.get(resolved.cacheKey);
       if (cachedUrl) {
-        await this.playAudioUrl(cachedUrl, resolved.questionStartRatio, activeSession, payload, resolved.mode);
-        return;
+        this.streamFormat = 'cache-wav';
+        this.statusText = 'Lecture depuis le cache...';
+        this.emitDiagnostics();
+        try {
+          await this.playAudioUrl(
+            cachedUrl,
+            resolved.questionStartRatio,
+            activeSession,
+            payload,
+            unlockedCtx
+          );
+          return;
+        } catch (cacheErr: any) {
+          if (cacheErr?.name === 'NotAllowedError') throw cacheErr;
+          this.evictCachedUrl(resolved.cacheKey);
+        }
       }
 
+      this.statusText = 'Requête /api/tts-stream...';
+      this.emitDiagnostics();
       payload.onLoadStart?.();
 
-      // Si un préchargement /api/tts est déjà en vol, le réutiliser directement
       const inFlight = this.inFlightRequests.get(resolved.cacheKey);
       if (inFlight) {
-        const url = await inFlight;
-        if (this.sessionId !== activeSession) return;
-        await this.playAudioUrl(url, resolved.questionStartRatio, activeSession, payload, resolved.mode);
-        return;
+        this.statusText = 'Attente préchargement...';
+        this.emitDiagnostics();
+        try {
+          const url = await inFlight;
+          if (this.sessionId !== activeSession) return;
+          this.streamFormat = 'preloaded-wav';
+          await this.playAudioUrl(
+            url,
+            resolved.questionStartRatio,
+            activeSession,
+            payload,
+            unlockedCtx
+          );
+          return;
+        } catch (inFlightErr: any) {
+          if (inFlightErr?.name === 'NotAllowedError') throw inFlightErr;
+          this.evictCachedUrl(resolved.cacheKey);
+        }
       }
 
       const cacheOnly = Date.now() < this.quotaCooldownUntil;
@@ -766,25 +1174,27 @@ class EpisodeVoiceReader {
 
       if (this.sessionId !== activeSession) return;
 
-      if (response.status === 204 || response.status === 429) {
-        if (response.status === 429) {
-          this.quotaCooldownUntil = Date.now() + 5 * 60 * 1000;
-        }
-        if (this.speakWithBrowserVoice(resolved.text, resolved.questionStartRatio, activeSession, payload)) {
-          return;
-        }
-        throw new Error('La lecture vocale est momentanément indisponible.');
+      if (response.status === 204) {
+        throw new Error('Quota vocal Gemini temporairement saturé. Réessayez dans un instant.');
       }
 
       if (!response.ok) {
-        if (this.speakWithBrowserVoice(resolved.text, resolved.questionStartRatio, activeSession, payload)) {
-          return;
-        }
-        throw new Error('La lecture vocale est momentanément indisponible.');
+        const serverErr = await this.extractErrorMessage(response);
+        throw new Error(serverErr);
       }
 
-      const format = response.headers.get('X-TTS-Format');
-      if (format === 'pcm-24000' && unlockedCtx && response.body) {
+      const format = (response.headers.get('X-TTS-Format') || '').toLowerCase();
+      const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+      this.streamFormat = format || contentType.split(';')[0] || 'unknown';
+      this.emitDiagnostics();
+
+      const isPcmStream =
+        format === 'pcm-24000' ||
+        contentType.includes('application/octet-stream') ||
+        contentType.includes('audio/l16') ||
+        contentType.includes('audio/pcm');
+
+      if (isPcmStream && unlockedCtx && response.body) {
         const started = await this.playStreamingPcm(
           response,
           resolved,
@@ -793,32 +1203,67 @@ class EpisodeVoiceReader {
           unlockedCtx
         );
         if (started || this.sessionId !== activeSession) return;
+      } else {
+        const rawBuffer = await response.arrayBuffer();
+        this.bytesReceived = rawBuffer.byteLength;
+        this.chunksReceived = 1;
+        this.emitDiagnostics();
+        if (this.sessionId !== activeSession) return;
+
+        const normalized = normalizeAudioBuffer(rawBuffer, contentType, isPcmStream);
+        if (normalized.kind === 'blob') {
+          const audioUrl = URL.createObjectURL(normalized.blob);
+          this.setCachedUrl(resolved.cacheKey, audioUrl);
+          await this.playAudioUrl(
+            audioUrl,
+            resolved.questionStartRatio,
+            activeSession,
+            payload,
+            unlockedCtx
+          );
+          return;
+        }
+
+        if (!normalized.canRetryUnary) {
+          throw new Error(normalized.message);
+        }
       }
 
-      const audioBlob = await response.blob();
+      // Repli propre sur l'endpoint unitaire /api/tts si le flux streamé était vide ou non décodable
+      this.playbackPath = 'unary-fallback';
+      this.statusText = 'Repli /api/tts (WAV)...';
+      this.emitDiagnostics();
+      const unaryUrl = await this.fetchAndCacheAudio(
+        resolved.text,
+        resolved.style,
+        resolved.voiceName,
+        resolved.cacheKey,
+        cacheOnly
+      );
       if (this.sessionId !== activeSession) return;
-
-      const audioUrl = URL.createObjectURL(audioBlob);
-      this.setCachedUrl(resolved.cacheKey, audioUrl);
-      await this.playAudioUrl(audioUrl, resolved.questionStartRatio, activeSession, payload, resolved.mode);
+      this.streamFormat = 'unary-wav';
+      await this.playAudioUrl(
+        unaryUrl,
+        resolved.questionStartRatio,
+        activeSession,
+        payload,
+        unlockedCtx
+      );
     } catch (err: any) {
       if (this.sessionId !== activeSession) {
         return;
       }
 
-      if (
-        err?.name !== 'NotAllowedError' &&
-        this.speakWithBrowserVoice(resolved.text, resolved.questionStartRatio, activeSession, payload)
-      ) {
-        return;
-      }
-
-      this.cleanupPlayback();
-      payload.onError?.(
+      const errorMsg =
         err?.name === 'NotAllowedError'
           ? 'Touchez à nouveau pour autoriser la lecture audio.'
-          : 'Impossible de lancer la lecture vocale.'
-      );
+          : err?.message || 'Impossible de lancer la lecture vocale.';
+      this.lastError = errorMsg;
+      this.playbackPath = 'idle';
+      this.statusText = 'Erreur';
+      this.cleanupPlayback();
+      this.emitDiagnostics();
+      payload.onError?.(errorMsg);
     }
   }
 }

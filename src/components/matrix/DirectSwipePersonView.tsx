@@ -252,7 +252,7 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
             togglePlay();
           }}
           style={{ transform: `translateX(${swipeOffset}px)` }}
-          className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#121F4B] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
+          className="group relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white shadow-2xl border border-stone-200/40 flex flex-col justify-between 
             aspect-[9/16] 
             w-[min(calc(100vw-32px),calc((100dvh-200px)*9/16))] 
             max-w-[280px] sm:max-w-[290px] 
@@ -282,7 +282,7 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
           )}
 
           {/* Voile cinématographique pour lisibilité optimale */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
           {/* Overlay standardisé : alignement vertical strict, 6 actions, pas de croix, titre en haut à gauche et prénom épuré en bas à gauche */}
           <UnifiedVideoCardOverlay

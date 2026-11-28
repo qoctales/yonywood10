@@ -220,9 +220,9 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
             onClick={handleBack}
             className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
             title="Revenir au choix précédent (Télécharger sa vidéo ou Choisir un expert)"
+            aria-label="Retour"
           >
             <ArrowLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
-            <span className="text-xs sm:text-sm font-medium">Retour</span>
           </button>
 
           <span className="text-stone-300 font-light text-xs" aria-hidden="true">›</span>
@@ -293,7 +293,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
               : 'translateX(0px) rotate(0deg)',
             transition: isDragging ? 'none' : 'transform 0.25s ease-out',
           }}
-          className="relative aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-3 sm:p-4 bg-[#121F4B] text-white border border-stone-200/90 group cursor-grab active:cursor-grabbing"
+          className="relative aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-3 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group cursor-grab active:cursor-grabbing"
         >
           {/* Lecteur Vidéo */}
           <video
@@ -309,12 +309,12 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
           />
 
           {/* Dégradé cinématographique pour garantir la lisibilité */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
           {/* HAUT GAUCHE : Badge Note & Nombre de tournages (ex. ★ 4.8 - 9 tournages) */}
           <div className="relative z-10 flex items-center justify-between w-full min-w-0 pointer-events-auto">
             <span 
-              className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[10px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-48px)] truncate"
+              className="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[10px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-48px)] truncate"
               title={`${currentVideographer.rating || 4.8} - ${currentVideographer.storiesShot || 9} tournages`}
             >
               ★ {currentVideographer.rating || 4.8} - {currentVideographer.storiesShot || currentVideographer.completedShoots || 9} tournages
@@ -327,7 +327,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
                 e.stopPropagation();
                 togglePlay(e);
               }}
-              className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
+              className="w-7.5 h-7.5 sm:w-8 sm:h-8 rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] active:bg-[#8A3B22] text-white border border-white/20 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 shrink-0"
               title={isPlaying ? 'Mettre en pause' : 'Lire la vidéo'}
             >
               <TvPlayerIcon className="w-4 h-4 text-white" strokeWidth={1.6} />
@@ -346,7 +346,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
                 e.stopPropagation();
                 setIsSpecsModalOpen(true);
               }}
-              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
               title={`Matériel & conditions de ${firstName}`}
               aria-label={`Matériel et conditions de ${firstName}`}
             >
@@ -357,7 +357,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
             <button
               type="button"
               onClick={handleOpenProfile}
-              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
               title={`Voir le portrait de ${firstName}`}
               aria-label={`Profil de ${firstName}`}
             >
@@ -371,7 +371,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
                 e.stopPropagation();
                 setIsShareModalOpen(true);
               }}
-              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] border border-white/20 hover:border-[#A2482B] text-white flex items-center justify-center shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
               title="Partager"
               aria-label="Partager"
             >
@@ -396,7 +396,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
       {/* 3. MODALE DÉCLENCHÉE PAR LE VISEUR D'OBJECTIF : CALQUÉE SUR LA FORME DE LA CARTE VIDÉO */}
       {isSpecsModalOpen && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/85 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200"
           onClick={() => setIsSpecsModalOpen(false)}
         >
           {/* Même gabarit épuré que la carte vidéo / modale synopsis */}

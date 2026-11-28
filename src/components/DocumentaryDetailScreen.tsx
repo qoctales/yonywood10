@@ -113,8 +113,8 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                 }}
                 className={`px-3.5 py-1 rounded-full text-xs whitespace-nowrap transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-[#1F44A8] text-[#FFFFFF] font-semibold shadow-xs'
-                    : 'text-[#68655D] hover:text-[#1F44A8] hover:bg-[#1F44A8]/8 border border-transparent'
+                    ? 'bg-[#1C1917] text-[#FFFFFF] font-semibold shadow-xs'
+                    : 'text-[#68655D] hover:text-[#1C1917] hover:bg-[#1C1917]/8 border border-transparent'
                 }`}
               >
                 {item.title}
@@ -128,7 +128,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
       <div className="py-8 sm:py-12 text-center space-y-6 max-w-3xl mx-auto flex flex-col items-center">
         
         {/* AFFICHE OFFICIELLE 9/16 */}
-        <div className="relative w-44 sm:w-56 aspect-[9/16] rounded-3xl overflow-hidden shadow-2xl border-2 border-stone-200 bg-[#121F4B] group">
+        <div className="relative w-44 sm:w-56 aspect-[9/16] rounded-3xl overflow-hidden shadow-2xl border-2 border-stone-200 bg-[#0C0A09] group">
           <img 
             src={doc.posterUrl || doc.coverImage} 
             alt={doc.title} 
@@ -140,13 +140,13 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
           loading="lazy"
           decoding="async"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
           
           <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-[#A2482B] text-white text-[9px] font-mono font-bold tracking-widest uppercase">
             9:16
           </span>
 
-          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[10px] font-mono tracking-widest text-white uppercase whitespace-nowrap">
+          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[10px] font-mono tracking-widest text-white uppercase whitespace-nowrap">
             AFFICHE OFFICIELLE
           </span>
         </div>
@@ -158,7 +158,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
         </div>
 
         {/* Titre officiel de la série sur fond bleu indigo */}
-        <h1 className="font-editorial text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white bg-[#1F44A8] px-6 py-2.5 rounded-full shadow-md leading-tight mx-2">
+        <h1 className="font-editorial text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white bg-[#1C1917] px-6 py-2.5 rounded-full shadow-md leading-tight mx-2">
           {doc.title}
         </h1>
 
@@ -605,7 +605,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                 className="bg-white rounded-3xl border border-stone-200 hover:border-[#A2482B] overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col group"
               >
                 {/* AFFICHE OU LECTEUR MINI-VIDÉO VERTICALE 9/16 */}
-                <div className="relative aspect-[9/16] w-full overflow-hidden bg-[#121F4B]">
+                <div className="relative aspect-[9/16] w-full overflow-hidden bg-[#0C0A09]">
                   {isPlaying && q.videoUrl ? (
                     <video
                       src={q.videoUrl}
@@ -629,7 +629,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                     />
                   )}
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
                   
                   {/* Badge numéro d'épisode */}
                   <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#A2482B] text-white text-[10px] font-mono font-bold tracking-wider shadow-sm">
@@ -637,7 +637,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                   </div>
 
                   {q.audioDuration && (
-                    <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#121F4B]/70 backdrop-blur-sm border border-white/20 text-[9px] font-mono text-white flex items-center gap-1">
+                    <div className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] font-mono text-white flex items-center gap-1">
                       <Clock className="w-2.5 h-2.5" />
                       <span>{q.audioDuration}</span>
                     </div>
@@ -648,7 +648,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                     <button
                       type="button"
                       onClick={() => setPlayingVideoIndex(isPlaying ? null : idx)}
-                      className="absolute top-3 right-3 z-30 w-8.5 h-8.5 rounded-lg sm:rounded-xl bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/20"
+                      className="absolute top-3 right-3 z-30 w-8.5 h-8.5 rounded-lg sm:rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/20"
                       title={isPlaying ? "Mettre en pause" : "Lancer la mini-vidéo de la question"}
                     >
                       {isPlaying ? (
@@ -664,7 +664,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                     <button
                       type="button"
                       onClick={() => setIsMuted(!isMuted)}
-                      className="absolute bottom-16 right-3 w-8 h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white flex items-center justify-center cursor-pointer border border-white/20"
+                      className="absolute bottom-16 right-3 w-8 h-8 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white flex items-center justify-center cursor-pointer border border-white/20"
                     >
                       {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                     </button>
@@ -721,11 +721,11 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
       {/* 7. MODALE VIDÉO DU PRODUCTEUR (DÉCLENCHÉE AU DOUBLE-CLIC) */}
       {activeProducerVideo && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121F4B]/90 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/90 animate-in fade-in duration-200"
           onClick={() => setActiveProducerVideo(null)}
         >
           <div 
-            className="relative w-full max-w-sm aspect-[9/16] bg-[#121F4B] rounded-3xl overflow-hidden shadow-2xl border border-white/20 flex flex-col justify-between"
+            className="relative w-full max-w-sm aspect-[9/16] bg-[#0C0A09] rounded-3xl overflow-hidden shadow-2xl border border-white/20 flex flex-col justify-between"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Vidéo 9:16 */}
@@ -738,7 +738,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
               className="absolute inset-0 w-full h-full object-cover"
             preload="metadata"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121F4B]/72 via-transparent to-[#121F4B]/22 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
 
             {/* Haut */}
             <div className="relative z-10 p-4 flex items-center justify-between">
@@ -749,14 +749,14 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsProducerVideoMuted(!isProducerVideoMuted)}
-                  className="w-8 h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-8 h-8 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   {isProducerVideoMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 </button>
 
                 <button
                   onClick={() => setActiveProducerVideo(null)}
-                  className="w-8 h-8 rounded-full bg-[#121F4B]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-8 h-8 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>

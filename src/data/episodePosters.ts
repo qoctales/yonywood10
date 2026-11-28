@@ -21,25 +21,25 @@ import jobStoryQ2 from '../assets/images/job_story_q2_1795775685338.jpg';
 import jobStoryQ3 from '../assets/images/job_story_q3_1795775685911.jpg';
 import jobStoryQ4 from '../assets/images/job_story_q4_1795775468442.jpg';
 
-import votreHonneurQ1 from '../assets/images/votre_honneur_q1_1795775469820.jpg';
-import votreHonneurQ2 from '../assets/images/votre_honneur_q2_1795775586907.jpg';
-import votreHonneurQ3 from '../assets/images/votre_honneur_q3_1795786812152.jpg';
-import votreHonneurQ4 from '../assets/images/votre_honneur_q4_1795775587160.jpg';
+import votreHonneurQ1 from '../assets/images/votre_honneur_q1_male_1795868604833.jpg';
+import votreHonneurQ2 from '../assets/images/votre_honneur_q2_male_1795868604366.jpg';
+import votreHonneurQ3 from '../assets/images/votre_honneur_q3_male_1795878176096.jpg';
+import votreHonneurQ4 from '../assets/images/votre_honneur_q4_male_1795878175869.jpg';
 
-import hoxoQ1 from '../assets/images/hoxo_twins_q1_1795787254424.jpg';
-import hoxoQ2 from '../assets/images/hoxo_twins_q2_1795775528796.jpg';
-import hoxoQ3 from '../assets/images/hoxo_twins_q3_1795775528402.jpg';
-import hoxoQ4 from '../assets/images/hoxo_twins_q4_1795775588496.jpg';
+import hoxoQ1 from '../assets/images/hoxo_jumelles_ep1_1795867089048.jpg';
+import hoxoQ2 from '../assets/images/hoxo_jumelles_ep2_1795867090621.jpg';
+import hoxoQ3 from '../assets/images/hoxo_jumelles_ep3_1795867115870.jpg';
+import hoxoQ4 from '../assets/images/hoxo_jumelles_ep4_1795867118232.jpg';
 
 import diasporasQ1 from '../assets/images/diasporas_roots_q1_1795775686910.jpg';
 import diasporasQ2 from '../assets/images/diasporas_roots_q2_1795787254436.jpg';
-import diasporasQ3 from '../assets/images/diasporas_roots_q3_1795787254881.jpg';
+import diasporasQ3 from '../assets/images/diasporas_roots_q3_clean2_1795878226052.jpg';
 import diasporasQ4 from '../assets/images/diasporas_roots_q4_1795775587763.jpg';
 
-import hallArtsQ1 from '../assets/images/hall_arts_q1_1795786815457.jpg';
-import hallArtsQ2 from '../assets/images/hall_arts_q2_1795775588062.jpg';
-import hallArtsQ3 from '../assets/images/hall_arts_q3_1795775528161.jpg';
-import hallArtsQ4 from '../assets/images/hall_arts_q4_1795787255330.jpg';
+import hallArtsQ1 from '../assets/images/hall_arts_q1_male_1795868599503.jpg';
+import hallArtsQ2 from '../assets/images/hall_arts_q2_male_1795868602140.jpg';
+import hallArtsQ3 from '../assets/images/hall_arts_q3_male_1795868602031.jpg';
+import hallArtsQ4 from '../assets/images/hall_arts_q4_male_1795868602630.jpg';
 
 // Duocumentaires - Modernité ‹ › Tradition
 import modAEp1 from '../assets/images/mod_a_ep1_1795775527491.jpg';

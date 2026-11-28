@@ -127,10 +127,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Gbadoo"
           >
             <img
-              src="/Logo Gbadoo.svg"
+              src="/Logo_Gbadoo.svg?v=final"
               alt="Gbadoo"
-              width={467}
-              height={110}
+              width={460}
+              height={142}
               loading="eager"
               decoding="async"
               className="gbadoo-header-logo object-contain select-none group-hover:opacity-90 transition-opacity"
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
                     isCriteriaOpen
                       ? 'bg-[#A2482B] text-white shadow-sm'
-                      : 'bg-transparent text-[#1F44A8] group-hover:bg-[#1F44A8]/8'
+                      : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
                   }`}
                 >
                   <SlidersHorizontal className="w-5 h-5 sm:w-[21px] sm:h-[21px]" strokeWidth={1.75} />
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
                   isOwnPortraitActive
                     ? 'bg-[#A2482B] text-white shadow-sm'
-                    : 'bg-transparent text-[#1F44A8] group-hover:bg-[#1F44A8]/8'
+                    : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
                 }`}
               >
                 <ProfileSoloIcon
@@ -201,7 +201,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {SHOW_SERIES_FILTER_IN_HEADER && isCriteriaOpen && isDuocumentairesScreen && (
         <div
           id="series-criteria-backdrop"
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#121F4B]/72 select-none"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0C0A09]/72 select-none"
           onClick={() => setIsCriteriaOpen(false)}
         >
           <div

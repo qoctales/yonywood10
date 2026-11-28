@@ -218,7 +218,7 @@ export const MessagingScreen: React.FC<MessagingScreenProps> = ({ onNavigate }) 
       
       {/* Toast de notification */}
       {toastMessage && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4 py-2.5 rounded-2xl bg-[#1F44A8] text-white text-xs font-semibold flex items-center justify-between shadow-2xl animate-in fade-in">
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-50 max-w-md w-full px-4 py-2.5 rounded-2xl bg-[#1C1917] text-white text-xs font-semibold flex items-center justify-between shadow-2xl animate-in fade-in">
           <div className="flex items-center gap-2">
             <Check className="w-4 h-4 text-[#FFE7A3] shrink-0" />
             <span>{toastMessage}</span>
@@ -481,7 +481,7 @@ export const MessagingScreen: React.FC<MessagingScreenProps> = ({ onNavigate }) 
                     <div
                       className={`max-w-[85%] sm:max-w-md p-3 sm:p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                         isMe
-                          ? 'bg-[#1F44A8] text-[#FFFFFF] rounded-br-xs shadow-xs'
+                          ? 'bg-[#1C1917] text-[#FFFFFF] rounded-br-xs shadow-xs'
                           : 'bg-[#FAFAF9] text-[#1C1917] rounded-bl-xs border border-[#E7E5E4]'
                       }`}
                     >

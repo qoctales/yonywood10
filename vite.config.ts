@@ -113,11 +113,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['YonyWood_logotype.svg'],
+        includeAssets: ['Logo_Gbadoo.svg'],
         manifest: false,
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globIgnores: ['**/LegacyMarketplaceScreen-*.js'],
+          navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
         },
         devOptions: {
           enabled: false,
