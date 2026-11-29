@@ -629,8 +629,8 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         {papyrusFocus && (
           <>
             <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5 shrink-0">
-              <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                <Scroll className="w-3.5 h-3.5" />
+              <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                <Scroll className="w-3.5 h-3.5 text-white" />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
                 <h3 className="font-editorial text-xs sm:text-sm font-semibold text-stone-900 leading-snug break-words">

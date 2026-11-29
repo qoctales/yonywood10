@@ -36,6 +36,13 @@ export interface VideoSimulationItem {
   tag?: string;
   extraInfo?: string;
   questionText?: string;
+  credits?: {
+    protagonistes?: string[];
+    realisation?: string[];
+    cadrage?: string[];
+    montage?: string[];
+    son?: string[];
+  };
 }
 
 export const ROMEO_SIMULATION_DATA: Record<DemoProfileCategory, VideoSimulationItem[]> = {

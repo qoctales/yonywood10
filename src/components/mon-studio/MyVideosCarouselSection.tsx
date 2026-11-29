@@ -1022,17 +1022,25 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
         title={creditsModalVideo?.title}
         seriesTitle={creditsModalVideo?.category ? PROFILE_TAB_LABELS[creditsModalVideo.category] : undefined}
         credits={{
-          casting: [
-            {
-              name: `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Témoin intervenant',
-              roleOrCharacter: 'Témoignage personnel',
-              avatarUrl: profile.photoUrl || creditsModalVideo?.thumbnailUrl
-            }
-          ],
-          director: { name: `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Studio Gbadoo' },
-          camera: { name: 'Studio Gbadoo' },
-          editing: { name: 'Sonia Dossou' },
-          sound: { name: 'Mathieu Houndé' },
+          casting:
+            creditsModalVideo?.credits?.protagonistes && creditsModalVideo.credits.protagonistes.length > 0
+              ? creditsModalVideo.credits.protagonistes.map((name) => ({ name }))
+              : [
+                  {
+                    name: `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Témoin intervenant',
+                    roleOrCharacter: 'Témoignage personnel',
+                    avatarUrl: profile.photoUrl || creditsModalVideo?.thumbnailUrl
+                  }
+                ],
+          director: {
+            name:
+              creditsModalVideo?.credits?.realisation?.filter(Boolean).join(', ') ||
+              `${profile.firstName || ''} ${profile.lastName || ''}`.trim() ||
+              'Studio Gbadoo'
+          },
+          camera: { name: creditsModalVideo?.credits?.cadrage?.filter(Boolean).join(', ') || 'Studio Gbadoo' },
+          editing: { name: creditsModalVideo?.credits?.montage?.filter(Boolean).join(', ') || 'Sonia Dossou' },
+          sound: { name: creditsModalVideo?.credits?.son?.filter(Boolean).join(', ') || 'Mathieu Houndé' },
           postProduction: []
         }}
       />

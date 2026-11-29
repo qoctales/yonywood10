@@ -403,9 +403,10 @@ export interface DuoIconProps extends IconProps {
 
 export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.85,
+  strokeWidth = 1.45,
   isActive
 }) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg 
       viewBox="0 0 24 24" 
@@ -414,7 +415,7 @@ export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>Duocumentaires</title>
@@ -423,8 +424,8 @@ export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({
       {/* Séparation médiane formant les deux compartiments carrés */}
       <line x1="12" y1="5.2" x2="12" y2="15.7" />
       {/* Deux pupilles centrales au cœur de chaque carré */}
-      <circle cx="6.75" cy="10.45" r="1.35" fill="currentColor" stroke="none" />
-      <circle cx="17.25" cy="10.45" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="6.75" cy="10.45" r="1.2" fill={accentColor} stroke="none" />
+      <circle cx="17.25" cy="10.45" r="1.2" fill={accentColor} stroke="none" />
       {/* Deux pieds courts et robustes de téléviseur console (hauteur 3px, angle 29° fidèle à la capture) */}
       <path d="M 5.6 15.7 L 3.9 18.7 M 18.4 15.7 L 20.1 18.7" />
     </svg>
@@ -450,6 +451,7 @@ export const ProfileSoloIcon: React.FC<ProfileSoloIconProps> = ({
   strokeWidth = 1.85,
   isActive
 }) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg 
       viewBox="0 0 24 24" 
@@ -458,7 +460,7 @@ export const ProfileSoloIcon: React.FC<ProfileSoloIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>Portrait</title>
@@ -466,8 +468,8 @@ export const ProfileSoloIcon: React.FC<ProfileSoloIconProps> = ({
       <rect x="5.2" y="3.6" width="13.6" height="11.8" rx="2.6" />
 
       {/* Regard / yeux du protagoniste */}
-      <circle cx="9.9" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
-      <circle cx="14.1" cy="9.5" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="9.9" cy="9.5" r="1.1" fill={accentColor} stroke="none" />
+      <circle cx="14.1" cy="9.5" r="1.1" fill={accentColor} stroke="none" />
 
       {/* Piétement vintage évasé vers l'extérieur (les deux petits pieds) */}
       <path d="M 8.6 15.4 L 6.2 20.5" />
@@ -595,12 +597,12 @@ export const DirectorChairIcon: React.FC<StudioChairIconProps> = ({
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
-      {/* Dossier supérieur en traits arrondis (grille 24px, trait >= 1.75) */}
-      <rect x="5" y="3.5" width="14" height="4.5" rx="1.2" fill="none" />
+      {/* Dossier supérieur plein en traits arrondis (grille 24px, trait >= 1.75) */}
+      <rect x="5" y="3.5" width="14" height="4.5" rx="1.2" fill="currentColor" />
       {/* Structure et piétement ciseau en X */}
       <path d="M 6.5 8 L 6.5 14 M 17.5 8 L 17.5 14 M 4.5 14 L 19.5 14 M 7 14 L 17.5 21 M 17 14 L 6.5 21" />
     </svg>
@@ -662,7 +664,7 @@ export const ActionClapperboardIcon: React.FC<ActionClapperProps> = ({
   isActive,
   title = 'Studio'
 }) => {
-  const accentColor = 'currentColor';
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg
       viewBox="0 0 24 24"
@@ -671,13 +673,13 @@ export const ActionClapperboardIcon: React.FC<ActionClapperProps> = ({
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
       {/* Bras de claquette supérieur */}
       <path d="M 20.2 6 L 3 11 L 2.1 8.6 A 2.2 2.2 0 0 1 3.4 5.8 L 17.1 0.8 A 2.2 2.2 0 0 1 19.9 2.1 L 20.2 3 Z" />
-      {/* Deux hachures de claquette */}
+      {/* Deux rainures de claquette (terracotta en mode inactif, blanc en mode actif) */}
       <path d="M 6.3 5.3 L 9.4 9.2" stroke={accentColor} />
       <path d="M 12.5 3.4 L 15.6 7.4" stroke={accentColor} />
       {/* Boîtier inférieur de la claquette */}
@@ -1095,6 +1097,7 @@ export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; tit
   isActive,
   title = 'Focus'
 }) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg 
       viewBox="0 0 24 24" 
@@ -1103,7 +1106,7 @@ export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; tit
       strokeWidth={strokeWidth} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
-      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
@@ -1112,8 +1115,8 @@ export const CameraLensFocusIcon: React.FC<IconProps & { isActive?: boolean; tit
       <path d="M 16 3.5 H 18.5 A 2 2 0 0 1 20.5 5.5 V 8" />
       <path d="M 20.5 16 V 18.5 A 2 2 0 0 1 18.5 20.5 H 16" />
       <path d="M 8 20.5 H 5.5 A 2 2 0 0 1 3.5 18.5 V 16" />
-      {/* Point au centre */}
-      <circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none" />
+      {/* Point au centre (terracotta en mode inactif, blanc en mode actif) */}
+      <circle cx="12" cy="12" r="1.65" fill={accentColor} stroke="none" />
     </svg>
   );
 };
@@ -1355,3 +1358,111 @@ export const NavRetourIcon: React.FC<IconProps & { title?: string }> = ({
     </svg>
   );
 };
+
+/**
+ * SpotsBuildingIcon:
+ * Symbole officiel « Spots » de la barre de navigation :
+ * Une bande vidéo verticale architecturée comme un bâtiment Business
+ * (tour principale à cadres pellicule et perforations latérales + aile latérale,
+ * évoquant immédiatement les documentaires et récits d'entreprise).
+ */
+export const SpotsBuildingIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.85,
+  isActive,
+  title = 'Spots',
+}) => {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${isActive === true ? 'text-[#FBF8F4]' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      {/* Ligne de sol architecturale */}
+      <path d="M 3 20.5 H 21" />
+      {/* Tour principale en bande vidéo (corps vertical à couronne Business) */}
+      <path d="M 5.5 20.5 V 6.2 A 1.2 1.2 0 0 1 6.7 5 H 8.5 V 3.4 H 12.5 V 5 H 14.3 A 1.2 1.2 0 0 1 15.5 6.2 V 20.5" />
+      {/* Aile Business secondaire accolée à droite */}
+      <path d="M 15.5 10.2 H 18.2 A 1.1 1.1 0 0 1 19.3 11.3 V 20.5" />
+      {/* Pistes latérales de pellicule (rails verticaux de bande vidéo) */}
+      <line x1="8" y1="5" x2="8" y2="20.5" />
+      <line x1="13" y1="5" x2="13" y2="20.5" />
+      {/* Cadres de séquence vidéo superposés comme des étages */}
+      <line x1="8" y1="10" x2="13" y2="10" />
+      <line x1="8" y1="15" x2="13" y2="15" />
+      {/* Perforations de bande vidéo / fenêtres de façade */}
+      <line x1="6.4" y1="7.8" x2="6.9" y2="7.8" />
+      <line x1="6.4" y1="12.5" x2="6.9" y2="12.5" />
+      <line x1="6.4" y1="17.2" x2="6.9" y2="17.2" />
+      <line x1="14.1" y1="7.8" x2="14.6" y2="7.8" />
+      <line x1="14.1" y1="12.5" x2="14.6" y2="12.5" />
+      <line x1="14.1" y1="17.2" x2="14.6" y2="17.2" />
+      <line x1="17.2" y1="13.8" x2="17.6" y2="13.8" />
+      <line x1="17.2" y1="17.2" x2="17.6" y2="17.2" />
+    </svg>
+  );
+};
+
+/**
+ * SagasFilmFrameIcon:
+ * Icône officielle « Sagas » pour la barre de navigation (cadre pellicule à perforations).
+ * Utilise `currentColor` pour hériter du gris inactif (#7A6A63) et foncer au survol (#1C1917),
+ * avec barre centrale terracotta (#9C432A) en mode inactif et plein blanc en mode actif.
+ */
+export const SagasFilmFrameIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.55,
+  isActive,
+  title = 'Sagas',
+}) => {
+  if (isActive === true) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        className={`text-white ${className}`.trim()}
+        aria-hidden="true"
+      >
+        <title>{title}</title>
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          d="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zM4 4.5h2v2H4zM4 8h2v2H4zM4 14h2v2H4zM4 17.5h2v2H4zM18 4.5h2v2h-2zM18 8h2v2h-2zM18 14h2v2h-2zM18 17.5h2v2h-2zM8.5 11.25h7v1.5h-7z"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.5" fill="none" />
+      <rect x="4.75" y="5" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="4.75" y="8.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="4.75" y="14" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="4.75" y="17.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="17.5" y="5" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="17.5" y="8.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="17.5" y="14" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="17.5" y="17.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
+      <rect x="9" y="11.25" width="6" height="1.5" rx="0.75" fill="#9C432A" stroke="none" />
+    </svg>
+  );
+};
+
+

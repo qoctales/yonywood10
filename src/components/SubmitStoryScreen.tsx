@@ -38,7 +38,7 @@ import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_PERSPECTIVE, STAGE_CENTER_TRANSLATE_
 
 const SHOW_TOP_STORIES_BANNER = false;
 const SHOW_HIDDEN_STUDIO_PILLARS = false;
-const VISIBLE_STUDIO_PILLAR_IDS: StudioPillar['id'][] = ['duos', 'focus', 'soi'];
+const VISIBLE_STUDIO_PILLAR_IDS: StudioPillar['id'][] = ['duos', 'focus', 'soi', 'sagas'];
 
 const VISIBLE_STUDIO_PILLARS: StudioPillar[] = SHOW_HIDDEN_STUDIO_PILLARS
   ? STUDIO_PILLARS
@@ -60,18 +60,20 @@ export interface PlatformMember {
   handle: string;
   role: string;
   avatarUrl?: string;
-  category: 'realisation' | 'protagoniste' | 'post_production' | 'tous';
+  category: 'protagoniste' | 'realisation' | 'cadrage' | 'montage' | 'son' | 'tous';
 }
 
 export const PLATFORM_MEMBERS: PlatformMember[] = [
-  // Équipe et créateurs
+  // Réalisation
   { id: 'usr-romeo', name: 'Romeo Nonvide', handle: '@romeo', role: 'Fondateur & Réalisateur', avatarUrl: '/assets/duos/kwame-mensah.jpg', category: 'realisation' },
-  { id: 'v-armel', name: 'Armel Hounkpatin', handle: '@armel_h', role: 'Cadreur & Réalisateur documentaire', avatarUrl: '/assets/duos/paroles-armel.jpg', category: 'realisation' },
-  { id: 'v-amara', name: 'Amara Traoré', handle: '@amara_t', role: 'Cadreuse & Documentariste', avatarUrl: '/assets/duos/horizons-awa.jpg', category: 'realisation' },
   { id: 'v-kwame', name: 'Kwame Mensah', handle: '@kwame_m', role: 'Réalisateur & Chef opérateur', avatarUrl: '/assets/duos/kwame-mensah.jpg', category: 'realisation' },
-  { id: 'v-koffi', name: 'Koffi Badou', handle: '@koffi_b', role: 'Chef opérateur & Cadreur', avatarUrl: '/assets/duos/chef-koffi.jpg', category: 'realisation' },
-  { id: 'v-sarah', name: 'Sarah Lawson', handle: '@sarah_l', role: 'Cadreuse & Documentariste nomade', avatarUrl: '/assets/duos/care-mireille.jpg', category: 'realisation' },
+  { id: 'v-amara', name: 'Amara Traoré', handle: '@amara_t', role: 'Documentariste & Réalisatrice', avatarUrl: '/assets/duos/horizons-awa.jpg', category: 'realisation' },
   { id: 'v-helene', name: 'Hélène Saint-Amand', handle: '@helene_sa', role: 'Réalisatrice de création', avatarUrl: '/assets/duos/eleonore-vance.jpg', category: 'realisation' },
+
+  // Cadrage
+  { id: 'v-armel', name: 'Armel Hounkpatin', handle: '@armel_h', role: 'Cadreur & Réalisateur documentaire', avatarUrl: '/assets/duos/paroles-armel.jpg', category: 'cadrage' },
+  { id: 'v-koffi', name: 'Koffi Badou', handle: '@koffi_b', role: 'Chef opérateur & Cadreur', avatarUrl: '/assets/duos/chef-koffi.jpg', category: 'cadrage' },
+  { id: 'v-sarah', name: 'Sarah Lawson', handle: '@sarah_l', role: 'Cadreuse & Documentariste nomade', avatarUrl: '/assets/duos/care-mireille.jpg', category: 'cadrage' },
 
   // Protagonistes inscrits
   { id: 'p-mahougnon', name: 'Mahougnon Zounon', handle: '@mahougnon_z', role: 'Gardien Legba', avatarUrl: '/assets/duos/mahougnon_esu_portrait_1791701582891.jpg', category: 'protagoniste' },
@@ -87,12 +89,16 @@ export const PLATFORM_MEMBERS: PlatformMember[] = [
   { id: 'p-koffi-m', name: 'Koffi Mensah', handle: '@koffi_m', role: 'Maître tisseur traditionnel de Porto-Novo', avatarUrl: '/assets/duos/chef-koffi.jpg', category: 'protagoniste' },
   { id: 'p-kpedetin', name: 'Kpèdétin Houndégla', handle: '@kpedetin_h', role: 'Maître joaillière d’art', avatarUrl: '/assets/duos/researcher-phd.jpg', category: 'protagoniste' },
 
-  // Post-production
-  { id: 'post-malik-sy', name: 'Malik Sy', handle: '@malik_s', role: 'Monteur & Étalonneur', avatarUrl: '/assets/duos/photographer-focus.jpg', category: 'post_production' },
-  { id: 'post-christian', name: 'Christian Dossou', handle: '@christian_d', role: 'Ingénieur du son & Mixeur', avatarUrl: '/assets/duos/athlete-hurdle.jpg', category: 'post_production' },
-  { id: 'post-fatou', name: 'Fatou Diallo', handle: '@fatou_d', role: 'Monteuse & Story Editor', avatarUrl: '/assets/duos/fatou-diallo.jpg', category: 'post_production' },
-  { id: 'post-dossou', name: 'Dossou Zounon', handle: '@dossou_z', role: 'Sound designer & Compositeur', avatarUrl: '/assets/duos/coach-office.jpg', category: 'post_production' },
-  { id: 'post-senou', name: 'Ayaba Houénou', handle: '@ayaba_h', role: 'Monteuse chef & Mixeuse', avatarUrl: '/assets/duos/performers-yede.jpg', category: 'post_production' }
+  // Montage
+  { id: 'post-sonia', name: 'Sonia Dossou', handle: '@sonia_d', role: 'Monteuse documentaire', avatarUrl: '/assets/duos/fatou-diallo.jpg', category: 'montage' },
+  { id: 'post-malik-sy', name: 'Malik Sy', handle: '@malik_s', role: 'Monteur & Étalonneur', avatarUrl: '/assets/duos/photographer-focus.jpg', category: 'montage' },
+  { id: 'post-fatou', name: 'Fatou Diallo', handle: '@fatou_d', role: 'Monteuse & Story Editor', avatarUrl: '/assets/duos/fatou-diallo.jpg', category: 'montage' },
+  { id: 'post-senou', name: 'Ayaba Houénou', handle: '@ayaba_h', role: 'Monteuse chef', avatarUrl: '/assets/duos/performers-yede.jpg', category: 'montage' },
+
+  // Son
+  { id: 'post-mathieu', name: 'Mathieu Houndé', handle: '@mathieu_h', role: 'Ingénieur du son & Mixeur', avatarUrl: '/assets/duos/athlete-hurdle.jpg', category: 'son' },
+  { id: 'post-christian', name: 'Christian Dossou', handle: '@christian_d', role: 'Ingénieur du son & Mixeur', avatarUrl: '/assets/duos/athlete-hurdle.jpg', category: 'son' },
+  { id: 'post-dossou', name: 'Dossou Zounon', handle: '@dossou_z', role: 'Sound designer & Compositeur', avatarUrl: '/assets/duos/coach-office.jpg', category: 'son' }
 ];
 
 export const getSeriesParts = (choice: StudioPillarItem | null): { 
@@ -220,7 +226,10 @@ export const getCardDurationLabel = (item: StudioPillar | StudioPillarItem | nul
   if (id === 'duos' || pillarId === 'duos') {
     return '2 minutes 56 maximum';
   }
-  if (id === 'soi' || pillarId === 'soi' || id.startsWith('soi-')) {
+  if (id === 'soi' || pillarId === 'soi' || id.startsWith('soi-') || id.startsWith('portrait-') || id.startsWith('initiative-')) {
+    return '2 minutes 56 maximum';
+  }
+  if (id === 'sagas' || id === 'spots' || pillarId === 'sagas' || pillarId === 'spots' || id.startsWith('saga-') || id.startsWith('spot-')) {
     return '2 minutes 56 maximum';
   }
   if (
@@ -254,7 +263,7 @@ export const getCardDurationLabel = (item: StudioPillar | StudioPillarItem | nul
 interface CollaboratorMentionInputProps {
   label: string;
   sublabel: string;
-  category: 'realisation' | 'protagoniste' | 'post_production';
+  category: 'protagoniste' | 'realisation' | 'cadrage' | 'montage' | 'son';
   tagged: TaggedCollaborator[];
   onAdd: (collaborator: TaggedCollaborator) => void;
   onRemove: (id: string) => void;
@@ -520,9 +529,14 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [selectedPartId, setSelectedPartId] = useState<'part-a' | 'part-b'>('part-a');
   const [selectedFocusRole, setSelectedFocusRole] = useState<string>('');
-  const [creditsRealisation, setCreditsRealisation] = useState<TaggedCollaborator[]>([]);
+  const [spotCompanyName, setSpotCompanyName] = useState<string>('');
+  const [spotCardTitle, setSpotCardTitle] = useState<string>('');
+  const [spotSubjectText, setSpotSubjectText] = useState<string>('');
   const [creditsProtagonistes, setCreditsProtagonistes] = useState<TaggedCollaborator[]>([]);
-  const [creditsPostProd, setCreditsPostProd] = useState<TaggedCollaborator[]>([]);
+  const [creditsRealisation, setCreditsRealisation] = useState<TaggedCollaborator[]>([]);
+  const [creditsCadrage, setCreditsCadrage] = useState<TaggedCollaborator[]>([]);
+  const [creditsMontage, setCreditsMontage] = useState<TaggedCollaborator[]>([]);
+  const [creditsSon, setCreditsSon] = useState<TaggedCollaborator[]>([]);
   const [duoPreviewVideo, setDuoPreviewVideo] = useState<'upload' | 'expert' | null>(null);
 
   // 8. Toast d'information
@@ -569,7 +583,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     if (!playingCardId) return;
     if (
       !activePillar ||
-      (activePillar.id !== 'duos' && activePillar.id !== 'focus' && activePillar.id !== 'soi') ||
+      (activePillar.id !== 'duos' && activePillar.id !== 'focus' && activePillar.id !== 'soi' && activePillar.id !== 'sagas' && activePillar.id !== 'spots') ||
       selectedFinalChoice ||
       isUploadScreenActive
     ) {
@@ -650,13 +664,13 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     !selectedFinalChoice
   );
   const isLevel2 =
-    (activePillar?.id === 'duos' || activePillar?.id === 'focus' || activePillar?.id === 'itinerant') &&
+    (activePillar?.id === 'duos' || activePillar?.id === 'focus' || activePillar?.id === 'soi' || activePillar?.id === 'itinerant') &&
     activeCastingCategory !== null &&
     !isSideSelectionLevel &&
     !selectedFinalChoice;
   const isTrailerSynopsisModal = Boolean(
     synopsisModalItem &&
-      ((isLevel1 && (activePillar?.id === 'focus' || activePillar?.id === 'duos')) ||
+      ((isLevel1 && (activePillar?.id === 'focus' || activePillar?.id === 'duos' || activePillar?.id === 'soi' || activePillar?.id === 'sagas' || activePillar?.id === 'spots')) ||
         (isSideSelectionLevel && activePillar?.id === 'duos'))
   );
   const isEpisodeSeriesReminderModal = Boolean(
@@ -769,11 +783,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   // Préchargement léger (250 ms) sur la carte audio active centrée (série, côté, Focus, Portrait ou question)
   useEffect(() => {
     if (selectedFinalChoice || isUploadScreenActive) return;
-    if (activePillar?.id !== 'duos' && activePillar?.id !== 'focus' && activePillar?.id !== 'soi') return;
+    if (activePillar?.id !== 'duos' && activePillar?.id !== 'focus' && activePillar?.id !== 'soi' && activePillar?.id !== 'sagas' && activePillar?.id !== 'spots') return;
     const activeItem = currentList[currentIndex] as StudioPillarItem | undefined;
     if (!activeItem) return;
 
-    const isPortraitQuestion = isLevel1 && activePillar?.id === 'soi';
+    const isPortraitQuestion = isLevel2 && activePillar?.id === 'soi';
     const isFocusQuestion = isLevel2 && activePillar?.id === 'focus';
     const timer = window.setTimeout(() => {
       if ((isLevel1 || isSideSelectionLevel) && !isPortraitQuestion && activeItem.subtitle) {
@@ -846,6 +860,9 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     stopVoicePlayback();
     setSelectedFinalChoice(item);
     setSelectedFocusRole(item.roles?.[0] || '');
+    setSpotCompanyName(currentUser?.orgDetails?.legalName || '');
+    setSpotCardTitle(item.title || '');
+    setSpotSubjectText(item.question || item.subtitle || '');
     setDuoPreviewVideo(null);
     celestialAudio?.playOrbSelect?.();
   };
@@ -1066,15 +1083,29 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     }
 
     const isPortraitSubmission = activePillar?.id === 'soi';
-    const titleClean = isPortraitSubmission
-      ? (selectedFinalChoice?.title || 'Mon Portrait')
-      : (selectedFileName.replace(/\.[^/.]+$/, "") || selectedFinalChoice?.title || 'Récit Gbadoo');
+    const isSagasSubmission = activePillar?.id === 'sagas' || activePillar?.id === 'spots';
     const authorName = currentUser?.name || 'Créateur Gbadoo';
     const authorAvatar = currentUser?.avatarUrl || '/assets/duos/kwame-mensah.jpg';
+    const finalSagaCompany = spotCompanyName.trim() || currentUser?.orgDetails?.legalName || authorName;
+    const finalSagaTitle = spotCardTitle.trim() || selectedFinalChoice?.title || 'Histoire';
+    const finalSagaSubject = spotSubjectText.trim() || selectedFinalChoice?.question || selectedFinalChoice?.subtitle || '';
 
-    const resolvedProfileTab = resolveSubmissionProfileTab({
-      universe: selectedFinalChoice?.id || activePillar?.id || 'studio'
-    });
+    const titleClean = isSagasSubmission
+      ? finalSagaTitle
+      : isPortraitSubmission
+        ? (selectedFinalChoice?.title || 'Mon Portrait')
+        : (selectedFileName.replace(/\.[^/.]+$/, "") || selectedFinalChoice?.title || 'Récit Gbadoo');
+
+    const resolvedProfileTab =
+      activePillar?.id === 'soi'
+        ? activeCastingCategory?.id === 'portrait-initiative' || selectedFinalChoice?.id?.startsWith('initiative-')
+          ? 'projets'
+          : 'parcours'
+        : isSagasSubmission
+          ? null
+          : resolveSubmissionProfileTab({
+              universe: selectedFinalChoice?.id || activePillar?.id || 'studio'
+            });
 
     const contextSummary = isMirrorTheme
       ? selectedPartId === 'part-a'
@@ -1087,23 +1118,38 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     // Enregistrement dans le service des vidéos utilisateur avec contrôle de limite par onglet Profil
     const saveResult = trySaveUserVideoSubmission({
       userId: currentUser?.id || 'usr-guest',
-      userType: currentUser?.accountType || 'INDIVIDUAL',
+      userType: isSagasSubmission ? 'ORGANIZATION' : (currentUser?.accountType || 'INDIVIDUAL'),
       authorName,
       authorAvatarUrl: authorAvatar,
       title: titleClean,
-      synopsis: isPortraitSubmission
-        ? (selectedFinalChoice?.question || selectedFinalChoice?.subtitle || `Réponse Portrait : ${titleClean}.`)
-        : `Soumission pour ${selectedFinalChoice?.title || 'le Studio'} (${contextSummary}). En attente de validation éditoriale.`,
-      ...(selectedFinalChoice?.question ? { questionText: selectedFinalChoice.question } : {}),
-      universe: selectedFinalChoice?.id || activePillar?.id || 'studio',
+      synopsis: isSagasSubmission
+        ? (finalSagaSubject || `Saga entreprise : ${finalSagaTitle}`)
+        : isPortraitSubmission
+          ? (selectedFinalChoice?.question || selectedFinalChoice?.subtitle || `Réponse Portrait : ${titleClean}.`)
+          : `Soumission pour ${selectedFinalChoice?.title || 'le Studio'} (${contextSummary}). En attente de validation éditoriale.`,
+      ...(isSagasSubmission
+        ? {
+            companyName: finalSagaCompany,
+            sagaThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
+            sagaSubject: finalSagaSubject,
+            spotThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
+            spotSubject: finalSagaSubject,
+            questionText: finalSagaSubject
+          }
+        : selectedFinalChoice?.question
+          ? { questionText: selectedFinalChoice.question }
+          : {}),
+      universe: isSagasSubmission ? 'sagas' : (selectedFinalChoice?.id || activePillar?.id || 'studio'),
       ...(resolvedProfileTab ? { profileTab: resolvedProfileTab } : {}),
       videoUrl: '/sample.mp4',
       thumbnailUrl: selectedFinalChoice?.posterUrl || '/assets/duos/performers-yede.jpg',
       partId: selectedPartId,
       credits: {
-        realisation: creditsRealisation.map(c => c.name),
         protagonistes: creditsProtagonistes.map(c => c.name),
-        postProduction: creditsPostProd.map(c => c.name)
+        realisation: creditsRealisation.map(c => c.name),
+        cadrage: creditsCadrage.map(c => c.name),
+        montage: creditsMontage.map(c => c.name),
+        son: creditsSon.map(c => c.name)
       }
     });
 
@@ -1115,9 +1161,14 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     // Remise à zéro et notification
     setSelectedFileName(null);
     setSelectedFocusRole('');
-    setCreditsRealisation([]);
+    setSpotCompanyName('');
+    setSpotCardTitle('');
+    setSpotSubjectText('');
     setCreditsProtagonistes([]);
-    setCreditsPostProd([]);
+    setCreditsRealisation([]);
+    setCreditsCadrage([]);
+    setCreditsMontage([]);
+    setCreditsSon([]);
     setIsUploadScreenActive(false);
     setUploadSuccessToast(true);
     setTimeout(() => {
@@ -1344,6 +1395,59 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               </div>
             )}
 
+            {/* 1C. INFORMATIONS LIBRES POUR SAGAS (ENTREPRISE, TITRE DE CARTE, SUJET ABORDÉ) */}
+            {(activePillar?.id === 'sagas' || activePillar?.id === 'spots') && (
+              <div className="rounded-2xl border border-stone-200/90 bg-white p-3 sm:p-4 shadow-xs space-y-3">
+                <div className="space-y-1">
+                  <label htmlFor="spot-company-input" className="text-xs font-semibold text-stone-800 block">
+                    Nom de l&apos;entreprise
+                  </label>
+                  <input
+                    id="spot-company-input"
+                    type="text"
+                    value={spotCompanyName}
+                    onChange={(e) => setSpotCompanyName(e.target.value)}
+                    placeholder="Ex : Terre Féconde, Atelier Voûte..."
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1.5 focus:ring-[#A2482B] focus:border-[#A2482B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="spot-title-input" className="text-xs font-semibold text-stone-800">
+                      Titre de la carte vidéo
+                    </label>
+                    <span className="text-[11px] text-stone-400">Libre ou inspiré du thème</span>
+                  </div>
+                  <input
+                    id="spot-title-input"
+                    type="text"
+                    value={spotCardTitle}
+                    onChange={(e) => setSpotCardTitle(e.target.value)}
+                    placeholder="Ex : Histoire, Vision, Notre atelier..."
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1.5 focus:ring-[#A2482B] focus:border-[#A2482B]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="spot-subject-input" className="text-xs font-semibold text-stone-800">
+                      Sujet abordé dans la vidéo
+                    </label>
+                    <span className="text-[11px] text-stone-400">Affiché dans le livre ouvert</span>
+                  </div>
+                  <textarea
+                    id="spot-subject-input"
+                    rows={3}
+                    value={spotSubjectText}
+                    onChange={(e) => setSpotSubjectText(e.target.value)}
+                    placeholder="Expliquez librement ce sur quoi la personne s'exprime dans cette séquence..."
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1.5 focus:ring-[#A2482B] focus:border-[#A2482B] resize-none"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* 2. SÉLECTION DU FICHIER VIDÉO (BARRE HORIZONTALE PLEINE LARGEUR HARMONIEUSE) */}
             <div className="relative border border-dashed border-stone-300 hover:border-[#A2482B] rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 bg-stone-50/70 hover:bg-stone-50 transition-all cursor-pointer group flex items-center justify-between gap-3.5 shadow-xs">
               <input 
@@ -1384,40 +1488,62 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               </span>
             </div>
 
-            {/* 3. CRÉDITS D'ÉQUIPE ÉPURÉS (RÉALISATION, PROTAGONISTES, POST-PRODUCTION VIA @) */}
+            {/* 3. CRÉDITS D'ÉQUIPE (PROTAGONISTE, RÉALISATION, CADRAGE, MONTAGE, SON VIA @) */}
             <div className="space-y-2.5 sm:space-y-3 pt-1 sm:pt-2 border-t border-stone-200/80">
 
-              {/* A. Réalisation */}
+              {/* 1. Protagoniste */}
               <CollaboratorMentionInput
-                label="Réalisation"
-                sublabel="Cadreur, réalisateur, prise de vue"
-                category="realisation"
-                tagged={creditsRealisation}
-                onAdd={(collab) => setCreditsRealisation((prev) => [...prev, collab])}
-                onRemove={(id) => setCreditsRealisation((prev) => prev.filter((c) => c.id !== id))}
-                placeholder="Tapez @ pour mentionner cadreur, réalisateur..."
-              />
-
-              {/* B. Protagonistes de la vidéo */}
-              <CollaboratorMentionInput
-                label="Protagonistes de la vidéo"
+                label="Protagoniste"
                 sublabel="Témoins, intervenants face caméra"
                 category="protagoniste"
                 tagged={creditsProtagonistes}
                 onAdd={(collab) => setCreditsProtagonistes((prev) => [...prev, collab])}
                 onRemove={(id) => setCreditsProtagonistes((prev) => prev.filter((c) => c.id !== id))}
-                placeholder="Tapez @ pour mentionner les protagonistes..."
+                placeholder="Tapez @ pour mentionner le protagoniste..."
               />
 
-              {/* C. Post-production */}
+              {/* 2. Réalisation */}
               <CollaboratorMentionInput
-                label="Post-production"
-                sublabel="Monteur, mixage son, étalonnage"
-                category="post_production"
-                tagged={creditsPostProd}
-                onAdd={(collab) => setCreditsPostProd((prev) => [...prev, collab])}
-                onRemove={(id) => setCreditsPostProd((prev) => prev.filter((c) => c.id !== id))}
-                placeholder="Tapez @ pour mentionner monteur, ingénieur son..."
+                label="Réalisation"
+                sublabel="Réalisateur, direction"
+                category="realisation"
+                tagged={creditsRealisation}
+                onAdd={(collab) => setCreditsRealisation((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsRealisation((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="Tapez @ pour mentionner le réalisateur..."
+              />
+
+              {/* 3. Cadrage */}
+              <CollaboratorMentionInput
+                label="Cadrage"
+                sublabel="Cadreur, prise de vue"
+                category="cadrage"
+                tagged={creditsCadrage}
+                onAdd={(collab) => setCreditsCadrage((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsCadrage((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="Tapez @ pour mentionner le cadreur..."
+              />
+
+              {/* 4. Montage */}
+              <CollaboratorMentionInput
+                label="Montage"
+                sublabel="Monteur, étalonnage"
+                category="montage"
+                tagged={creditsMontage}
+                onAdd={(collab) => setCreditsMontage((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsMontage((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="Tapez @ pour mentionner le monteur..."
+              />
+
+              {/* 5. Son */}
+              <CollaboratorMentionInput
+                label="Son"
+                sublabel="Ingénieur son, mixage"
+                category="son"
+                tagged={creditsSon}
+                onAdd={(collab) => setCreditsSon((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsSon((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="Tapez @ pour mentionner l’ingénieur son..."
               />
             </div>
           </div>
@@ -2014,13 +2140,15 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 const castingItem = item as StudioPillarItem;
                 const hasSubCategories = isLevel1 && Boolean(castingItem.subCategories && castingItem.subCategories.length > 0);
                 const isSeriesAudioCard = isLevel1 && (activePillar?.id === 'duos' || activePillar?.id === 'focus');
-                const isPortraitQuestionCard = isLevel1 && activePillar?.id === 'soi';
+                const isPortraitCategoryCard = isLevel1 && activePillar?.id === 'soi';
+                const isSagasThemeCard = isLevel1 && (activePillar?.id === 'sagas' || activePillar?.id === 'spots');
+                const isPortraitQuestionCard = isLevel2 && activePillar?.id === 'soi';
                 const isFocusQuestionCard = isLevel2 && activePillar?.id === 'focus';
                 const isSideAudioCard = isSideSelectionLevel && activePillar?.id === 'duos';
-                const isQuestionCard = isPortraitQuestionCard || isFocusQuestionCard || (isLevel2 && activePillar?.id === 'duos');
+                const isQuestionCard = isPortraitQuestionCard || isFocusQuestionCard || isSagasThemeCard || (isLevel2 && activePillar?.id === 'duos');
                 const isEpisodeAudioCard = isPortraitQuestionCard || (isLevel2 && activePillar?.id === 'duos');
-                const isAudioCard = isSeriesAudioCard || isSideAudioCard || isEpisodeAudioCard;
-                const isSynopsisAudioMode = isSeriesAudioCard || isSideAudioCard;
+                const isAudioCard = isSeriesAudioCard || isSideAudioCard || isPortraitCategoryCard || isSagasThemeCard || isEpisodeAudioCard;
+                const isSynopsisAudioMode = isSeriesAudioCard || isSideAudioCard || isPortraitCategoryCard || isSagasThemeCard;
                 const showTopRightPlayButton = !isLevel0 && !isFocusQuestionCard;
                 const resolvedCardPosterUrl =
                   isLevel2 && activePillar?.id === 'duos' && selectedSeriesSide
@@ -2092,15 +2220,20 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       />
                     )}
 
-                    {/* Voile cinématographique : léger en haut pour laisser vivre l'illustration, puis dégradé sombre renforcé en bas pour la lisibilité */}
+                    {/* Voile cinématographique : léger en haut pour laisser vivre l'illustration, puis dégradé sombre progressif en bas pour la lisibilité */}
                     <div
                       style={
-                        isQuestionCard
+                        isSagasThemeCard
                           ? {
                               background:
-                                'linear-gradient(to bottom, rgba(12, 10, 9,0.06) 0%, rgba(12, 10, 9,0.04) 38%, rgba(12, 10, 9,0.56) 60%, rgba(12, 10, 9,0.85) 82%, rgba(12, 10, 9,0.96) 100%)'
+                                'linear-gradient(to bottom, rgba(12, 10, 9, 0.04) 0%, rgba(12, 10, 9, 0.02) 45%, rgba(12, 10, 9, 0.42) 60%, rgba(12, 10, 9, 0.78) 74%, rgba(12, 10, 9, 0.93) 86%, rgba(12, 10, 9, 0.98) 100%)'
                             }
-                          : undefined
+                          : isQuestionCard
+                            ? {
+                                background:
+                                  'linear-gradient(to bottom, rgba(12, 10, 9,0.06) 0%, rgba(12, 10, 9,0.04) 38%, rgba(12, 10, 9,0.56) 60%, rgba(12, 10, 9,0.85) 82%, rgba(12, 10, 9,0.96) 100%)'
+                              }
+                            : undefined
                       }
                       className={`absolute inset-0 pointer-events-none ${
                         isQuestionCard
@@ -2298,7 +2431,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                             </div>
                           )}
 
-                          <p className="text-justify text-[11.5px] sm:text-[13px] font-medium text-white leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]">
+                          <p
+                            className={`${
+                              isSagasThemeCard ? 'text-left' : 'text-justify'
+                            } text-[11.5px] sm:text-[13px] font-medium text-white leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.92)]`}
+                          >
                             {isTypingThisCard ? (
                               <>
                                 <span>{revealedText}</span>
@@ -2469,8 +2606,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
             {isEpisodeSeriesReminderModal && activeCastingCategory ? (
               <>
                 <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5 shrink-0">
-                  <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                    <Scroll className="w-3.5 h-3.5" />
+                  <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                    <Scroll className="w-3.5 h-3.5 text-white" />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-[9.5px] font-bold uppercase tracking-wider text-stone-400 leading-none mb-0.5">
@@ -2546,8 +2683,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               <>
                 {/* Header épuré : Papyrus + Nom de la carte + Lecture bande-annonce / Fermer */}
                 <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5 shrink-0">
-                  <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                    <Scroll className="w-3.5 h-3.5" />
+                  <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                    <Scroll className="w-3.5 h-3.5 text-white" />
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
                     <h3 className="font-editorial text-[11px] sm:text-sm font-semibold text-stone-900 leading-tight">
@@ -2631,8 +2768,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           return (
             <>
               <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
-                  <CoproductionIrisIcon className="w-5 h-5" active={true} />
+                <div className="w-8 h-8 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                  <CoproductionIrisIcon className="w-5 h-5" active={true} color="#FFFFFF" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#2A1A14] leading-tight truncate">

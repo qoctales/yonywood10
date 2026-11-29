@@ -5,7 +5,8 @@ import {
   CameraLensFocusIcon,
   DuocumentairesTvIcon,
   ActionClapperboardIcon,
-  ProfileSoloIcon
+  ProfileSoloIcon,
+  SagasFilmFrameIcon
 } from './YonywoodBrandIcons';
 
 interface BottomMenuProps {
@@ -16,7 +17,8 @@ interface BottomMenuProps {
 export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigate }) => {
   // Déterminer l'élément actif selon l'écran en cours
   const isStudioActive = currentScreen.type === 'submit_story' || currentScreen.type === 'request_videographer';
-  const isFocusActive = currentScreen.type === 'focus' || currentScreen.type === 'enterprise';
+  const isFocusActive = currentScreen.type === 'focus';
+  const isSagasActive = currentScreen.type === 'sagas' || currentScreen.type === 'spots' || currentScreen.type === 'enterprise';
   const isDialogueActive = currentScreen.type === 'duo_feed' || currentScreen.type === 'duo_detail' || currentScreen.type === 'landing' || currentScreen.type === 'home';
   const isPortraitActive = 
     currentScreen.type === 'profile' || 
@@ -33,7 +35,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
     return null;
   }
 
-  // Rubriques principales de la barre : Studio · Duocumentaires · Focus (Portrait est dans le header)
+  // Rubriques principales de la barre : Studio · Duocumentaires · Focus · Sagas (Portrait est dans le header)
   const allMenuItems = [
     {
       id: 'studio',
@@ -52,8 +54,8 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       isActive: isDialogueActive,
       onClick: () => onNavigate({ type: 'duo_feed' }),
       screenId: 'menu-item-dialogue',
-      iconClassName: 'w-6 h-6 sm:w-[26px] sm:h-[26px] shrink-0',
-      strokeWidth: 1.85
+      iconClassName: 'w-[23px] h-[23px] sm:w-[25px] sm:h-[25px] shrink-0',
+      strokeWidth: 1.45
     },
     {
       id: 'portrait',
@@ -74,6 +76,16 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       screenId: 'menu-item-focus',
       iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
       strokeWidth: 1.85
+    },
+    {
+      id: 'sagas',
+      label: 'Sagas',
+      icon: SagasFilmFrameIcon,
+      isActive: isSagasActive,
+      onClick: () => onNavigate({ type: 'sagas' }),
+      screenId: 'menu-item-sagas',
+      iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
+      strokeWidth: 1.55
     }
   ];
 
@@ -87,7 +99,8 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       <nav 
         id="yonywood-main-menu"
         aria-label="Navigation principale"
-        className="pointer-events-auto max-w-[420px] sm:max-w-[450px] mx-auto bg-[#FBF8F4]/95 border border-[#2A1A14]/15 rounded-full shadow-2xl shadow-[#2A1A14]/10 px-1.5 sm:px-3 py-1 sm:py-1.5 flex items-center justify-between gap-0.5"
+        className="pointer-events-auto max-w-[440px] sm:max-w-[500px] mx-auto bg-white border border-stone-200/90 rounded-full shadow-2xl shadow-[#2A1A14]/10 px-1.5 sm:px-3 py-1 sm:py-1.5 flex items-center justify-between gap-0.5"
+        style={{ backgroundColor: '#FFFFFF' }}
       >
         {menuItems.map((item) => {
           const Icon = item.icon as any;
@@ -100,16 +113,16 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
               title={item.label}
               className={`relative flex-1 min-w-0 flex flex-col items-center justify-center px-0.5 sm:px-1.5 py-0.5 sm:py-1 rounded-2xl transition-colors duration-200 group cursor-pointer ${
                 item.isActive
-                  ? 'text-[#2A1A14]'
-                  : 'text-[#2A1A14]/65 hover:text-[#2A1A14]'
+                  ? 'text-[#1C1917]'
+                  : 'text-[#7A6A63] hover:text-[#1C1917]'
               }`}
             >
-              {/* Capsule rectangle arrondi : icône crème sur fond terracotta (#9C432A) lorsque active */}
+              {/* Capsule rectangle arrondi : icône blanche sur fond terracotta (#9C432A) lorsque active */}
               <div 
                 className={`w-12 h-8 sm:w-14 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
                   item.isActive 
-                    ? 'bg-[#9C432A] text-[#FBF8F4] shadow-sm' 
-                    : 'bg-transparent text-[#2A1A14]/65 group-hover:text-[#2A1A14] group-hover:bg-[#2A1A14]/8'
+                    ? 'bg-[#9C432A] text-white shadow-sm' 
+                    : 'bg-transparent text-[#7A6A63] group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/6'
                 }`}
               >
                 <Icon 
@@ -124,7 +137,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
               <span className={`text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10.5px] leading-tight tracking-tight mt-0.5 sm:mt-1 transition-colors duration-200 whitespace-nowrap text-center ${
                 item.isActive 
                   ? 'text-[#9C432A] font-semibold' 
-                  : 'text-[#2A1A14]/65 group-hover:text-[#2A1A14] font-normal'
+                  : 'text-[#7A6A63] group-hover:text-[#1C1917] font-normal'
               }`}>
                 {item.label}
               </span>

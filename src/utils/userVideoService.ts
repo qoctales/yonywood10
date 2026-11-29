@@ -111,13 +111,15 @@ export function resolveSubmissionProfileTab(
     u === 'projets' ||
     u === 'initiatives' ||
     u === 'soi-projets' ||
-    u === 'portrait-q7'
+    u === 'portrait-initiative' ||
+    u.startsWith('initiative-')
   ) {
     return 'projets';
   }
   if (
     u === 'parcours' ||
     u === 'soi-parcours' ||
+    u === 'portrait-parcours' ||
     u === 'recit' ||
     u === 'soi' ||
     u.startsWith('portrait-') ||

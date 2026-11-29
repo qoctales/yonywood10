@@ -15,8 +15,11 @@ import {
   ParcoursDeVieIcon,
   ProduitsServicesIcon,
   ProjetsIcon,
-  BesoinsHandsIcon
+  BesoinsHandsIcon,
+  DirectorChairIcon,
+  NavRetourIcon
 } from './YonywoodBrandIcons';
+import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { 
   ROMEO_SIMULATION_DATA,
   VideoSimulationItem, 
@@ -289,6 +292,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [shareContentType, setShareContentType] = useState<'profile' | 'video'>('profile');
   const [isVideoCardShareModalOpen, setIsVideoCardShareModalOpen] = useState<boolean>(false);
+  const [isCreditsModalOpen, setIsCreditsModalOpen] = useState<boolean>(false);
 
   // Modale d'invitation à l'échange
   const [isInviteModalOpen, setIsInviteModalOpen] = useState<boolean>(false);
@@ -548,7 +552,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       videoUrl: sub.videoUrl || '/sample.mp4',
       duration: '02:00',
       tag: sub.title || PROFILE_TAB_LABELS[activeProfileTab],
-      questionText: sub.questionText
+      questionText: sub.questionText,
+      credits: sub.credits
     }));
   }, [isOwner, activeProfileTab, ownerUserId, userPhoto, submissionsVersion]);
 
@@ -794,7 +799,21 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         </button>
       )}
 
-      {/* 5 (4 en mode visiteur). Partage */}
+      {/* 5 (4 en mode visiteur). Générique (toujours au-dessus du partage) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsCreditsModalOpen(true);
+        }}
+        className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
+        title="Générique"
+        aria-label="Générique"
+      >
+        <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+      </button>
+
+      {/* 6 (5 en mode visiteur). Partage */}
       <button
         type="button"
         onClick={(e) => {
@@ -878,6 +897,31 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       )}
 
       <div className="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-6 min-h-0 overflow-hidden flex flex-col justify-between pt-1 sm:pt-2">
+        {(returnToDuoId || returnToDuoIndex !== undefined) && (
+          <div className="relative flex items-center justify-between h-8 sm:h-9 shrink-0 gap-2 mb-0.5 sm:mb-1">
+            <button
+              type="button"
+              onClick={() =>
+                onNavigate({
+                  type: 'duo_feed',
+                  initialDuoId: returnToDuoId,
+                  currentDuoIndex: returnToDuoIndex,
+                  selectedDocId: returnToDocId,
+                })
+              }
+              className="font-normal text-[#2A1A14]/75 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
+              title="Revenir au duo d'origine"
+              aria-label="Retour au duo"
+            >
+              <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
+                <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
+              </span>
+              <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">
+                Retour au duo
+              </span>
+            </button>
+          </div>
+        )}
 
         {totalItemsInActiveCategory === 0 || !currentSimulationItem ? (
           <div className="flex-1 flex items-center justify-center min-h-0 py-1">
@@ -904,7 +948,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             onIndexChange={handleSelectCategoryIndex}
             getKey={(item) => item.id}
             circular={activeCategoryItems.length >= 3}
-            dragDisabled={isShareModalOpen || isVideoCardShareModalOpen || isInviteModalOpen}
+            dragDisabled={isShareModalOpen || isVideoCardShareModalOpen || isInviteModalOpen || isCreditsModalOpen}
             showDesktopArrows={SHOW_CAROUSEL_ARROWS}
             prevAriaLabel="Vidéo précédente"
             nextAriaLabel="Vidéo suivante"
@@ -983,6 +1027,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                           }
                         : undefined
                     }
+                    hideCreditsButton={isCenter}
                     customActionButtons={isCenter ? profileCategoryActionButtons : undefined}
                   />
                 </div>
@@ -1279,6 +1324,34 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         onReport={() => {
           setShareToast("Signalement transmis à l'équipe de modération.");
           setTimeout(() => setShareToast(null), 3000);
+        }}
+      />
+
+      <SequenceCreditsModal
+        isOpen={isCreditsModalOpen}
+        onClose={() => setIsCreditsModalOpen(false)}
+        title={
+          currentSimulationItem
+            ? formatFirstLetterOnly(getBadgeTitleForItem(currentSimulationItem))
+            : profileFullDisplayName
+        }
+        credits={{
+          casting:
+            currentSimulationItem?.credits?.protagonistes && currentSimulationItem.credits.protagonistes.length > 0
+              ? currentSimulationItem.credits.protagonistes.map((name) => ({ name }))
+              : [
+                  {
+                    name: profileFullDisplayName || profileDisplayName || 'Témoin intervenant',
+                    roleOrCharacter: currentSimulationItem
+                      ? formatFirstLetterOnly(getBadgeTitleForItem(currentSimulationItem))
+                      : undefined,
+                  },
+                ],
+          director: { name: currentSimulationItem?.credits?.realisation?.filter(Boolean).join(', ') || 'Alain Kpatoukpa' },
+          camera: { name: currentSimulationItem?.credits?.cadrage?.filter(Boolean).join(', ') || 'Armel Hounkpatin' },
+          editing: { name: currentSimulationItem?.credits?.montage?.filter(Boolean).join(', ') || 'Sonia Dossou' },
+          sound: { name: currentSimulationItem?.credits?.son?.filter(Boolean).join(', ') || 'Mathieu Houndé' },
+          postProduction: [],
         }}
       />
 

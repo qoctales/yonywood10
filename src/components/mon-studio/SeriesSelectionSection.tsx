@@ -319,8 +319,8 @@ export const SeriesSelectionSection: React.FC<SeriesSelectionSectionProps> = ({
         {synopsisSeries && (
           <>
             <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-              <div className="w-7 h-7 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
-                <Scroll className="w-3.5 h-3.5" />
+              <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                <Scroll className="w-3.5 h-3.5 text-white" />
               </div>
               <h3 className="font-editorial text-xs sm:text-sm font-semibold text-stone-900 leading-tight flex-1 min-w-0 truncate">
                 {synopsisSeries.title}

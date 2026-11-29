@@ -191,8 +191,8 @@ const ActionShareholdersFeed: React.FC<{ onNavigate: (screen: ViewScreen) => voi
           >
             {/* En-tête épuré : Icône Coproduction + Titre « Coproduction » */}
             <div className="flex items-center gap-2.5 border-b border-stone-200/80 pb-2.5">
-              <div className="w-7.5 h-7.5 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
-                <CoproductionIrisIcon className="w-4 h-4" active={true} />
+              <div className="w-7.5 h-7.5 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                <CoproductionIrisIcon className="w-4 h-4" active={true} color="#FFFFFF" />
               </div>
               <div className="flex flex-col min-w-0 flex-1">
                 <h3 className="font-editorial text-sm sm:text-base font-semibold text-stone-900 leading-snug">

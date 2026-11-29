@@ -200,8 +200,8 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
           return (
             <>
               <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-                <div className="w-7 h-7 rounded-xl bg-[#9C432A]/10 text-[#9C432A] flex items-center justify-center shrink-0">
-                  <CoproductionIrisIcon className="w-4 h-4" active={true} />
+                <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
+                  <CoproductionIrisIcon className="w-4 h-4" active={true} color="#FFFFFF" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#2A1A14] leading-tight truncate">

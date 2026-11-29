@@ -145,7 +145,9 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
   // Calibrer l'index initial si initialDuoId spécifié
   useEffect(() => {
     if (initialDuoId && feedItems.length > 0) {
-      const idx = feedItems.findIndex(item => item.type === 'duo' && item.data.id === initialDuoId);
+      const idx = feedItems.findIndex(
+        item => item.type === 'duo' && (item.data.id === initialDuoId || item.data.slug === initialDuoId)
+      );
       if (idx !== -1) setCurrentIndex(idx);
     }
   }, [initialDuoId, feedItems]);
@@ -743,7 +745,15 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                             isActive={isCenter}
                             canEvaluate={canEvaluate}
                             onNavigateToSlide={goToSlide}
-                            onNavigateToPortrait={(id) => onNavigate({ type: 'profile', protagonistId: id })}
+                            onNavigateToPortrait={(id) =>
+                              onNavigate({
+                                type: 'profile',
+                                protagonistId: id,
+                                returnToDuoId: currentDuo.id,
+                                returnToDuoIndex: safeIndex,
+                                returnToDocId: currentDuo.documentaryId,
+                              })
+                            }
                           />
                         );
                       })()
@@ -860,7 +870,13 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onNavigate({ type: 'profile', protagonistId: protagonist.id });
+                                  onNavigate({
+                                    type: 'profile',
+                                    protagonistId: protagonist.id,
+                                    returnToDuoId: currentDuo.id,
+                                    returnToDuoIndex: safeIndex,
+                                    returnToDocId: currentDuo.documentaryId,
+                                  });
                                 }}
                                 className="w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm text-[#FBF8F4] hover:bg-[#9C432A] border border-[#FBF8F4]/25 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
                                 title={`Portrait de ${pFirstName}`}
@@ -990,7 +1006,15 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
             }
           ]}
           credits={currentDuo.credits}
-          onNavigateToProfile={(protagonistId) => onNavigate({ type: 'profile', protagonistId })}
+          onNavigateToProfile={(protagonistId) =>
+            onNavigate({
+              type: 'profile',
+              protagonistId,
+              returnToDuoId: currentDuo.id,
+              returnToDuoIndex: safeIndex,
+              returnToDocId: currentDuo.documentaryId,
+            })
+          }
         />
       )}
 

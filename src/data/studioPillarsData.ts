@@ -1,6 +1,25 @@
 import { SERIES_REGISTRY } from './seriesRegistry';
 import { FOCUS_DATA } from './focusData';
 import { FOCUS_EPISODE_POSTERS, DUO_EPISODE_POSTERS } from './episodePosters';
+import initiativeOpportuniteImg from '../assets/images/initiative_opportunite_1795894166925.jpg';
+import initiativePourquoiImg from '../assets/images/initiative_pourquoi_1795894165918.jpg';
+import initiativeSavoirFaireImg from '../assets/images/initiative_savoir_faire_1795894166225.jpg';
+import initiativeEnActionImg from '../assets/images/initiative_en_action_1795894168191.jpg';
+import initiativeDefiImg from '../assets/images/initiative_defi_1795894169587.jpg';
+import initiativeBesoinImg from '../assets/images/initiative_besoin_1795894169774.jpg';
+import initiativeAllianceImg from '../assets/images/initiative_alliance_1795896161525.jpg';
+import initiativeDemainImg from '../assets/images/initiative_demain_1795896161734.jpg';
+import initiativeCoverImg from '../assets/images/initiative_cover_1795896163275.jpg';
+import parcoursCoverImg from '../assets/images/parcours_cover_1795896164207.jpg';
+import studioSpotsImg from '../assets/images/studio_spots_1795958963886.jpg';
+import sagaHistoireImg from '../assets/images/saga_histoire_v5_1795976514151.jpg';
+import sagaFondationImg from '../assets/images/saga_fondation_v4_1795967907449.jpg';
+import sagaVisionImg from '../assets/images/saga_vision_v4_1795967911006.jpg';
+import sagaPhilosophieImg from '../assets/images/saga_philosophie_v4_1795967907400.jpg';
+import sagaProduitsServicesImg from '../assets/images/saga_produits_v4_1795976514460.jpg';
+import sagaInnovationImg from '../assets/images/saga_innovation_v4_1795976515818.jpg';
+import sagaImpactImg from '../assets/images/saga_impact_v5_1795976516320.jpg';
+import sagaEngagementImg from '../assets/images/saga_engagement_v4_1795967909859.jpg';
 
 export interface StudioPillarItem {
   id: string;
@@ -27,7 +46,7 @@ export interface StudioPillarItem {
 }
 
 export interface StudioPillar {
-  id: 'duos' | 'soi' | 'itinerant' | 'organisations' | 'focus' | 'teaser';
+  id: 'duos' | 'soi' | 'itinerant' | 'organisations' | 'focus' | 'teaser' | 'sagas' | 'spots';
   title: string;
   durationBadge?: string;
   subtitle: string;
@@ -99,140 +118,290 @@ export const STUDIO_PILLARS: StudioPillar[] = [
   },
 
   // =========================================================================
-  // 2. PORTRAIT (jusqu'à 2 minutes 56 - 8 questions universelles pour se montrer au monde)
+  // 2. PORTRAIT (2 grandes catégories : Parcours de vie & Initiative personnelle, 8 séries chacune)
   // =========================================================================
   {
     id: 'soi',
     title: 'Portrait',
     durationBadge: "Jusqu'à 2 minutes 56",
     subtitle:
-      "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+      "Deux grands volets pour vous présenter au monde : votre parcours de vie ou votre initiative personnelle. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire et ce que vous bâtissez.",
     consigne:
-      "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+      "Racontez avec vos mots ce que vous avez vécu ou ce que vous portez aujourd'hui. Ne citez une personne reconnaissable qu'avec son accord.",
     question:
-      "Racontez le souvenir qui, selon vous, explique le chemin que vous suivez aujourd'hui.",
+      "Souhaitez-vous raconter votre parcours de vie ou présenter une initiative personnelle ?",
     posterUrl: '/Posters/Studio/Studio.Portrait.png?v=2',
     videoUrl: STOCK_VIDEOS[3],
     items: [
       {
-        id: 'portrait-q1',
-        title: 'Souvenir',
-        badge: 'Question 1',
-        episodeTitle: 'Souvenir',
+        id: 'portrait-parcours',
+        title: 'Parcours de vie',
         durationBadge: "Jusqu'à 2 minutes 56",
         subtitle:
           "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
         consigne:
           "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
         question:
-          "Racontez le souvenir qui, selon vous, explique le chemin que vous suivez aujourd'hui.",
-        posterUrl: '/Posters/Portrait/portrait-souvenir.jpg',
-        videoUrl: STOCK_VIDEOS[0]
+          "Quel fragment de votre parcours de vie souhaitez-vous raconter aujourd'hui ?",
+        posterUrl: parcoursCoverImg,
+        videoUrl: STOCK_VIDEOS[3],
+        subCategories: [
+          {
+            id: 'portrait-q1',
+            title: 'Souvenir',
+            badge: 'Question 1',
+            episodeTitle: 'Souvenir',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              "Racontez le souvenir qui, selon vous, explique le chemin que vous suivez aujourd'hui.",
+            posterUrl: '/Posters/Portrait/portrait-souvenir.jpg',
+            videoUrl: STOCK_VIDEOS[0]
+          },
+          {
+            id: 'portrait-q2',
+            title: 'Personne',
+            badge: 'Question 2',
+            episodeTitle: 'Personne',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              "Racontez la personne qui a le plus compté dans votre vie, et un moment avec elle que vous n'oublierez jamais.",
+            posterUrl: '/Posters/Portrait/portrait-personne.jpg',
+            videoUrl: STOCK_VIDEOS[1]
+          },
+          {
+            id: 'portrait-q3',
+            title: 'Rien à changer',
+            badge: 'Question 3',
+            episodeTitle: 'Rien à changer',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              "Racontez un jour où vous n'auriez rien voulu changer.",
+            posterUrl: '/Posters/Portrait/portrait-rien-a-changer.jpg',
+            videoUrl: STOCK_VIDEOS[2]
+          },
+          {
+            id: 'portrait-q4',
+            title: 'Carrefour',
+            badge: 'Question 4',
+            episodeTitle: 'Carrefour',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              'Racontez un moment où il fallait choisir entre deux vies, et ce que vous avez laissé derrière vous.',
+            posterUrl: '/Posters/Portrait/portrait-carrefour.jpg',
+            videoUrl: STOCK_VIDEOS[3]
+          },
+          {
+            id: 'portrait-q5',
+            title: 'Épreuve',
+            badge: 'Question 5',
+            episodeTitle: 'Épreuve',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              'Racontez le moment le plus dur de votre vie, et ce qui vous a permis de tenir.',
+            posterUrl: '/Posters/Portrait/portrait-epreuve.jpg',
+            videoUrl: STOCK_VIDEOS[4]
+          },
+          {
+            id: 'portrait-q6',
+            title: 'Leçon',
+            badge: 'Question 6',
+            episodeTitle: 'Leçon',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              "Racontez ce que les années vous ont appris de plus précieux, et le jour où vous l'avez compris.",
+            posterUrl: '/Posters/Portrait/portrait-lecon.jpg',
+            videoUrl: STOCK_VIDEOS[0]
+          },
+          {
+            id: 'portrait-q7',
+            title: 'Non-dit',
+            badge: 'Question 7',
+            episodeTitle: 'Non-dit',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              "Racontez ce que vous n'avez jamais pu dire à quelqu'un, et ce que vous lui diriez aujourd'hui.",
+            posterUrl: '/Posters/Portrait/portrait-non-dit.jpg',
+            videoUrl: STOCK_VIDEOS[1]
+          },
+          {
+            id: 'portrait-q8',
+            title: 'Espoir',
+            badge: 'Question 8',
+            episodeTitle: 'Espoir',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+            consigne:
+              "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+            question:
+              'Racontez ce que vous espérez encore de la vie, et à quoi ressemblera le jour où cela arrivera.',
+            posterUrl: '/Posters/Portrait/portrait-espoir.jpg',
+            videoUrl: STOCK_VIDEOS[2]
+          }
+        ]
       },
       {
-        id: 'portrait-q2',
-        title: 'Personne',
-        badge: 'Question 2',
-        episodeTitle: 'Personne',
+        id: 'portrait-initiative',
+        title: 'Initiative personnelle',
         durationBadge: "Jusqu'à 2 minutes 56",
         subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
+          "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
         consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
+          "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
         question:
-          "Racontez la personne qui a le plus compté dans votre vie, et un moment avec elle que vous n'oublierez jamais.",
-        posterUrl: '/Posters/Portrait/portrait-personne.jpg',
-        videoUrl: STOCK_VIDEOS[1]
-      },
-      {
-        id: 'portrait-q3',
-        title: 'Rien à changer',
-        badge: 'Question 3',
-        episodeTitle: 'Rien à changer',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          "Racontez un jour où vous n'auriez rien voulu changer.",
-        posterUrl: '/Posters/Portrait/portrait-rien-a-changer.jpg',
-        videoUrl: STOCK_VIDEOS[2]
-      },
-      {
-        id: 'portrait-q4',
-        title: 'Carrefour',
-        badge: 'Question 4',
-        episodeTitle: 'Carrefour',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          'Racontez un moment où il fallait choisir entre deux vies, et ce que vous avez laissé derrière vous.',
-        posterUrl: '/Posters/Portrait/portrait-carrefour.jpg',
-        videoUrl: STOCK_VIDEOS[3]
-      },
-      {
-        id: 'portrait-q5',
-        title: 'Épreuve',
-        badge: 'Question 5',
-        episodeTitle: 'Épreuve',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          'Racontez le moment le plus dur de votre vie, et ce qui vous a permis de tenir.',
-        posterUrl: '/Posters/Portrait/portrait-epreuve.jpg',
-        videoUrl: STOCK_VIDEOS[4]
-      },
-      {
-        id: 'portrait-q6',
-        title: 'Leçon',
-        badge: 'Question 6',
-        episodeTitle: 'Leçon',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          "Racontez ce que les années vous ont appris de plus précieux, et le jour où vous l'avez compris.",
-        posterUrl: '/Posters/Portrait/portrait-lecon.jpg',
-        videoUrl: STOCK_VIDEOS[0]
-      },
-      {
-        id: 'portrait-q7',
-        title: 'Non-dit',
-        badge: 'Question 7',
-        episodeTitle: 'Non-dit',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          "Racontez ce que vous n'avez jamais pu dire à quelqu'un, et ce que vous lui diriez aujourd'hui.",
-        posterUrl: '/Posters/Portrait/portrait-non-dit.jpg',
-        videoUrl: STOCK_VIDEOS[1]
-      },
-      {
-        id: 'portrait-q8',
-        title: 'Espoir',
-        badge: 'Question 8',
-        episodeTitle: 'Espoir',
-        durationBadge: "Jusqu'à 2 minutes 56",
-        subtitle:
-          "Huit fragments pour raconter l'essentiel d'une vie, avec vos propres mots. À la fin, ceux qui vous regardent ne voient plus un profil : ils connaissent votre histoire.",
-        consigne:
-          "Racontez ce que vous avez vécu, avec vos mots. Ne citez une personne reconnaissable qu'avec son accord.",
-        question:
-          'Racontez ce que vous espérez encore de la vie, et à quoi ressemblera le jour où cela arrivera.',
-        posterUrl: '/Posters/Portrait/portrait-espoir.jpg',
-        videoUrl: STOCK_VIDEOS[2]
+          "Quelle facette de votre projet, de votre savoir-faire ou de vos besoins souhaitez-vous partager ?",
+        posterUrl: initiativeCoverImg,
+        videoUrl: STOCK_VIDEOS[4],
+        subCategories: [
+          {
+            id: 'initiative-q1',
+            title: 'L’opportunité',
+            badge: 'Question 1',
+            episodeTitle: 'L’opportunité',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez ce qui vous a donné l'idée de cette initiative, et le moment précis où vous avez vu l'opportunité d'agir.",
+            posterUrl: initiativeOpportuniteImg,
+            videoUrl: STOCK_VIDEOS[0]
+          },
+          {
+            id: 'initiative-q2',
+            title: 'Le pourquoi',
+            badge: 'Question 2',
+            episodeTitle: 'Le pourquoi',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez ce qui vous anime au cœur de cette initiative, et pourquoi il est essentiel pour vous de la porter aujourd'hui.",
+            posterUrl: initiativePourquoiImg,
+            videoUrl: STOCK_VIDEOS[1]
+          },
+          {
+            id: 'initiative-q3',
+            title: 'Savoir-faire',
+            badge: 'Question 3',
+            episodeTitle: 'Savoir-faire',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez le savoir-faire, le geste ou l'expertise que vous mettez en œuvre, et ce que vous proposez concrètement aux autres.",
+            posterUrl: initiativeSavoirFaireImg,
+            videoUrl: STOCK_VIDEOS[2]
+          },
+          {
+            id: 'initiative-q4',
+            title: 'En action',
+            badge: 'Question 4',
+            episodeTitle: 'En action',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez un moment concret où votre initiative a pris vie sur le terrain, et l'effet réel que cela a eu autour de vous.",
+            posterUrl: initiativeEnActionImg,
+            videoUrl: STOCK_VIDEOS[3]
+          },
+          {
+            id: 'initiative-q5',
+            title: 'Le défi',
+            badge: 'Question 5',
+            episodeTitle: 'Le défi',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez le principal défi auquel vous faites face aujourd'hui pour faire grandir cette initiative.",
+            posterUrl: initiativeDefiImg,
+            videoUrl: STOCK_VIDEOS[4]
+          },
+          {
+            id: 'initiative-q6',
+            title: 'Besoin',
+            badge: 'Question 6',
+            episodeTitle: 'Besoin',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez ce dont vous avez concrètement besoin aujourd'hui — en matériel, en compétences ou en appuis — pour franchir un cap.",
+            posterUrl: initiativeBesoinImg,
+            videoUrl: STOCK_VIDEOS[0]
+          },
+          {
+            id: 'initiative-q7',
+            title: 'Alliance',
+            badge: 'Question 7',
+            episodeTitle: 'Alliance',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez avec qui vous souhaitez bâtir cette initiative, et ce que vous pouvez apporter en retour à vos partenaires.",
+            posterUrl: initiativeAllianceImg,
+            videoUrl: STOCK_VIDEOS[1]
+          },
+          {
+            id: 'initiative-q8',
+            title: 'Demain',
+            badge: 'Question 8',
+            episodeTitle: 'Demain',
+            durationBadge: "Jusqu'à 2 minutes 56",
+            subtitle:
+              "Huit fragments pour raconter votre projet, votre savoir-faire et ce dont vous avez besoin pour avancer. À la fin, ceux qui vous écoutent comprennent ce que vous bâtissez et comment agir avec vous.",
+            consigne:
+              "Présentez votre initiative avec clarté et authenticité, en expliquant ce qui vous anime, ce que vous faites et de quoi vous avez besoin.",
+            question:
+              "Racontez ce que vous imaginez pour votre initiative dans quelques années, et la trace durable que vous aimeriez laisser.",
+            posterUrl: initiativeDemainImg,
+            videoUrl: STOCK_VIDEOS[2]
+          }
+        ]
       }
     ]
   },
@@ -990,5 +1159,136 @@ export const STUDIO_PILLARS: StudioPillar[] = [
         videoUrl: STOCK_VIDEOS[idx % STOCK_VIDEOS.length]
       }))
     }))
+  },
+
+  // =========================================================================
+  // 6. SAGAS (Documentaire & récits d'entreprises — 8 thématiques d'anecdotes)
+  // =========================================================================
+  {
+    id: 'sagas',
+    title: 'Sagas',
+    durationBadge: "Jusqu'à 2 minutes 56",
+    subtitle:
+      "Le format documentaire dédié aux sagas d'entreprises : plusieurs membres d'une même entreprise peuvent partager leurs anecdotes autour d'une thématique commune.",
+    consigne:
+      "Choisissez une thématique ci-dessous pour raconter votre anecdote, puis personnalisez librement le titre de la carte vidéo et le sujet abordé.",
+    question:
+      "Autour de quelle thématique de votre entreprise souhaitez-vous partager une anecdote ?",
+    posterUrl: studioSpotsImg,
+    videoUrl: STOCK_VIDEOS[0],
+    items: [
+      {
+        id: 'saga-histoire',
+        title: 'Histoire',
+        sousTitre: 'Mémoire & trajectoire',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Les anecdotes qui racontent d'où vient l'entreprise et le chemin parcouru.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Les anecdotes qui racontent d'où vient l'entreprise et le chemin parcouru.",
+        posterUrl: sagaHistoireImg,
+        videoUrl: STOCK_VIDEOS[0]
+      },
+      {
+        id: 'saga-fondation',
+        title: 'Fondation',
+        sousTitre: 'Genèse & débuts',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Le récit des débuts : les premiers pas, les premiers doutes, les premières victoires.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Le récit des débuts : les premiers pas, les premiers doutes, les premières victoires.",
+        posterUrl: sagaFondationImg,
+        videoUrl: STOCK_VIDEOS[1]
+      },
+      {
+        id: 'saga-philosophie',
+        title: 'Philosophie',
+        sousTitre: 'Convictions & choix',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Des moments où nos convictions ont guidé un choix, petit ou grand.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Des moments où nos convictions ont guidé un choix, petit ou grand.",
+        posterUrl: sagaPhilosophieImg,
+        videoUrl: STOCK_VIDEOS[3]
+      },
+      {
+        id: 'saga-produits-services',
+        title: 'Produits et services',
+        sousTitre: 'Créations & clients',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Des histoires nées de ce que nous créons, d'une idée de départ à un client qui s'en souvient.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Des histoires nées de ce que nous créons, d'une idée de départ à un client qui s'en souvient.",
+        posterUrl: sagaProduitsServicesImg,
+        videoUrl: STOCK_VIDEOS[4]
+      },
+      {
+        id: 'saga-innovation',
+        title: 'Innovation',
+        sousTitre: 'Essais & audace',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Les essais, les idées audacieuses et les surprises qui nous ont fait avancer.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Les essais, les idées audacieuses et les surprises qui nous ont fait avancer.",
+        posterUrl: sagaInnovationImg,
+        videoUrl: STOCK_VIDEOS[0]
+      },
+      {
+        id: 'saga-engagement',
+        title: 'Engagement',
+        sousTitre: 'Gestes & promesses',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Des gestes, des rencontres et des promesses tenues, vécus de l'intérieur.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Des gestes, des rencontres et des promesses tenues, vécus de l'intérieur.",
+        posterUrl: sagaEngagementImg,
+        videoUrl: STOCK_VIDEOS[2]
+      },
+      {
+        id: 'saga-impact',
+        title: 'Impact',
+        sousTitre: 'Vies changées',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Les histoires de ceux et celles dont la vie ou le quotidien a changé grâce à nous.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Les histoires de ceux et celles dont la vie ou le quotidien a changé grâce à nous.",
+        posterUrl: sagaImpactImg,
+        videoUrl: STOCK_VIDEOS[1]
+      },
+      {
+        id: 'saga-vision',
+        title: 'Vision',
+        sousTitre: 'Ambition & futur',
+        durationBadge: "Jusqu'à 2 minutes 56",
+        subtitle:
+          "Anecdotes et partage d'histoires autour de l'ambition de l'entreprise pour le futur.",
+        consigne:
+          "Plusieurs voix de l'entreprise peuvent répondre à cette thématique à leur façon. Vous pourrez personnaliser librement le titre et le sujet lors du téléchargement.",
+        question:
+          "Anecdotes et partage d'histoires autour de l'ambition de l'entreprise pour le futur.",
+        posterUrl: sagaVisionImg,
+        videoUrl: STOCK_VIDEOS[2]
+      }
+    ]
   }
 ];

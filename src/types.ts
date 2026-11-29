@@ -610,9 +610,17 @@ export interface UserVideoSubmission {
   videoUrl?: string;
   thumbnailUrl?: string;
   partId?: 'part-a' | 'part-b';
+  companyName?: string;
+  spotThemeTitle?: string;
+  spotSubject?: string;
+  sagaThemeTitle?: string;
+  sagaSubject?: string;
   credits?: {
-    realisation?: string[];
     protagonistes?: string[];
+    realisation?: string[];
+    cadrage?: string[];
+    montage?: string[];
+    son?: string[];
     postProduction?: string[];
   };
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -747,9 +755,11 @@ export type ViewScreen =
   | { type: 'landing' }
   | { type: 'home' }
   | { type: 'matrix_view' }
-  | { type: 'duo_feed'; selectedDocId?: string; currentDuoIndex?: number }
+  | { type: 'duo_feed'; selectedDocId?: string; currentDuoIndex?: number; initialDuoId?: string }
   | { type: 'enterprise'; selectedCompanyId?: string }
   | { type: 'focus'; selectedTopicId?: string; selectedCompanyId?: string }
+  | { type: 'sagas'; selectedCompanyId?: string }
+  | { type: 'spots'; selectedCompanyId?: string }
   | { 
       type: 'marketplace'; 
       initialPeerOfferId?: string; 

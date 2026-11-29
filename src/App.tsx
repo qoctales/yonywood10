@@ -34,6 +34,7 @@ const loadEditorialBackOfficeScreen = () => import('./components/EditorialBackOf
 const loadAdminDashboard = () => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard }));
 const loadNavigationScreen = () => import('./components/NavigationScreen').then(m => ({ default: m.NavigationScreen }));
 const loadFocusScreen = () => import('./components/FocusScreen').then(m => ({ default: m.FocusScreen }));
+const loadSagasScreen = () => import('./components/SagasScreen').then(m => ({ default: m.SagasScreen }));
 const loadParticipateScreen = () => import('./components/ParticipateScreen').then(m => ({ default: m.ParticipateScreen }));
 
 const MatrixExplorer = lazyWithRetry(loadMatrixExplorer);
@@ -56,6 +57,7 @@ const EditorialBackOfficeScreen = lazyWithRetry(loadEditorialBackOfficeScreen);
 const AdminDashboard = lazyWithRetry(loadAdminDashboard);
 const NavigationScreen = lazyWithRetry(loadNavigationScreen);
 const FocusScreen = lazyWithRetry(loadFocusScreen);
+const SagasScreen = lazyWithRetry(loadSagasScreen);
 const ParticipateScreen = lazyWithRetry(loadParticipateScreen);
 
 // Résolution et redirection permanente des routes d'adresses internes
@@ -64,8 +66,11 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
   
   // Redirections permanentes des anciennes adresses vers les nouvelles
-  if (path === '/portraits' || path === '/lumiere' || path === '/lumieres' || path === '/entreprises' || path === '/entreprise') {
+  if (path === '/portraits' || path === '/lumiere' || path === '/lumieres') {
     return { screen: { type: 'focus' }, redirectFrom: path, redirectTo: '/focus' };
+  }
+  if (path === '/entreprises' || path === '/entreprise' || path === '/spots') {
+    return { screen: { type: 'sagas' }, redirectFrom: path, redirectTo: '/sagas' };
   }
   if (path === '/perspectives' || path === '/duo') {
     return { screen: { type: 'duo_feed' }, redirectFrom: path, redirectTo: '/duos' };
@@ -97,6 +102,11 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
     const topic = params?.get('topic') || params?.get('company') || undefined;
     return { screen: { type: 'focus', selectedTopicId: topic } };
   }
+  if (path === '/sagas') {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const company = params?.get('company') || params?.get('topic') || undefined;
+    return { screen: { type: 'sagas', selectedCompanyId: company } };
+  }
   if (path === '/dialogue' || path === '/dialogues' || path === '/duos' || path === '/miroir' || path === '/miroirs') {
     return { screen: { type: 'duo_feed' } };
   }
@@ -124,9 +134,12 @@ const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string }
     case 'documentary_detail':
       return { path: '/dialogue', title: 'Duocumentaires — Gbadoo' };
     case 'focus':
-    case 'enterprise':
     case 'marketplace':
       return { path: '/focus', title: 'Focus — Gbadoo' };
+    case 'sagas':
+    case 'spots':
+    case 'enterprise':
+      return { path: '/sagas', title: 'Sagas — Gbadoo' };
     case 'submit_story':
     case 'request_videographer':
       return { path: '/studio', title: 'Studio — Gbadoo' };
@@ -293,6 +306,7 @@ export default function App() {
       void loadDuoFeedScreen().catch(() => {});
       void loadProfileSettingsScreen().catch(() => {});
       void loadFocusScreen().catch(() => {});
+      void loadSagasScreen().catch(() => {});
     };
 
     const win = window as Window & {
@@ -321,6 +335,7 @@ export default function App() {
     { type: 'duo_feed' },
     ...(SHOW_PORTRAIT_IN_BAR ? [{ type: 'profile' } as ViewScreen] : []),
     { type: 'focus' },
+    { type: 'sagas' },
   ];
 
   const getPrimaryTabIndex = (screen: ViewScreen): number => {
@@ -342,8 +357,11 @@ export default function App() {
     ) {
       return PRIMARY_TABS.findIndex(t => t.type === 'profile');
     }
-    if (screen.type === 'focus' || screen.type === 'enterprise') {
+    if (screen.type === 'focus') {
       return PRIMARY_TABS.findIndex(t => t.type === 'focus');
+    }
+    if (screen.type === 'sagas' || screen.type === 'spots' || screen.type === 'enterprise') {
+      return PRIMARY_TABS.findIndex(t => t.type === 'sagas');
     }
     return -1;
   };
@@ -373,6 +391,8 @@ export default function App() {
       currentScreen.type === 'submit_story' ||
       currentScreen.type === 'duo_feed' ||
       currentScreen.type === 'focus' ||
+      currentScreen.type === 'sagas' ||
+      currentScreen.type === 'spots' ||
       currentScreen.type === 'enterprise' ||
       currentScreen.type === 'marketplace' ||
       currentScreen.type === 'settings' ||
@@ -391,6 +411,8 @@ export default function App() {
       currentScreen.type === 'submit_story' ||
       currentScreen.type === 'duo_feed' ||
       currentScreen.type === 'focus' ||
+      currentScreen.type === 'sagas' ||
+      currentScreen.type === 'spots' ||
       currentScreen.type === 'enterprise' ||
       currentScreen.type === 'marketplace' ||
       currentScreen.type === 'settings' ||
@@ -425,6 +447,8 @@ export default function App() {
     currentScreen.type === 'home' || 
     currentScreen.type === 'matrix_view' || 
     currentScreen.type === 'focus' ||
+    currentScreen.type === 'sagas' ||
+    currentScreen.type === 'spots' ||
     currentScreen.type === 'enterprise' ||
     currentScreen.type === 'marketplace' ||
     currentScreen.type === 'submit_story' ||
@@ -476,15 +500,23 @@ export default function App() {
           <DuoFeedScreen 
             onNavigate={setCurrentScreen} 
             initialDocId={currentScreen.selectedDocId} 
+            initialDuoId={currentScreen.initialDuoId}
             initialDuoIndex={currentScreen.currentDuoIndex}
             allowedSeriesIds={selectedSeriesFilter}
           />
         )}
 
-        {(currentScreen.type === 'focus' || currentScreen.type === 'enterprise') && (
+        {currentScreen.type === 'focus' && (
           <FocusScreen 
             onNavigate={setCurrentScreen} 
-            initialTopicId={currentScreen.type === 'focus' ? currentScreen.selectedTopicId : currentScreen.selectedCompanyId}
+            initialTopicId={currentScreen.selectedTopicId}
+          />
+        )}
+
+        {(currentScreen.type === 'sagas' || currentScreen.type === 'spots' || currentScreen.type === 'enterprise') && (
+          <SagasScreen 
+            onNavigate={setCurrentScreen} 
+            selectedCompanyId={currentScreen.selectedCompanyId}
           />
         )}
 
