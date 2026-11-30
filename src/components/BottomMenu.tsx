@@ -8,6 +8,7 @@ import {
   ProfileSoloIcon,
   SagasFilmFrameIcon
 } from './YonywoodBrandIcons';
+import { renderBrandTitle } from './shared/DuocumentairesTitle';
 
 interface BottomMenuProps {
   currentScreen: ViewScreen;
@@ -54,8 +55,8 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       isActive: isDialogueActive,
       onClick: () => onNavigate({ type: 'duo_feed' }),
       screenId: 'menu-item-dialogue',
-      iconClassName: 'w-[23px] h-[23px] sm:w-[25px] sm:h-[25px] shrink-0',
-      strokeWidth: 1.45
+      iconClassName: 'w-[25px] h-[25px] sm:w-[27px] sm:h-[27px] shrink-0',
+      strokeWidth: 1.5
     },
     {
       id: 'portrait',
@@ -85,7 +86,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       onClick: () => onNavigate({ type: 'sagas' }),
       screenId: 'menu-item-sagas',
       iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
-      strokeWidth: 1.55
+      strokeWidth: 1.7
     }
   ];
 
@@ -134,12 +135,12 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
               </div>
 
               {/* Libellé textuel en noms communs uniformes, toujours affiché en entier sans troncature */}
-              <span className={`text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10.5px] leading-tight tracking-tight mt-0.5 sm:mt-1 transition-colors duration-200 whitespace-nowrap text-center ${
+              <span className={`text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10.5px] leading-tight tracking-[0.015em] mt-0.5 sm:mt-1 transition-colors duration-200 whitespace-nowrap text-center ${
                 item.isActive 
                   ? 'text-[#9C432A] font-semibold' 
                   : 'text-[#7A6A63] group-hover:text-[#1C1917] font-normal'
               }`}>
-                {item.label}
+                {renderBrandTitle(item.label, 'light')}
               </span>
             </button>
           );

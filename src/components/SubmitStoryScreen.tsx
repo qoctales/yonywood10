@@ -31,6 +31,7 @@ import {
 } from '../utils/coproductionService';
 import { celestialAudio } from '../utils/celestialAudio';
 import { episodeVoiceReader } from '../utils/episodeVoiceReader';
+import { renderBrandTitle } from './shared/DuocumentairesTitle';
 import { useAuth } from '../services/authContext';
 import { trySaveUserVideoSubmission, resolveSubmissionProfileTab } from '../utils/userVideoService';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
@@ -1619,7 +1620,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
               <div className="relative flex items-center h-full overflow-visible">
                 <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#2A1A14] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
-                  {activePillar.title}
+                  {renderBrandTitle(activePillar.title, 'light')}
                 </span>
                 <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#9C432A] rounded-full" />
               </div>
@@ -1642,7 +1643,9 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 <span className="w-6 h-6 rounded-lg bg-[#2A1A14] group-hover:bg-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-colors shrink-0 shadow-xs">
                   <NavRetourIcon className="w-3.5 h-3.5 text-[#FBF8F4]" strokeWidth={2.1} />
                 </span>
-                <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">{activePillar?.title || 'Duocumentaires'}</span>
+                <span className="text-[11px] sm:text-sm font-medium whitespace-nowrap">
+                  {renderBrandTitle(activePillar?.title || 'Duocumentaires', 'light')}
+                </span>
               </button>
 
               <span className="text-[#2A1A14]/35 font-light text-xs shrink-0" aria-hidden="true">›</span>
@@ -1968,7 +1971,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                       className="font-editorial text-[9.5px] sm:text-xs font-semibold text-white leading-none whitespace-nowrap tracking-wide select-none truncate"
                       title={pillar.title}
                     >
-                      {pillar.title}
+                      {renderBrandTitle(pillar.title, 'dark')}
                     </span>
                   </div>
 
@@ -2688,7 +2691,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                   </div>
                   <div className="flex flex-col min-w-0 flex-1">
                     <h3 className="font-editorial text-[11px] sm:text-sm font-semibold text-stone-900 leading-tight">
-                      {synopsisModalItem.title}
+                      {renderBrandTitle(synopsisModalItem.title, 'light')}
                     </h3>
                     {'sousTitre' in synopsisModalItem && synopsisModalItem.sousTitre && (
                       <span className="text-[10.5px] font-medium text-stone-500 leading-snug mt-0.5">

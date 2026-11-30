@@ -2,118 +2,459 @@
   "entities": {
     "User": {
       "title": "User",
-      "description": "Profil utilisateur de YonyWood (spectateur, créateur ou coproducteur)",
+      "description": "Profil privé et préférences d'un membre Gbadoo (PII isolée : accès propriétaire ou administrateur uniquement)",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "email": { "type": "string" },
-        "name": { "type": "string" },
-        "role": { "type": "string", "enum": ["USER", "CREATOR", "ADMIN"] },
-        "territory": { "type": "string" },
-        "country": { "type": "string" },
-        "avatarUrl": { "type": "string" },
-        "createdAt": { "type": "string" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "CREATOR", "ADMIN"]
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["INDIVIDUAL", "ORGANIZATION"]
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "territory": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "messagePermission": {
+          "type": "string",
+          "enum": ["all", "invitation", "none"]
+        },
+        "selectedSeriesFilter": {
+          "type": "array",
+          "description": "Identifiants des séries sélectionnées par l'utilisateur (max 30)"
+        },
+        "orgDetails": {
+          "type": "object",
+          "description": "Informations structurées d'une organisation (Sagas)"
+        },
+        "individualDetails": {
+          "type": "object",
+          "description": "Informations structurées d'un profil individuel"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "email", "name"]
+      "required": ["id", "email", "name", "role", "accountType", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Carte publique sans données sensibles (aucun email ni téléphone)",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["INDIVIDUAL", "ORGANIZATION"]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "territory": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "accountType", "isPublic", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Registre des comptes administrateurs autorisés",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
     },
     "SubmittedVideo": {
       "title": "SubmittedVideo",
-      "description": "Vidéo 9/16 soumise par un créateur ou protagoniste selon une série et une question imposée",
+      "description": "Vidéo 9/16 soumise depuis le Studio ou Mon Profil (sans PII)",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userEmail": { "type": "string" },
-        "seriesId": { "type": "string" },
-        "seriesTitle": { "type": "string" },
-        "question": { "type": "string" },
-        "videoUrl": { "type": "string" },
-        "protagonistName": { "type": "string" },
-        "protagonistRole": { "type": "string" },
-        "territory": { "type": "string" },
-        "country": { "type": "string" },
-        "pitch": { "type": "string" },
-        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
-        "createdAt": { "type": "string" }
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userType": {
+          "type": "string",
+          "enum": ["INDIVIDUAL", "ORGANIZATION"]
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "synopsis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "universe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "profileTab": {
+          "type": "string",
+          "enum": ["parcours", "projets"]
+        },
+        "seriesId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "seriesTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "questionText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "partId": {
+          "type": "string",
+          "enum": ["part-a", "part-b"]
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "sagaThemeTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "sagaSubject": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "credits": {
+          "type": "object",
+          "description": "Générique de l'épisode (listes bornées)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId", "seriesId", "videoUrl", "status"]
+      "required": ["userId", "userType", "authorName", "title", "synopsis", "universe", "videoUrl", "status", "createdAt", "updatedAt"]
     },
     "SharePurchase": {
       "title": "SharePurchase",
-      "description": "Achat de parts de coproduction (50 € la part, max 256 parts par série)",
+      "description": "Registre V2 des parts de coproduction (accès propriétaire ou administrateur uniquement)",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "seriesId": { "type": "string" },
-        "seriesTitle": { "type": "string" },
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userEmail": { "type": "string" },
-        "sharesCount": { "type": "number" },
-        "pricePerShare": { "type": "number" },
-        "totalAmount": { "type": "number" },
-        "paymentMethod": { "type": "string", "enum": ["card", "mobile_money", "free_starter"] },
-        "createdAt": { "type": "string" }
+        "seriesId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seriesTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sharesCount": {
+          "type": "number"
+        },
+        "pricePerShare": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card", "mobile_money", "free_starter"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "seriesId", "userId", "sharesCount", "totalAmount"]
+      "required": ["seriesId", "seriesTitle", "userId", "userName", "sharesCount", "pricePerShare", "totalAmount", "paymentMethod", "createdAt"]
     },
     "Report": {
       "title": "Report",
-      "description": "Signalement d'une vidéo ou d'un contenu par la communauté",
+      "description": "Signalement d'un contenu pour modération éditoriale",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "targetType": { "type": "string", "enum": ["video", "duo", "protagonist"] },
-        "targetId": { "type": "string" },
-        "targetTitle": { "type": "string" },
-        "reason": { "type": "string" },
-        "reasonLabel": { "type": "string" },
-        "details": { "type": "string" },
-        "reportedBy": { "type": "string" },
-        "status": { "type": "string", "enum": ["PENDING", "RESOLVED", "DISMISSED"] },
-        "createdAt": { "type": "string" }
+        "targetType": {
+          "type": "string",
+          "enum": ["video", "duo", "protagonist", "series", "episode"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["inappropriate", "copyright", "violence", "misinformation", "other"]
+        },
+        "reasonLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "reportedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "RESOLVED", "DISMISSED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["targetId", "reason", "targetTitle"]
+      "required": ["targetType", "targetId", "targetTitle", "reason", "reasonLabel", "reportedByUid", "reportedByName", "status", "createdAt", "updatedAt"]
     },
     "Participation": {
       "title": "Participation",
-      "description": "Engagements et candidatures citoyennes (coproducteurs, effigies, entreprises)",
+      "description": "Candidatures et engagements citoyens (accès propriétaire ou administrateur uniquement)",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string", "enum": ["coproducteur", "effigie", "entreprise"] },
-        "seriesId": { "type": "string" },
-        "seriesTitle": { "type": "string" },
-        "name": { "type": "string" },
-        "phoneWhatsApp": { "type": "string" },
-        "email": { "type": "string" },
-        "sharesCount": { "type": "number" },
-        "createdAt": { "type": "string" }
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["coproducteur", "effigie", "entreprise"]
+        },
+        "seriesId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "seriesTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phoneWhatsApp": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "sharesCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["type", "name", "phoneWhatsApp"]
+      "required": ["userId", "type", "name", "phoneWhatsApp", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "Collection des profils utilisateurs"
+      "description": "Profils privés et préférences utilisateurs (isolés au propriétaire et à l'administrateur)"
+    },
+    "/public_profiles/{userId}": {
+      "schema": "PublicProfile",
+      "description": "Cartes publiques sans PII des membres et organisations"
+    },
+    "/admins/{userId}": {
+      "schema": "AdminMarker",
+      "description": "Liste de contrôle des administrateurs Gbadoo"
     },
     "/submitted_videos/{videoId}": {
       "schema": "SubmittedVideo",
-      "description": "Collection des vidéos soumises selon les directions éditoriales"
+      "description": "Vidéos 9/16 soumises depuis le Studio ou Mon Profil"
     },
     "/share_purchases/{purchaseId}": {
       "schema": "SharePurchase",
-      "description": "Registre des parts de coproduction achetées par les utilisateurs"
+      "description": "Registre V2 des parts de coproduction"
     },
     "/reports/{reportId}": {
       "schema": "Report",
-      "description": "Collection des signalements pour la modération éditoriale"
+      "description": "Signalements éditoriaux envoyés par les membres"
     },
     "/participations/{participationId}": {
       "schema": "Participation",
-      "description": "Collection des promesses de coproduction et candidatures citoyennes"
+      "description": "Candidatures citoyennes (effigies, entreprises, coproducteurs)"
     }
   }
 }

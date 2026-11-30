@@ -112,48 +112,36 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Carte 2 : Compte
-  const [email, setEmail] = useState<string>(profile.email || 'qoctales@gmail.com');
+  const [email, setEmail] = useState<string>(profile.email || '');
   const [phone, setPhone] = useState<string>(profile.phone || '');
-  const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
-  const [newPassword, setNewPassword] = useState<string>('');
-  const [confirmPassword, setConfirmPassword] = useState<string>('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // Carte 3 : Messagerie
-  const [messagePermission, setMessagePermission] = useState<MessagePermissionOption>(() => {
-    const saved = localStorage.getItem('yonywood_msg_permission');
-    if (saved === 'all' || saved === 'invitation' || saved === 'none') return saved;
-    return 'all';
-  });
+  const [messagePermission, setMessagePermission] = useState<MessagePermissionOption>(
+    profile.messagePermission || 'all'
+  );
 
   useEffect(() => {
     if (!isEditingCard) {
-      setName(profile.name || 'Romeo Nonvide');
-      setHandle(profile.handle || '@romeo');
+      setName(profile.name || 'Membre Gbadoo');
+      setHandle(profile.handle || '@membre');
       setCity(profile.city || profile.territory || 'Cotonou');
       setCountry(profile.country || 'Bénin');
       setAvatarUrl(profile.avatarUrl || '/assets/duos/paroles-armel.jpg');
-      setEmail(profile.email || 'qoctales@gmail.com');
+      setEmail(profile.email || '');
       setPhone(profile.phone || '');
+      setMessagePermission(profile.messagePermission || 'all');
     }
   }, [profile, isEditingCard]);
 
   const resetFormFromProfile = () => {
-    setName(profile.name || 'Romeo Nonvide');
-    setHandle(profile.handle || '@romeo');
+    setName(profile.name || 'Membre Gbadoo');
+    setHandle(profile.handle || '@membre');
     setCity(profile.city || profile.territory || 'Cotonou');
     setCountry(profile.country || 'Bénin');
     setAvatarUrl(profile.avatarUrl || '/assets/duos/paroles-armel.jpg');
-    setEmail(profile.email || 'qoctales@gmail.com');
+    setEmail(profile.email || '');
     setPhone(profile.phone || '');
-    setIsChangingPassword(false);
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError(null);
-    const savedMsg = localStorage.getItem('yonywood_msg_permission');
-    if (savedMsg === 'all' || savedMsg === 'invitation' || savedMsg === 'none') {
-      setMessagePermission(savedMsg);
-    }
+    setMessagePermission(profile.messagePermission || 'all');
   };
 
   const goToCard = (targetIndex: number) => {
@@ -179,8 +167,8 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
 
   const handleValidateActiveCard = () => {
     if (cardIndex === 0) {
-      const cleanName = name.trim() || profile.name || 'Romeo Nonvide';
-      const cleanHandle = handle.trim() || '@romeo';
+      const cleanName = name.trim() || profile.name || 'Membre Gbadoo';
+      const cleanHandle = handle.trim() || '@membre';
       const cleanCity = city.trim();
       const cleanCountry = country.trim();
       onUpdateProfile({
@@ -197,41 +185,18 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
     }
 
     if (cardIndex === 1) {
-      if (isChangingPassword) {
-        if (newPassword.trim().length < 6) {
-          setPasswordError('6 caractères minimum.');
-          return;
-        }
-        if (newPassword !== confirmPassword) {
-          setPasswordError('Les mots de passe ne correspondent pas.');
-          return;
-        }
-        const res = onChangePassword(newPassword);
-        if (!res.success) {
-          setPasswordError(res.message || 'Mot de passe invalide.');
-          return;
-        }
-      }
-
       onUpdateProfile({
-        email: email.trim() || profile.email || 'qoctales@gmail.com',
         phone: phone.trim()
       });
-      setIsChangingPassword(false);
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordError(null);
       setIsEditingCard(false);
       onShowToast('Compte mis à jour.');
       return;
     }
 
     if (cardIndex === 2) {
-      try {
-        localStorage.setItem('yonywood_msg_permission', messagePermission);
-      } catch {
-        // ignore
-      }
+      onUpdateProfile({
+        messagePermission
+      });
       setIsEditingCard(false);
       onShowToast('Messagerie enregistrée.');
     }
@@ -462,19 +427,14 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                       <div className="space-y-2.5">
                         <div>
                           <label className="block text-[10px] font-semibold text-stone-500 mb-0.5">
-                            Email du compte
+                            Email Google du compte
                           </label>
                           <input
                             type="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            readOnly={!isThisCardEditing}
-                            disabled={!isThisCardEditing}
-                            className={`w-full px-2.5 py-1.5 rounded-xl border text-xs font-mono transition-colors ${
-                              isThisCardEditing
-                                ? 'bg-white border-stone-300 text-stone-900 focus:outline-none focus:border-[#A2482B]'
-                                : 'bg-stone-50/70 border-stone-200/80 text-stone-800'
-                            }`}
+                            readOnly
+                            disabled
+                            className="w-full px-2.5 py-1.5 rounded-xl border border-stone-200/80 bg-stone-50/70 text-xs font-mono text-stone-600"
                           />
                         </div>
 
@@ -498,56 +458,13 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                         </div>
 
                         <div className="pt-0.5">
-                          <div className="flex items-center justify-between mb-0.5 gap-1">
-                            <label className="block text-[10px] font-semibold text-stone-500">
-                              Mot de passe
-                            </label>
-                            {isThisCardEditing && !isChangingPassword && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setIsChangingPassword(true);
-                                  setPasswordError(null);
-                                }}
-                                className="text-[10px] font-semibold text-[#A2482B] hover:underline cursor-pointer"
-                              >
-                                Modifier
-                              </button>
-                            )}
+                          <label className="block text-[10px] font-semibold text-stone-500 mb-0.5">
+                            Sécurité du compte
+                          </label>
+                          <div className="w-full px-2.5 py-2 rounded-xl border border-stone-200/80 bg-stone-50/70 text-[11px] text-stone-600 flex items-center justify-between gap-2">
+                            <span>Authentification sécurisée via Google</span>
+                            <Lock className="w-3.5 h-3.5 text-[#A2482B]/80 shrink-0" />
                           </div>
-
-                          {!isChangingPassword ? (
-                            <div className="w-full px-2.5 py-1.5 rounded-xl border border-stone-200/80 bg-stone-50/70 text-xs text-stone-600 flex items-center justify-between">
-                              <span className="tracking-widest">••••••••••</span>
-                              <Lock className="w-3 h-3 text-[#A2482B]/70" />
-                            </div>
-                          ) : (
-                            <div className="space-y-1.5 p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                              <input
-                                type="password"
-                                value={newPassword}
-                                onChange={(e) => {
-                                  setNewPassword(e.target.value);
-                                  setPasswordError(null);
-                                }}
-                                placeholder="Nouveau mot de passe"
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-xs text-stone-900 focus:outline-none focus:border-[#A2482B]"
-                              />
-                              <input
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => {
-                                  setConfirmPassword(e.target.value);
-                                  setPasswordError(null);
-                                }}
-                                placeholder="Confirmer"
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-xs text-stone-900 focus:outline-none focus:border-[#A2482B]"
-                              />
-                              {passwordError && (
-                                <p className="text-[10px] text-rose-600 font-medium">{passwordError}</p>
-                              )}
-                            </div>
-                          )}
                         </div>
                       </div>
 

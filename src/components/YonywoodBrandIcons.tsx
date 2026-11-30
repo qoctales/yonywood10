@@ -403,7 +403,7 @@ export interface DuoIconProps extends IconProps {
 
 export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.45,
+  strokeWidth = 1.5,
   isActive
 }) => {
   const accentColor = isActive === false ? '#9C432A' : 'currentColor';
@@ -419,15 +419,15 @@ export const DuocumentairesTvIcon: React.FC<DuoIconProps> = ({
       aria-hidden="true"
     >
       <title>Duocumentaires</title>
-      {/* Boîtier double carré noble (ratio 2:1 exact : 21 x 10.5 -> deux carrés parfaits de 10.5 x 10.5) */}
-      <rect x="1.5" y="5.2" width="21" height="10.5" rx="2.2" />
-      {/* Séparation médiane formant les deux compartiments carrés */}
-      <line x1="12" y1="5.2" x2="12" y2="15.7" />
-      {/* Deux pupilles centrales au cœur de chaque carré */}
-      <circle cx="6.75" cy="10.45" r="1.2" fill={accentColor} stroke="none" />
-      <circle cx="17.25" cy="10.45" r="1.2" fill={accentColor} stroke="none" />
-      {/* Deux pieds courts et robustes de téléviseur console (hauteur 3px, angle 29° fidèle à la capture) */}
-      <path d="M 5.6 15.7 L 3.9 18.7 M 18.4 15.7 L 20.1 18.7" />
+      {/* Boîtier double carré généreux pour une présence optique équilibrée */}
+      <rect x="1.25" y="4.4" width="21.5" height="11.5" rx="2.4" />
+      {/* Séparation médiane formant les deux compartiments */}
+      <line x1="12" y1="4.4" x2="12" y2="15.9" />
+      {/* Deux pupilles centrales au cœur de chaque écran */}
+      <circle cx="6.625" cy="10.15" r="1.25" fill={accentColor} stroke="none" />
+      <circle cx="17.375" cy="10.15" r="1.25" fill={accentColor} stroke="none" />
+      {/* Deux pieds courts et stables de téléviseur console */}
+      <path d="M 5.6 15.9 L 3.8 19.6 M 18.4 15.9 L 20.2 19.6" />
     </svg>
   );
 };
@@ -1411,34 +1411,18 @@ export const SpotsBuildingIcon: React.FC<IconProps & { isActive?: boolean; title
 
 /**
  * SagasFilmFrameIcon:
- * Icône officielle « Sagas » pour la barre de navigation (cadre pellicule à perforations).
- * Utilise `currentColor` pour hériter du gris inactif (#7A6A63) et foncer au survol (#1C1917),
- * avec barre centrale terracotta (#9C432A) en mode inactif et plein blanc en mode actif.
+ * Icône officielle « Sagas » pour la barre de navigation (Option B — pellicule filaire
+ * à rails latéraux et deux compartiments superposés ouverts, façon Duocumentaires à la verticale).
+ * En mode actif : contour blanc pur au cœur de la capsule terracotta (#9C432A).
+ * En mode inactif : contour gris (#7A6A63, foncé au survol) avec séparation centrale terracotta.
  */
 export const SagasFilmFrameIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({
   className = 'w-5 h-5',
-  strokeWidth = 1.55,
+  strokeWidth = 1.7,
   isActive,
   title = 'Sagas',
 }) => {
-  if (isActive === true) {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        className={`text-white ${className}`.trim()}
-        aria-hidden="true"
-      >
-        <title>{title}</title>
-        <path
-          fill="currentColor"
-          fillRule="evenodd"
-          d="M6 2h12a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4zM4 4.5h2v2H4zM4 8h2v2H4zM4 14h2v2H4zM4 17.5h2v2H4zM18 4.5h2v2h-2zM18 8h2v2h-2zM18 14h2v2h-2zM18 17.5h2v2h-2zM8.5 11.25h7v1.5h-7z"
-        />
-      </svg>
-    );
-  }
-
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg
       viewBox="0 0 24 24"
@@ -1447,20 +1431,23 @@ export const SagasFilmFrameIcon: React.FC<IconProps & { isActive?: boolean; titl
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
       aria-hidden="true"
     >
       <title>{title}</title>
-      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.5" fill="none" />
-      <rect x="4.75" y="5" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="4.75" y="8.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="4.75" y="14" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="4.75" y="17.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="17.5" y="5" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="17.5" y="8.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="17.5" y="14" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="17.5" y="17.25" width="1.75" height="1.75" rx="0.35" fill="currentColor" stroke="none" />
-      <rect x="9" y="11.25" width="6" height="1.5" rx="0.75" fill="#9C432A" stroke="none" />
+      {/* Cadre extérieur de la pellicule */}
+      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.2" />
+      {/* Deux rails verticaux latéraux délimitant les deux fenêtres centrales */}
+      <line x1="7.4" y1="2.75" x2="7.4" y2="21.25" />
+      <line x1="16.6" y1="2.75" x2="16.6" y2="21.25" />
+      {/* Séparation médiane formant les deux compartiments verticaux */}
+      <line x1="7.4" y1="12" x2="16.6" y2="12" stroke={accentColor} />
+      {/* Traverses des perforations sur le rail gauche */}
+      <line x1="2.75" y1="8.8" x2="7.4" y2="8.8" />
+      <line x1="2.75" y1="15.2" x2="7.4" y2="15.2" />
+      {/* Traverses des perforations sur le rail droit */}
+      <line x1="16.6" y1="8.8" x2="21.25" y2="8.8" />
+      <line x1="16.6" y1="15.2" x2="21.25" y2="15.2" />
     </svg>
   );
 };

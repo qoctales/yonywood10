@@ -103,7 +103,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const handleLogout = () => {
     logout();
-    onNavigate({ type: 'duo_feed' });
+    onNavigate({ type: 'onboarding' });
   };
 
   return (
@@ -184,6 +184,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 );
               }}
             />
+
+            <div className="flex justify-center pt-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate({ type: 'onboarding' })}
+                className="min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-[#7A6A63] hover:text-[#9C432A] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Revoir la présentation de Gbadoo
+              </button>
+            </div>
           </div>
 
           <CardWidthModal

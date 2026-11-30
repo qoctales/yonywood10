@@ -342,15 +342,23 @@ function prepareTtsParams(body: any): { spokenText: string; style: string; voice
     return { error: 'Le texte dépasse la longueur maximale autorisée.' };
   }
 
-  const spokenText = rawText.replace(/\bvodun\b/gi, 'Vodoun');
+  const spokenText = rawText
+    .replace(/\bgbadoo\b/gi, 'Gbadou')
+    .replace(/\bvodun\b/gi, 'Vodoun')
+    .replace(/\bduocumentaires\b/gi, 'Duo-cumentaires');
   const baseStyle =
     typeof body?.style === 'string' && body.style.trim()
       ? body.style.trim()
-      : "Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel.";
-  const style =
-    /\b(vodoun|rays)\b/i.test(spokenText) && !baseStyle.includes('Days')
-      ? `${baseStyle} Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).`
-      : baseStyle;
+      : "Grosse voix d'homme noir africain francophone, timbre très grave de baryton-basse puissant, naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel.";
+  const hasGbadou = /\bgbadou\b/i.test(spokenText);
+  const phoneticParts: string[] = [];
+  if (hasGbadou && !baseStyle.includes('Gbagbo')) {
+    phoneticParts.push('Prononcer « Gbadou » avec le son consonantique africain lié « gb » comme dans le nom ivoirien « Gbagbo », en disant « gba-dou ».');
+  }
+  if (/\b(vodoun|rays)\b/i.test(spokenText) && !baseStyle.includes('Days')) {
+    phoneticParts.push('Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).');
+  }
+  const style = phoneticParts.length > 0 ? `${baseStyle} ${phoneticParts.join(' ')}` : baseStyle;
   const voiceName =
     typeof body?.voiceName === 'string' && body.voiceName.trim()
       ? body.voiceName.trim()
@@ -394,7 +402,6 @@ function buildTtsParts(text: string, style: string, withSpeechMetadata: boolean)
     return [{ text, speechMetadata: { style } }];
   }
   const cleanDirective = style
-    .replace(/Prononcer[^.]*\./gi, '')
     .replace(/\s+/g, ' ')
     .trim();
   const promptText = cleanDirective

@@ -1,17 +1,30 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  type Unsubscribe
+} from 'firebase/firestore';
 import { UserVideoSubmission, ProfileVideoTab } from '../types';
+import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+
 export type { UserVideoSubmission, ProfileVideoTab };
 
-const USER_VIDEOS_KEY = 'yonywood_user_video_submissions';
 export const USER_VIDEOS_UPDATED_EVENT = 'yonywood:user-videos-updated';
 
-/**
- * Limite maximale indépendante par onglet du Profil :
- * - 8 vidéos maximum dans « Parcours de vie »
- * - 8 vidéos maximum dans « Initiative personnelle »
- * Soit 16 vidéos maximum au total, non transférables d'un onglet à l'autre.
- */
 export const MAX_VIDEOS_PER_PROFILE_TAB = 8;
 export const MAX_VIDEO_TITLE_LENGTH = 28;
+const MAX_STORED_TITLE_LENGTH = 120;
+const MAX_SYNOPSIS_LENGTH = 2000;
+const MAX_URL_LENGTH = 2048;
+const MAX_IMAGE_STR_LENGTH = 150000;
+const BOOTSTRAP_ADMIN_EMAIL = 'romeoeshe@gmail.com';
 
 export const PROFILE_TAB_LABELS: Record<ProfileVideoTab, string> = {
   parcours: 'Parcours de vie',
@@ -47,57 +60,189 @@ export type SaveUserVideoResult =
   | { ok: true; submission: UserVideoSubmission }
   | { ok: false; error: string; code: 'PROFILE_TAB_LIMIT_REACHED'; tab: ProfileVideoTab; currentCount: number; max: number };
 
-export const INITIAL_DEMO_SUBMISSIONS: UserVideoSubmission[] = [
-  {
-    id: 'vid-demo-1',
-    userId: 'usr-admin-romeo',
-    userType: 'INDIVIDUAL',
-    authorName: 'Romeo Nonvide',
-    authorAvatarUrl: '/assets/duos/paroles-armel.jpg',
-    title: 'Origines & Ancrage à Cotonou',
-    synopsis: 'Roméo raconte ses huit années passées à l’étranger, le sentiment de l’éloignement et l’évidence intérieure de revenir à Cotonou pour fonder Gbadoo.',
-    universe: 'casting',
-    videoUrl: '/sample.mp4',
-    thumbnailUrl: '/assets/duos/paroles-armel.jpg',
-    status: 'APPROVED',
-    createdAt: '2026-03-01',
-    reviewedAt: '2026-03-02'
-  },
-  {
-    id: 'vid-demo-2',
-    userId: 'usr-admin-romeo',
-    userType: 'INDIVIDUAL',
-    authorName: 'Romeo Nonvide',
-    authorAvatarUrl: '/assets/duos/paroles-armel.jpg',
-    title: 'Dialogue avec les Sages de Ganvié',
-    synopsis: 'Rencontre sur l’eau avec les anciens pour recueillir les paroles du lac Nokoué.',
-    universe: 'duo',
-    videoUrl: '/sample.mp4',
-    thumbnailUrl: '/assets/duos/dah-zounon.jpg',
-    status: 'PENDING',
-    createdAt: '2026-03-27'
-  },
-  {
-    id: 'vid-demo-3',
-    userId: 'usr-org-biosolaire',
-    userType: 'ORGANIZATION',
-    authorName: 'Bio Solaire Bénin',
-    authorAvatarUrl: '/assets/duos/kwame-mensah.jpg',
-    title: 'L’Énergie propre au cœur des terroirs',
-    synopsis: 'Présentation de notre engagement pour l’irrigation solaire paysanne et l’autonomie énergétique au Bénin.',
-    universe: 'lumiere',
-    videoUrl: '/sample.mp4',
-    thumbnailUrl: '/assets/duos/kwame-mensah.jpg',
-    status: 'APPROVED',
-    createdAt: '2026-02-15',
-    reviewedAt: '2026-02-16'
-  }
-];
+let cachedSubmissions: UserVideoSubmission[] = [];
+let approvedUnsub: Unsubscribe | null = null;
+let ownUnsub: Unsubscribe | null = null;
+let activeSyncUid: string | null = null;
+
+const approvedMap = new Map<string, UserVideoSubmission>();
+const ownMap = new Map<string, UserVideoSubmission>();
 
 function notifyUserVideosUpdated(): void {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(USER_VIDEOS_UPDATED_EVENT));
   }
+}
+
+function toIsoDateString(val: unknown): string {
+  if (val instanceof Timestamp) {
+    return val.toDate().toISOString().split('T')[0];
+  }
+  if (typeof val === 'string' && val.trim()) {
+    return val.trim().slice(0, 32);
+  }
+  return new Date().toISOString().split('T')[0];
+}
+
+function toMillis(val: unknown): number {
+  if (val instanceof Timestamp) return val.toMillis();
+  if (typeof val === 'string') {
+    const parsed = Date.parse(val);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function mapDocToSubmission(id: string, raw: Record<string, unknown>): UserVideoSubmission {
+  const createdMs = toMillis(raw.createdAt);
+  return {
+    id,
+    userId: typeof raw.userId === 'string' ? raw.userId : '',
+    userType: raw.userType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL',
+    authorName: typeof raw.authorName === 'string' ? raw.authorName : 'Membre Gbadoo',
+    authorAvatarUrl: typeof raw.authorAvatarUrl === 'string' ? raw.authorAvatarUrl : undefined,
+    title: typeof raw.title === 'string' ? raw.title : 'Récit vidéo',
+    synopsis: typeof raw.synopsis === 'string' ? raw.synopsis : '',
+    questionText: typeof raw.questionText === 'string' ? raw.questionText : undefined,
+    universe: typeof raw.universe === 'string' ? raw.universe : 'studio',
+    profileTab:
+      raw.profileTab === 'parcours' || raw.profileTab === 'projets'
+        ? raw.profileTab
+        : undefined,
+    videoUrl: typeof raw.videoUrl === 'string' ? raw.videoUrl : '/sample.mp4',
+    thumbnailUrl: typeof raw.thumbnailUrl === 'string' ? raw.thumbnailUrl : undefined,
+    partId: raw.partId === 'part-a' || raw.partId === 'part-b' ? raw.partId : undefined,
+    companyName: typeof raw.companyName === 'string' ? raw.companyName : undefined,
+    spotThemeTitle: typeof raw.sagaThemeTitle === 'string' ? raw.sagaThemeTitle : undefined,
+    spotSubject: typeof raw.sagaSubject === 'string' ? raw.sagaSubject : undefined,
+    sagaThemeTitle: typeof raw.sagaThemeTitle === 'string' ? raw.sagaThemeTitle : undefined,
+    sagaSubject: typeof raw.sagaSubject === 'string' ? raw.sagaSubject : undefined,
+    credits:
+      raw.credits && typeof raw.credits === 'object'
+        ? (raw.credits as UserVideoSubmission['credits'])
+        : undefined,
+    status:
+      raw.status === 'APPROVED' || raw.status === 'REJECTED' || raw.status === 'PENDING'
+        ? raw.status
+        : 'PENDING',
+    rejectionReason: typeof raw.rejectionReason === 'string' ? raw.rejectionReason : undefined,
+    createdAt: toIsoDateString(raw.createdAt),
+    reviewedAt: raw.reviewedAt ? toIsoDateString(raw.reviewedAt) : undefined,
+    ...(createdMs ? {} : {})
+  };
+}
+
+function rebuildCacheFromMaps(): void {
+  const merged = new Map<string, UserVideoSubmission>();
+  approvedMap.forEach((v, k) => merged.set(k, v));
+  ownMap.forEach((v, k) => merged.set(k, v));
+  cachedSubmissions = Array.from(merged.values()).sort((a, b) =>
+    (b.createdAt || '').localeCompare(a.createdAt || '')
+  );
+  notifyUserVideosUpdated();
+}
+
+export function stopUserVideosSync(): void {
+  if (approvedUnsub) {
+    approvedUnsub();
+    approvedUnsub = null;
+  }
+  if (ownUnsub) {
+    ownUnsub();
+    ownUnsub = null;
+  }
+  approvedMap.clear();
+  ownMap.clear();
+  cachedSubmissions = [];
+  activeSyncUid = null;
+  notifyUserVideosUpdated();
+}
+
+export function startUserVideosSync(uid: string | null, email?: string | null, emailVerified?: boolean): void {
+  if (!uid) {
+    stopUserVideosSync();
+    return;
+  }
+  if (activeSyncUid === uid && approvedUnsub && ownUnsub) {
+    return;
+  }
+  stopUserVideosSync();
+  activeSyncUid = uid;
+
+  const isBootstrapAdmin = email === BOOTSTRAP_ADMIN_EMAIL && emailVerified === true;
+
+  const approvedQuery = isBootstrapAdmin
+    ? query(collection(db, 'submitted_videos'))
+    : query(collection(db, 'submitted_videos'), where('status', '==', 'APPROVED'));
+
+  approvedUnsub = onSnapshot(
+    approvedQuery,
+    (snapshot) => {
+      approvedMap.clear();
+      snapshot.forEach((d) => {
+        approvedMap.set(d.id, mapDocToSubmission(d.id, d.data() as Record<string, unknown>));
+      });
+      rebuildCacheFromMaps();
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'submitted_videos');
+    }
+  );
+
+  const ownQuery = query(collection(db, 'submitted_videos'), where('userId', '==', uid));
+  ownUnsub = onSnapshot(
+    ownQuery,
+    (snapshot) => {
+      ownMap.clear();
+      snapshot.forEach((d) => {
+        ownMap.set(d.id, mapDocToSubmission(d.id, d.data() as Record<string, unknown>));
+      });
+      rebuildCacheFromMaps();
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, `submitted_videos?userId=${uid}`);
+    }
+  );
+}
+
+function sanitizeOptionalStr(value: unknown, maxLen: number): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim().slice(0, maxLen);
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function sanitizeCredits(
+  credits: UserVideoSubmission['credits']
+): Record<string, string[]> | undefined {
+  if (!credits) return undefined;
+  const result: Record<string, string[]> = {};
+  const keys = [
+    'protagonistes',
+    'realisation',
+    'cadrage',
+    'montage',
+    'son',
+    'postProduction'
+  ] as const;
+
+  for (const key of keys) {
+    const arr = credits[key];
+    if (Array.isArray(arr)) {
+      const cleaned = arr
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .map((item) => item.trim().slice(0, 100))
+        .slice(0, 10);
+      if (cleaned.length > 0) {
+        result[key] = cleaned;
+      }
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function buildSafeVideoId(): string {
+  const rand = Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 6) || 'abc123';
+  return `vid-${Date.now()}-${rand}`;
 }
 
 export function resolveSubmissionProfileTab(
@@ -136,22 +281,14 @@ export function getProfileTabLimitMessage(tab: ProfileVideoTab): string {
 }
 
 export function getUserVideoSubmissions(userId?: string): UserVideoSubmission[] {
-  try {
-    const raw = localStorage.getItem(USER_VIDEOS_KEY);
-    const list: UserVideoSubmission[] = raw ? JSON.parse(raw) : INITIAL_DEMO_SUBMISSIONS;
-    if (userId) {
-      return list.filter(v => v.userId === userId);
-    }
-    return list;
-  } catch {
-    return userId
-      ? INITIAL_DEMO_SUBMISSIONS.filter(v => v.userId === userId)
-      : INITIAL_DEMO_SUBMISSIONS;
+  if (userId) {
+    return cachedSubmissions.filter((v) => v.userId === userId);
   }
+  return cachedSubmissions;
 }
 
 export function getUserProfileTabSubmissions(userId: string, tab: ProfileVideoTab): UserVideoSubmission[] {
-  return getUserVideoSubmissions(userId).filter(v => resolveSubmissionProfileTab(v) === tab);
+  return getUserVideoSubmissions(userId).filter((v) => resolveSubmissionProfileTab(v) === tab);
 }
 
 export function getProfileTabQuotaStatus(
@@ -177,11 +314,12 @@ export function trySaveUserVideoSubmission(
   submission: Omit<UserVideoSubmission, 'id' | 'createdAt' | 'status'>,
   options?: { baseExistingCount?: number }
 ): SaveUserVideoResult {
+  const authUid = auth.currentUser?.uid || submission.userId;
   const resolvedTab = resolveSubmissionProfileTab(submission);
 
   if (resolvedTab) {
     const quota = getProfileTabQuotaStatus(
-      submission.userId,
+      authUid,
       resolvedTab,
       options?.baseExistingCount ?? 0
     );
@@ -197,21 +335,77 @@ export function trySaveUserVideoSubmission(
     }
   }
 
-  const current = getUserVideoSubmissions();
+  const videoId = buildSafeVideoId();
+  const cleanTitle = (submission.title || 'Récit vidéo').trim().slice(0, MAX_STORED_TITLE_LENGTH) || 'Récit vidéo';
+  const cleanSynopsis = (submission.synopsis || cleanTitle).trim().slice(0, MAX_SYNOPSIS_LENGTH) || cleanTitle;
+  const cleanAuthorName = (submission.authorName || 'Membre Gbadoo').trim().slice(0, 120) || 'Membre Gbadoo';
+  const cleanUniverse = (submission.universe || 'studio').trim().slice(0, 100) || 'studio';
+  const cleanVideoUrl = (submission.videoUrl || '/sample.mp4').trim().slice(0, MAX_URL_LENGTH) || '/sample.mp4';
+  const cleanCredits = sanitizeCredits(submission.credits);
+
   const newItem: UserVideoSubmission = {
     ...submission,
+    id: videoId,
+    userId: authUid,
+    title: cleanTitle,
+    synopsis: cleanSynopsis,
+    authorName: cleanAuthorName,
+    universe: cleanUniverse,
+    videoUrl: cleanVideoUrl,
     ...(resolvedTab ? { profileTab: resolvedTab } : {}),
-    id: `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     status: 'PENDING',
     createdAt: new Date().toISOString().split('T')[0]
   };
-  const updated = [newItem, ...current];
-  try {
-    localStorage.setItem(USER_VIDEOS_KEY, JSON.stringify(updated));
-    notifyUserVideosUpdated();
-  } catch {
-    // ignore storage quota errors gracefully
+
+  ownMap.set(videoId, newItem);
+  rebuildCacheFromMaps();
+
+  if (auth.currentUser?.uid) {
+    const payload: Record<string, unknown> = {
+      id: videoId,
+      userId: auth.currentUser.uid,
+      userType: submission.userType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL',
+      authorName: cleanAuthorName,
+      title: cleanTitle,
+      synopsis: cleanSynopsis,
+      universe: cleanUniverse,
+      videoUrl: cleanVideoUrl,
+      status: 'PENDING',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+
+    const optAuthorAvatar = sanitizeOptionalStr(submission.authorAvatarUrl, MAX_IMAGE_STR_LENGTH);
+    if (optAuthorAvatar) payload.authorAvatarUrl = optAuthorAvatar;
+
+    if (resolvedTab) payload.profileTab = resolvedTab;
+
+    const optQuestion = sanitizeOptionalStr(submission.questionText, 500);
+    if (optQuestion) payload.questionText = optQuestion;
+
+    const optThumb = sanitizeOptionalStr(submission.thumbnailUrl, MAX_IMAGE_STR_LENGTH);
+    if (optThumb) payload.thumbnailUrl = optThumb;
+
+    if (submission.partId === 'part-a' || submission.partId === 'part-b') {
+      payload.partId = submission.partId;
+    }
+
+    const optCompany = sanitizeOptionalStr(submission.companyName, 120);
+    if (optCompany) payload.companyName = optCompany;
+
+    const optSagaTheme = sanitizeOptionalStr(submission.sagaThemeTitle || submission.spotThemeTitle, 160);
+    if (optSagaTheme) payload.sagaThemeTitle = optSagaTheme;
+
+    const optSagaSubject = sanitizeOptionalStr(submission.sagaSubject || submission.spotSubject, 1000);
+    if (optSagaSubject) payload.sagaSubject = optSagaSubject;
+
+    if (cleanCredits) payload.credits = cleanCredits;
+
+    void setDoc(doc(db, 'submitted_videos', videoId), payload).catch((error) => {
+      handleFirestoreError(error, OperationType.CREATE, `submitted_videos/${videoId}`);
+    });
   }
+
   return { ok: true, submission: newItem };
 }
 
@@ -227,34 +421,52 @@ export function saveUserVideoSubmission(
 }
 
 export function deleteUserVideoSubmission(id: string): void {
-  const current = getUserVideoSubmissions();
-  const updated = current.filter(v => v.id !== id);
-  try {
-    localStorage.setItem(USER_VIDEOS_KEY, JSON.stringify(updated));
-    notifyUserVideosUpdated();
-  } catch {
-    // ignore
+  ownMap.delete(id);
+  approvedMap.delete(id);
+  rebuildCacheFromMaps();
+
+  if (auth.currentUser?.uid) {
+    void deleteDoc(doc(db, 'submitted_videos', id)).catch((error) => {
+      handleFirestoreError(error, OperationType.DELETE, `submitted_videos/${id}`);
+    });
   }
 }
 
-export function updateVideoSubmissionStatus(id: string, status: 'APPROVED' | 'REJECTED' | 'PENDING', reason?: string): void {
-  const current = getUserVideoSubmissions();
-  const updated = current.map(v => {
-    if (v.id === id) {
-      return {
-        ...v,
-        status,
-        rejectionReason: reason,
-        reviewedAt: new Date().toISOString().split('T')[0]
-      };
+export function updateVideoSubmissionStatus(
+  id: string,
+  status: 'APPROVED' | 'REJECTED' | 'PENDING',
+  reason?: string
+): void {
+  const existingItem = ownMap.get(id) || approvedMap.get(id);
+  if (existingItem) {
+    const updatedItem: UserVideoSubmission = {
+      ...existingItem,
+      status,
+      rejectionReason: reason,
+      reviewedAt: new Date().toISOString().split('T')[0]
+    };
+    if (ownMap.has(id)) ownMap.set(id, updatedItem);
+    if (status === 'APPROVED') {
+      approvedMap.set(id, updatedItem);
+    } else {
+      approvedMap.delete(id);
     }
-    return v;
-  });
-  try {
-    localStorage.setItem(USER_VIDEOS_KEY, JSON.stringify(updated));
-    notifyUserVideosUpdated();
-  } catch {
-    // ignore
+    rebuildCacheFromMaps();
+  }
+
+  if (auth.currentUser?.uid) {
+    const updatePayload: Record<string, unknown> = {
+      status,
+      reviewedAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    const cleanReason = sanitizeOptionalStr(reason, 500);
+    if (cleanReason) {
+      updatePayload.rejectionReason = cleanReason;
+    }
+    void updateDoc(doc(db, 'submitted_videos', id), updatePayload).catch((error) => {
+      handleFirestoreError(error, OperationType.UPDATE, `submitted_videos/${id}`);
+    });
   }
 }
 
@@ -262,44 +474,46 @@ export function updateUserVideoTitle(id: string, newTitle: string): UserVideoSub
   const cleanTitle = newTitle.trim().slice(0, MAX_VIDEO_TITLE_LENGTH);
   if (!cleanTitle) return null;
 
-  const current = getUserVideoSubmissions();
-  let updatedItem: UserVideoSubmission | null = null;
-  const updated = current.map(v => {
-    if (v.id === id) {
-      updatedItem = { ...v, title: cleanTitle };
-      return updatedItem;
-    }
-    return v;
-  });
-  if (!updatedItem) return null;
-  try {
-    localStorage.setItem(USER_VIDEOS_KEY, JSON.stringify(updated));
-    notifyUserVideosUpdated();
-  } catch {
-    // ignore
+  const existingItem = ownMap.get(id) || approvedMap.get(id);
+  if (!existingItem) return null;
+
+  const updatedItem: UserVideoSubmission = { ...existingItem, title: cleanTitle };
+  if (ownMap.has(id)) ownMap.set(id, updatedItem);
+  if (approvedMap.has(id)) approvedMap.set(id, updatedItem);
+  rebuildCacheFromMaps();
+
+  if (auth.currentUser?.uid) {
+    void updateDoc(doc(db, 'submitted_videos', id), {
+      title: cleanTitle,
+      updatedAt: serverTimestamp()
+    }).catch((error) => {
+      handleFirestoreError(error, OperationType.UPDATE, `submitted_videos/${id}`);
+    });
   }
+
   return updatedItem;
 }
 
 export function updateUserVideoThumbnail(id: string, thumbnailUrl: string): UserVideoSubmission | null {
-  const cleanThumb = thumbnailUrl.trim();
+  const cleanThumb = thumbnailUrl.trim().slice(0, MAX_IMAGE_STR_LENGTH);
   if (!cleanThumb) return null;
 
-  const current = getUserVideoSubmissions();
-  let updatedItem: UserVideoSubmission | null = null;
-  const updated = current.map(v => {
-    if (v.id === id) {
-      updatedItem = { ...v, thumbnailUrl: cleanThumb };
-      return updatedItem;
-    }
-    return v;
-  });
-  if (!updatedItem) return null;
-  try {
-    localStorage.setItem(USER_VIDEOS_KEY, JSON.stringify(updated));
-    notifyUserVideosUpdated();
-  } catch {
-    // ignore
+  const existingItem = ownMap.get(id) || approvedMap.get(id);
+  if (!existingItem) return null;
+
+  const updatedItem: UserVideoSubmission = { ...existingItem, thumbnailUrl: cleanThumb };
+  if (ownMap.has(id)) ownMap.set(id, updatedItem);
+  if (approvedMap.has(id)) approvedMap.set(id, updatedItem);
+  rebuildCacheFromMaps();
+
+  if (auth.currentUser?.uid) {
+    void updateDoc(doc(db, 'submitted_videos', id), {
+      thumbnailUrl: cleanThumb,
+      updatedAt: serverTimestamp()
+    }).catch((error) => {
+      handleFirestoreError(error, OperationType.UPDATE, `submitted_videos/${id}`);
+    });
   }
+
   return updatedItem;
 }

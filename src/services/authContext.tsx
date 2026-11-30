@@ -1,23 +1,40 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User as FirebaseUser } from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  serverTimestamp,
+  Timestamp,
+  updateDoc,
+  writeBatch,
+  type Unsubscribe
+} from 'firebase/firestore';
 import { UserAccount, UserRole } from '../types';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType
+} from './firebase';
+import { startUserVideosSync, stopUserVideosSync } from '../utils/userVideoService';
+
+const BOOTSTRAP_ADMIN_EMAIL = 'romeoeshe@gmail.com';
 
 export const DEFAULT_ADMIN_USER: UserAccount = {
   id: 'usr-admin-romeo',
-  email: 'qoctales@gmail.com',
+  email: BOOTSTRAP_ADMIN_EMAIL,
   name: 'Romeo Nonvide',
   role: 'ADMIN',
   accountType: 'INDIVIDUAL',
   handle: '@romeo',
   avatarUrl: '/assets/duos/paroles-armel.jpg',
-  bio: 'Béninois de retour d’expatriation après 8 années passées à l’étranger. Réalisateur & Fondateur Gbadoo à Cotonou.',
-  catchphrase: 'Béninois de retour d’expatriation après 8 années à l’étranger. Réalisateur & Fondateur Gbadoo à Cotonou.',
+  bio: 'Réalisateur & Fondateur Gbadoo à Cotonou.',
   city: 'Cotonou',
   territory: 'Cotonou',
   country: 'Bénin',
-  sharesCount: 125,
-  sharesAcquiredDate: '15 Janvier 2026',
-  sharesInvestedAmount: 1250000,
-  sharesEstimatedDividends: 142500,
+  messagePermission: 'all',
   createdAt: '2026-01-15',
   individualDetails: {
     firstName: 'Romeo',
@@ -26,108 +43,9 @@ export const DEFAULT_ADMIN_USER: UserAccount = {
   }
 };
 
-export const INITIAL_DEMO_USERS: UserAccount[] = [
-  DEFAULT_ADMIN_USER,
-  {
-    id: 'usr-org-biosolaire',
-    email: 'contact@biosolaire.bj',
-    name: 'Bio Solaire Bénin',
-    role: 'USER',
-    accountType: 'ORGANIZATION',
-    handle: '@biosolaire_bj',
-    avatarUrl: '/assets/duos/kwame-mensah.jpg',
-    bio: 'Pionnier des solutions d’énergie propre et d’irrigation solaire au service des agriculteurs et artisans du Bénin.',
-    territory: 'Cotonou & Parakou',
-    country: 'Bénin',
-    sharesCount: 80,
-    createdAt: '2026-01-20',
-    orgDetails: {
-      legalName: 'Bio Solaire Bénin SAS',
-      orgType: 'ENTERPRISE',
-      sector: 'Énergie & Écologie',
-      legalRepresentative: 'Senan Agossa',
-      foundationYear: 2021,
-      website: 'https://biosolaire.bj'
-    }
-  },
-  {
-    id: 'usr-org-tissage',
-    email: 'association@tissage-ganvie.org',
-    name: 'Maison du Tissage Ganvié',
-    role: 'USER',
-    accountType: 'ORGANIZATION',
-    handle: '@tissage_ganvie',
-    avatarUrl: '/assets/duos/horizons-awa.jpg',
-    bio: 'Coopérative artisanale préservant les techniques ancestrales de tissage sur l’eau.',
-    territory: 'Ganvié',
-    country: 'Bénin',
-    sharesCount: 60,
-    createdAt: '2026-02-05',
-    orgDetails: {
-      legalName: 'Coopérative Artisanale du Tissage Flottant',
-      orgType: 'COOPERATIVE',
-      sector: 'Artisanat & Textile',
-      legalRepresentative: 'Sika Dossou',
-      foundationYear: 2018
-    }
-  },
-  {
-    id: 'usr-creator-amina',
-    email: 'amina.traore@gbadoo.com',
-    name: 'Amina Traoré',
-    role: 'CREATOR',
-    accountType: 'INDIVIDUAL',
-    handle: '@amina_t',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    bio: 'Passeuse de mémoires sonores et artisane du tissage traditionnel.',
-    territory: 'Ganvié',
-    country: 'Bénin',
-    sharesCount: 45,
-    createdAt: '2026-02-01',
-    individualDetails: {
-      firstName: 'Amina',
-      lastName: 'Traoré',
-      profession: 'Passeuse de mémoires sonores'
-    }
-  },
-  {
-    id: 'usr-creator-koffi',
-    email: 'koffi.mensah@gbadoo.com',
-    name: 'Koffi Mensah',
-    role: 'CREATOR',
-    accountType: 'INDIVIDUAL',
-    handle: '@koffi_m',
-    avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80',
-    bio: 'Maître forgeron et gardien du feu sacré à Ouidah.',
-    territory: 'Ouidah',
-    country: 'Bénin',
-    sharesCount: 30,
-    createdAt: '2026-02-10',
-    individualDetails: {
-      firstName: 'Koffi',
-      lastName: 'Mensah',
-      profession: 'Maître forgeron'
-    }
-  },
-  {
-    id: 'usr-coproducer-clara',
-    email: 'clara.dupont@gmail.com',
-    name: 'Clara Dupont',
-    role: 'USER',
-    accountType: 'INDIVIDUAL',
-    handle: '@clara_d',
-    avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80',
-    bio: 'Coproductrice passionnée par les documentaires écologiques et la transmission.',
-    territory: 'Lyon',
-    country: 'France',
-    sharesCount: 50,
-    createdAt: '2026-02-20'
-  }
-];
-
 export interface RegisterPayload {
-  name: string;
-  email: string;
+  name?: string;
+  email?: string;
   password?: string;
   accountType?: 'INDIVIDUAL' | 'ORGANIZATION';
   orgType?: 'ENTERPRISE' | 'ASSOCIATION' | 'COOPERATIVE' | 'INSTITUTION';
@@ -140,241 +58,401 @@ export interface RegisterPayload {
 interface AuthContextType {
   currentUser: UserAccount | null;
   usersList: UserAccount[];
+  authReady: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  loginWithGoogle: (draft?: RegisterPayload) => Promise<{ success: boolean; message?: string }>;
   login: (email: string, password?: string) => Promise<{ success: boolean; message?: string }>;
   register: (payload: RegisterPayload | string, email?: string, password?: string) => Promise<{ success: boolean; message?: string }>;
-  updateProfile: (data: Partial<UserAccount>) => void;
+  updateProfile: (data: Partial<UserAccount>) => Promise<void>;
   changePassword: (newPassword: string) => { success: boolean; message?: string };
-  logout: () => void;
+  logout: () => Promise<void>;
   updateUserRole: (userId: string, newRole: UserRole) => void;
   deleteUser: (userId: string) => void;
 }
 
 const defaultAuthContext: AuthContextType = {
   currentUser: null,
-  usersList: INITIAL_DEMO_USERS,
+  usersList: [],
+  authReady: false,
   isAuthenticated: false,
   isAdmin: false,
-  login: async () => ({ success: false, message: 'Auth non initialisé' }),
-  register: async () => ({ success: false, message: 'Auth non initialisé' }),
-  updateProfile: () => {},
-  changePassword: () => ({ success: false, message: 'Auth non initialisé' }),
-  logout: () => {},
+  loginWithGoogle: async () => ({ success: false, message: 'Auth non initialisé' }),
+  login: async () => ({ success: false, message: 'Utilisez la connexion Google.' }),
+  register: async () => ({ success: false, message: 'Utilisez la connexion Google.' }),
+  updateProfile: async () => {},
+  changePassword: () => ({ success: false, message: 'Mot de passe géré via Google.' }),
+  logout: async () => {},
   updateUserRole: () => {},
   deleteUser: () => {}
 };
 
 const AuthContext = createContext<AuthContextType>(defaultAuthContext);
 
+function sanitizeHandle(rawName: string): string {
+  const slug = rawName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+  return `@${(slug || 'membre').slice(0, 50)}`;
+}
+
+function toIsoDate(value: unknown): string {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString().split('T')[0];
+  }
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim().slice(0, 32);
+  }
+  return new Date().toISOString().split('T')[0];
+}
+
+function mapFirestoreUser(uid: string, raw: Record<string, unknown>): UserAccount {
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Membre Gbadoo';
+  const accountType = raw.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
+  const role: UserRole =
+    raw.role === 'ADMIN' || raw.role === 'CREATOR' || raw.role === 'USER'
+      ? raw.role
+      : 'USER';
+
+  return {
+    id: uid,
+    email: typeof raw.email === 'string' ? raw.email : '',
+    name,
+    role,
+    accountType,
+    handle: typeof raw.handle === 'string' ? raw.handle : sanitizeHandle(name),
+    avatarUrl: typeof raw.avatarUrl === 'string' ? raw.avatarUrl : '/assets/duos/paroles-armel.jpg',
+    bio: typeof raw.bio === 'string' ? raw.bio : undefined,
+    city: typeof raw.city === 'string' ? raw.city : undefined,
+    territory: typeof raw.territory === 'string' ? raw.territory : 'Cotonou',
+    country: typeof raw.country === 'string' ? raw.country : 'Bénin',
+    phone: typeof raw.phone === 'string' ? raw.phone : undefined,
+    messagePermission:
+      raw.messagePermission === 'all' ||
+      raw.messagePermission === 'invitation' ||
+      raw.messagePermission === 'none'
+        ? raw.messagePermission
+        : 'all',
+    selectedSeriesFilter: Array.isArray(raw.selectedSeriesFilter)
+      ? raw.selectedSeriesFilter.filter((s): s is string => typeof s === 'string').slice(0, 30)
+      : undefined,
+    createdAt: toIsoDate(raw.createdAt),
+    ...(raw.orgDetails && typeof raw.orgDetails === 'object'
+      ? { orgDetails: raw.orgDetails as UserAccount['orgDetails'] }
+      : {}),
+    ...(raw.individualDetails && typeof raw.individualDetails === 'object'
+      ? { individualDetails: raw.individualDetails as UserAccount['individualDetails'] }
+      : {})
+  };
+}
+
+function buildInitialProfileDocs(
+  firebaseUser: FirebaseUser,
+  draft?: RegisterPayload
+): { privateDoc: Record<string, unknown>; publicDoc: Record<string, unknown> } {
+  const email = (firebaseUser.email || '').trim().slice(0, 254);
+  const rawName = (
+    draft?.name?.trim() ||
+    firebaseUser.displayName?.trim() ||
+    email.split('@')[0] ||
+    'Membre Gbadoo'
+  ).slice(0, 120);
+
+  const accountType = draft?.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
+  const territory = (draft?.territory?.trim() || 'Cotonou').slice(0, 120);
+  const country = (draft?.country?.trim() || 'Bénin').slice(0, 120);
+  const handle = sanitizeHandle(rawName);
+  const isBootstrapAdmin = email === BOOTSTRAP_ADMIN_EMAIL && firebaseUser.emailVerified === true;
+  const avatarUrl = (
+    firebaseUser.photoURL?.trim() ||
+    (accountType === 'ORGANIZATION' ? '/Posters/Sides/Builders.png' : '/assets/duos/paroles-armel.jpg')
+  ).slice(0, 150000);
+
+  const privateDoc: Record<string, unknown> = {
+    id: firebaseUser.uid,
+    email,
+    name: rawName,
+    role: isBootstrapAdmin ? 'ADMIN' : 'USER',
+    accountType,
+    handle,
+    avatarUrl,
+    city: territory,
+    territory,
+    country,
+    messagePermission: 'all',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  if (accountType === 'ORGANIZATION') {
+    privateDoc.orgDetails = {
+      legalName: rawName,
+      orgType: draft?.orgType || 'ENTERPRISE',
+      sector: (draft?.sector || 'Culture & Patrimoine').trim().slice(0, 120),
+      legalRepresentative: (draft?.legalRepresentative || '').trim().slice(0, 120),
+      foundationYear: new Date().getFullYear()
+    };
+  } else {
+    const parts = rawName.split(/\s+/);
+    privateDoc.individualDetails = {
+      firstName: (parts[0] || rawName).slice(0, 60),
+      lastName: parts.slice(1).join(' ').slice(0, 60),
+      profession: 'Créateur & Conteur'
+    };
+  }
+
+  const publicDoc: Record<string, unknown> = {
+    id: firebaseUser.uid,
+    name: rawName,
+    handle,
+    accountType,
+    avatarUrl,
+    territory,
+    country,
+    isPublic: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  return { privateDoc, publicDoc };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Liste des utilisateurs mémorisée
-  const [usersList, setUsersList] = useState<UserAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem('yonywood_registered_users');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_DEMO_USERS;
-  });
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const pendingDraftRef = useRef<RegisterPayload | undefined>(undefined);
+  const profileUnsubRef = useRef<Unsubscribe | null>(null);
 
-  // Utilisateur actuellement connecté
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    try {
-      const savedUser = localStorage.getItem('yonywood_current_user');
-      if (savedUser) {
-        return JSON.parse(savedUser);
-      }
-    } catch {
-      // ignore
-    }
-    // Par défaut, pas connecté pour laisser l'onboarding et la connexion s'exprimer
-    return null;
-  });
-
-  // Sauvegarde des utilisateurs
   useEffect(() => {
-    try {
-      localStorage.setItem('yonywood_registered_users', JSON.stringify(usersList));
-    } catch {
-      // ignore
-    }
-  }, [usersList]);
-
-  // Sauvegarde de l'utilisateur courant
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem('yonywood_current_user', JSON.stringify(currentUser));
-        localStorage.setItem('yonywood_auth_token', `demo-token-${currentUser.id}`);
-      } else {
-        localStorage.removeItem('yonywood_current_user');
-        localStorage.removeItem('yonywood_auth_token');
+    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (profileUnsubRef.current) {
+        profileUnsubRef.current();
+        profileUnsubRef.current = null;
       }
-    } catch {
-      // ignore
-    }
-  }, [currentUser]);
 
-  const login = async (email: string, _password?: string): Promise<{ success: boolean; message?: string }> => {
-    const cleanEmail = email.trim().toLowerCase();
-    
-    // Cas spécial administrateur garanti (préserver ses modifications enregistrées)
-    if (cleanEmail === 'qoctales@gmail.com') {
-      const storedAdmin = usersList.find(u => u.id === DEFAULT_ADMIN_USER.id) || DEFAULT_ADMIN_USER;
-      setCurrentUser(storedAdmin);
-      return { success: true };
-    }
+      if (!firebaseUser) {
+        stopUserVideosSync();
+        setCurrentUser(null);
+        setAuthReady(true);
+        return;
+      }
 
-    // Chercher dans la liste
-    const found = usersList.find(u => u.email.toLowerCase() === cleanEmail);
-    if (found) {
-      setCurrentUser(found);
-      return { success: true };
-    }
+      const userRef = doc(db, 'users', firebaseUser.uid);
 
-    // Si nouveau compte avec un e-mail inconnu, créer automatiquement comme coproducteur
-    const newUser: UserAccount = {
-      id: `usr-${Date.now()}`,
-      email: cleanEmail,
-      name: cleanEmail.split('@')[0].replace('.', ' '),
-      accountType: 'INDIVIDUAL',
-      role: 'USER',
-      sharesCount: 10,
-      createdAt: new Date().toISOString().split('T')[0]
-    };
-
-    setUsersList(prev => [...prev, newUser]);
-    setCurrentUser(newUser);
-    return { success: true };
-  };
-
-  const register = async (payload: RegisterPayload | string, emailArg?: string, _password?: string): Promise<{ success: boolean; message?: string }> => {
-    const isPayloadObj = typeof payload === 'object';
-    const cleanEmail = (isPayloadObj ? payload.email : (emailArg || '')).trim().toLowerCase();
-    const rawName = isPayloadObj ? payload.name : payload;
-    const accountType = isPayloadObj && payload.accountType ? payload.accountType : 'INDIVIDUAL';
-
-    const existing = usersList.find(u => u.email.toLowerCase() === cleanEmail);
-
-    if (existing) {
-      setCurrentUser(existing);
-      return { success: true };
-    }
-
-    const isExplicitAdmin = cleanEmail === 'qoctales@gmail.com';
-    const handleClean = `@${rawName.trim().toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-
-    const newUser: UserAccount = {
-      id: `usr-${accountType === 'ORGANIZATION' ? 'org-' : ''}${Date.now()}`,
-      email: cleanEmail,
-      name: rawName.trim() || cleanEmail.split('@')[0],
-      handle: handleClean,
-      accountType,
-      role: isExplicitAdmin ? 'ADMIN' : 'USER',
-      territory: (isPayloadObj && payload.territory) ? payload.territory : 'Cotonou',
-      country: (isPayloadObj && payload.country) ? payload.country : 'Bénin',
-      avatarUrl: accountType === 'ORGANIZATION' 
-        ? '/Posters/Sides/Builders.png'
-        : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-      sharesCount: 10,
-      createdAt: new Date().toISOString().split('T')[0],
-      ...(accountType === 'ORGANIZATION' ? {
-        orgDetails: {
-          legalName: rawName.trim(),
-          orgType: isPayloadObj && payload.orgType ? payload.orgType : 'ENTERPRISE',
-          sector: isPayloadObj && payload.sector ? payload.sector : 'Culture & Patrimoine',
-          legalRepresentative: isPayloadObj && payload.legalRepresentative ? payload.legalRepresentative : '',
-          foundationYear: new Date().getFullYear()
+      try {
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          const draft = pendingDraftRef.current;
+          pendingDraftRef.current = undefined;
+          const { privateDoc, publicDoc } = buildInitialProfileDocs(firebaseUser, draft);
+          const batch = writeBatch(db);
+          batch.set(userRef, privateDoc);
+          batch.set(doc(db, 'public_profiles', firebaseUser.uid), publicDoc);
+          await batch.commit();
+        } else {
+          pendingDraftRef.current = undefined;
         }
-      } : {
-        individualDetails: {
-          firstName: rawName.trim().split(' ')[0] || rawName.trim(),
-          lastName: rawName.trim().split(' ').slice(1).join(' ') || '',
-          profession: 'Créateur & Conteur'
+      } catch (error) {
+        setAuthReady(true);
+        handleFirestoreError(error, OperationType.WRITE, `users/${firebaseUser.uid}`);
+      }
+
+      profileUnsubRef.current = onSnapshot(
+        userRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            setCurrentUser(mapFirestoreUser(firebaseUser.uid, docSnap.data() as Record<string, unknown>));
+          }
+          setAuthReady(true);
+        },
+        (error) => {
+          setAuthReady(true);
+          handleFirestoreError(error, OperationType.GET, `users/${firebaseUser.uid}`);
         }
-      })
-    };
+      );
 
-    setUsersList(prev => [...prev, newUser]);
-    setCurrentUser(newUser);
-    return { success: true };
-  };
-
-  const updateProfile = (data: Partial<UserAccount>) => {
-    const targetId = currentUser?.id || DEFAULT_ADMIN_USER.id;
-    const baseUser =
-      currentUser ||
-      usersList.find(u => u.id === targetId) ||
-      DEFAULT_ADMIN_USER;
-    const updated = { ...baseUser, ...data };
-    if (currentUser) {
-      setCurrentUser(updated);
-    }
-    setUsersList(prev => {
-      const exists = prev.some(u => u.id === updated.id);
-      return exists
-        ? prev.map(u => (u.id === updated.id ? updated : u))
-        : [updated, ...prev];
+      startUserVideosSync(firebaseUser.uid, firebaseUser.email, firebaseUser.emailVerified);
     });
-  };
 
-  const changePassword = (newPassword: string): { success: boolean; message?: string } => {
-    const trimmed = newPassword.trim();
-    if (trimmed.length < 6) {
-      return { success: false, message: 'Le mot de passe doit contenir au moins 6 caractères.' };
-    }
-    const targetId = currentUser?.id || DEFAULT_ADMIN_USER.id;
+    return () => {
+      unsubAuth();
+      if (profileUnsubRef.current) {
+        profileUnsubRef.current();
+        profileUnsubRef.current = null;
+      }
+      stopUserVideosSync();
+    };
+  }, []);
+
+  const loginWithGoogle = async (
+    draft?: RegisterPayload
+  ): Promise<{ success: boolean; message?: string }> => {
+    pendingDraftRef.current = draft;
     try {
-      const raw = localStorage.getItem('yonywood_user_passwords');
-      const map = raw ? JSON.parse(raw) : {};
-      map[targetId] = { updatedAt: new Date().toISOString(), length: trimmed.length };
-      localStorage.setItem('yonywood_user_passwords', JSON.stringify(map));
-    } catch {
-      // ignore storage errors
+      await signInWithPopup(auth, googleProvider);
+      return { success: true };
+    } catch (error: unknown) {
+      pendingDraftRef.current = undefined;
+      const code = (error as { code?: string })?.code;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return { success: false, message: 'Connexion Google annulée.' };
+      }
+      if (code === 'auth/popup-blocked') {
+        return {
+          success: false,
+          message: 'La fenêtre de connexion Google a été bloquée par votre navigateur.'
+        };
+      }
+      return {
+        success: false,
+        message: 'Impossible de finaliser la connexion Google. Veuillez réessayer.'
+      };
     }
-    return { success: true };
   };
 
-  const logout = () => {
-    setCurrentUser(null);
+  const login = async (_email: string, _password?: string): Promise<{ success: boolean; message?: string }> => {
+    return loginWithGoogle();
+  };
+
+  const register = async (
+    payload: RegisterPayload | string
+  ): Promise<{ success: boolean; message?: string }> => {
+    const draft = typeof payload === 'object' ? payload : { name: payload };
+    return loginWithGoogle(draft);
+  };
+
+  const updateProfile = async (data: Partial<UserAccount>): Promise<void> => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+
+    const privateUpdate: Record<string, unknown> = {
+      updatedAt: serverTimestamp()
+    };
+    const publicUpdate: Record<string, unknown> = {
+      updatedAt: serverTimestamp()
+    };
+
+    if (typeof data.name === 'string' && data.name.trim()) {
+      const cleanName = data.name.trim().slice(0, 120);
+      privateUpdate.name = cleanName;
+      publicUpdate.name = cleanName;
+    }
+    if (typeof data.handle === 'string' && data.handle.trim()) {
+      const cleanHandle = data.handle.trim().slice(0, 64);
+      privateUpdate.handle = cleanHandle;
+      publicUpdate.handle = cleanHandle;
+    }
+    if (data.accountType === 'INDIVIDUAL' || data.accountType === 'ORGANIZATION') {
+      privateUpdate.accountType = data.accountType;
+      publicUpdate.accountType = data.accountType;
+    }
+    if (typeof data.avatarUrl === 'string' && data.avatarUrl.trim()) {
+      const cleanAvatar = data.avatarUrl.trim().slice(0, 150000);
+      privateUpdate.avatarUrl = cleanAvatar;
+      publicUpdate.avatarUrl = cleanAvatar;
+    }
+    if (typeof data.bio === 'string') {
+      privateUpdate.bio = data.bio.trim().slice(0, 1000);
+    }
+    if (typeof data.city === 'string') {
+      privateUpdate.city = data.city.trim().slice(0, 120);
+    }
+    if (typeof data.territory === 'string') {
+      const cleanTerritory = data.territory.trim().slice(0, 120);
+      privateUpdate.territory = cleanTerritory;
+      publicUpdate.territory = cleanTerritory;
+    }
+    if (typeof data.country === 'string') {
+      const cleanCountry = data.country.trim().slice(0, 120);
+      privateUpdate.country = cleanCountry;
+      publicUpdate.country = cleanCountry;
+    }
+    if (typeof data.phone === 'string') {
+      privateUpdate.phone = data.phone.trim().slice(0, 32);
+    }
+    if (
+      data.messagePermission === 'all' ||
+      data.messagePermission === 'invitation' ||
+      data.messagePermission === 'none'
+    ) {
+      privateUpdate.messagePermission = data.messagePermission;
+    }
+    if (Array.isArray(data.selectedSeriesFilter)) {
+      privateUpdate.selectedSeriesFilter = data.selectedSeriesFilter
+        .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+        .map((s) => s.trim().slice(0, 100))
+        .slice(0, 30);
+    }
+    if (data.orgDetails && typeof data.orgDetails === 'object') {
+      privateUpdate.orgDetails = data.orgDetails;
+    }
+    if (data.individualDetails && typeof data.individualDetails === 'object') {
+      privateUpdate.individualDetails = data.individualDetails;
+    }
+
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'users', uid), privateUpdate);
+      if (Object.keys(publicUpdate).length > 1) {
+        batch.update(doc(db, 'public_profiles', uid), publicUpdate);
+      }
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${uid}`);
+    }
+  };
+
+  const changePassword = (_newPassword: string): { success: boolean; message?: string } => {
+    return {
+      success: false,
+      message: 'La sécurité du mot de passe est gérée directement par votre compte Google.'
+    };
+  };
+
+  const logout = async (): Promise<void> => {
+    stopUserVideosSync();
+    await signOut(auth);
   };
 
   const updateUserRole = (userId: string, newRole: UserRole) => {
-    setUsersList(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
-    if (currentUser?.id === userId) {
-      setCurrentUser(prev => prev ? { ...prev, role: newRole } : null);
-    }
+    if (!auth.currentUser?.uid) return;
+    void updateDoc(doc(db, 'users', userId), {
+      role: newRole,
+      updatedAt: serverTimestamp()
+    }).catch((error) => {
+      handleFirestoreError(error, OperationType.UPDATE, `users/${userId}`);
+    });
   };
 
-  const deleteUser = (userId: string) => {
-    setUsersList(prev => prev.filter(u => u.id !== userId));
-    if (currentUser?.id === userId) {
-      setCurrentUser(null);
-    }
+  const deleteUser = (_userId: string) => {
+    // La suppression de compte utilisateur s'effectue côté administration console Firebase.
   };
 
-  const isAuthenticated = !!currentUser;
+  const isAuthenticated = Boolean(currentUser);
   const isAdmin = currentUser?.role === 'ADMIN';
+  const usersList = currentUser ? [currentUser] : [];
 
   return (
-    <AuthContext.Provider value={{
-      currentUser,
-      usersList,
-      isAuthenticated,
-      isAdmin,
-      login,
-      register,
-      updateProfile,
-      changePassword,
-      logout,
-      updateUserRole,
-      deleteUser
-    }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        usersList,
+        authReady,
+        isAuthenticated,
+        isAdmin,
+        loginWithGoogle,
+        login,
+        register,
+        updateProfile,
+        changePassword,
+        logout,
+        updateUserRole,
+        deleteUser
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

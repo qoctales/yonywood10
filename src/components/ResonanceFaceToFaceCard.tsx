@@ -3,6 +3,7 @@ import { BookOpen, Award } from 'lucide-react';
 import { celestialAudio } from '../utils/celestialAudio';
 import { Protagonist } from '../types';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
+import { renderBrandTitle } from './shared/DuocumentairesTitle';
 
 interface ResonanceFaceToFaceCardProps {
   protagonistA: Protagonist;
@@ -200,7 +201,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
         <div className="flex items-center justify-center w-full shrink-0 min-w-0 px-1">
           <div className="bg-[#0C0A09]/72 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 rounded-full border border-white/20 shadow-xs max-w-full">
             <span className="font-editorial text-[8px] sm:text-[10px] font-semibold text-white tracking-wide leading-tight block text-center drop-shadow-xs">
-              {formatFirstLetterOnly(seriesTitle) || 'Duocumentaires'}
+              {renderBrandTitle(formatFirstLetterOnly(seriesTitle) || 'Duocumentaires', 'dark')}
             </span>
           </div>
         </div>

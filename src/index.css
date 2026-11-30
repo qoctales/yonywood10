@@ -61,6 +61,7 @@
 
   body {
     font-family: var(--font-ui);
+    letter-spacing: 0.015em;
     background-color: var(--color-bg);
     color: var(--color-text);
     height: 100dvh;
@@ -86,7 +87,7 @@
   h1, h2, h3, h4, .font-editorial, .font-heading {
     font-family: var(--font-heading);
     font-style: normal;
-    letter-spacing: 0.005em;
+    letter-spacing: 0.025em;
   }
 
   h1, h2 {
@@ -101,17 +102,18 @@
 .font-editorial {
   font-family: 'Nunito', system-ui, -apple-system, "Segoe UI", sans-serif;
   font-style: normal;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.025em;
 }
 
 .font-heading {
   font-family: 'Nunito', system-ui, -apple-system, "Segoe UI", sans-serif;
   font-style: normal;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.025em;
 }
 
 .font-ui {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: 0.015em;
 }
 
 /* Custom organic mask for protagonist universe portraits */

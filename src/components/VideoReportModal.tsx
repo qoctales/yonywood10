@@ -73,7 +73,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
         reason: selectedReason,
         reasonLabel: selectedReasonObj?.label || selectedReason,
         details: details.trim(),
-        reportedBy: currentUser?.email || 'spectateur_anonyme@gbadoo.com'
+        reportedBy: currentUser?.name || 'Membre Gbadoo'
       });
       setSubmittedSuccess(true);
       setTimeout(() => {

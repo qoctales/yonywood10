@@ -1,6 +1,6 @@
 // Lecteur vocal naturel pour la lecture des synopsis (Niveau 1) et questions d'épisodes (Niveau 2) via /api/tts
 
-export type VoiceReaderMode = 'episode' | 'synopsis' | 'trailer';
+export type VoiceReaderMode = 'episode' | 'synopsis' | 'trailer' | 'presentation';
 
 export interface EpisodeVoicePayload {
   mode?: VoiceReaderMode;
@@ -48,24 +48,29 @@ export interface AudioDiagnosticSnapshot {
 }
 
 const PRONUNCIATION_HINT =
-  'Prononcer « Vodoun » avec le son « ou » et prononcer le mot anglais « Rays » en anglais comme « Days » (/reɪz/).';
+  'Prononcer « Gbadoo » / « Gbadou » avec le son consonantique africain lié « gb » comme au début du nom ivoirien « Gbagbo » (jamais « gué-ba-dou » ni « jé-ba-dou ») et la fin bien en « dou ». Prononcer « Vodoun » avec le son « ou », « Duocumentaires » comme « Duo-cumentaires », et le mot anglais « Rays » comme « Days » (/reɪz/).';
 
 const NATURAL_DOCUMENTARY_MALE_STYLE =
-  `Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel. Annoncer d'abord le numéro et le titre de l'épisode avec clarté, marquer une vraie pause silencieuse d'environ une seconde après le titre, puis lire la question avec calme et profondeur. ${PRONUNCIATION_HINT}`;
+  `Grosse voix d'homme noir africain francophone, timbre très grave de baryton-basse puissant, naturellement chaud, posé, profond et organique, narration documentaire intimiste au phrasé fluide, respiré et sans aucune intonation robotique ni accent occidental artificiel. Annoncer d'abord le numéro et le titre de l'épisode avec clarté, marquer une vraie pause silencieuse d'environ une seconde après le titre, puis lire la question avec calme et profondeur. ${PRONUNCIATION_HINT}`;
 
 const NATURAL_SYNOPSIS_MALE_STYLE =
-  `Voix d'homme noir africain francophone, timbre grave de baryton-basse naturellement chaud, posé, profond et humain, narration documentaire intimiste au phrasé fluide et respiré, sans aucune intonation robotique ni accent occidental artificiel. ${PRONUNCIATION_HINT}`;
+  `Grosse voix d'homme noir africain francophone, timbre très grave de baryton-basse puissant, naturellement chaud, posé, profond et organique, narration documentaire intimiste au phrasé fluide, respiré et sans aucune intonation robotique ni accent occidental artificiel. ${PRONUNCIATION_HINT}`;
+
+const NATURAL_PRESENTATION_MALE_STYLE =
+  `Grosse voix d'homme noir africain francophone, timbre très grave de baryton-basse puissant, naturellement chaud, posé, profond et organique, narration documentaire intimiste au phrasé fluide, respiré et sans aucune intonation robotique ni accent occidental artificiel. Annoncer d'abord le titre avec clarté et solennité, marquer une vraie pause silencieuse d'environ une seconde après le titre, puis lire le texte de présentation avec calme, chaleur et profondeur. ${PRONUNCIATION_HINT}`;
 
 const STYLE_BY_MODE: Record<VoiceReaderMode, string> = {
   episode: NATURAL_DOCUMENTARY_MALE_STYLE,
   synopsis: NATURAL_SYNOPSIS_MALE_STYLE,
   trailer: NATURAL_SYNOPSIS_MALE_STYLE,
+  presentation: NATURAL_PRESENTATION_MALE_STYLE,
 };
 
 const VOICE_BY_MODE: Record<VoiceReaderMode, string> = {
   episode: 'Algenib',
   synopsis: 'Algenib',
   trailer: 'Algenib',
+  presentation: 'Algenib',
 };
 
 const MAX_CLIENT_AUDIO_CACHE = 64;
@@ -74,7 +79,9 @@ function cleanSpokenSegment(text?: string): string {
   return (text || '')
     .trim()
     .replace(/[«»"]/g, '')
+    .replace(/\bgbadoo\b/gi, 'Gbadou')
     .replace(/\bvodun\b/gi, 'Vodoun')
+    .replace(/\bduocumentaires\b/gi, 'Duo-cumentaires')
     .replace(/\s+/g, ' ');
 }
 
@@ -82,6 +89,20 @@ function buildSpokenParts(payload: EpisodeVoicePayload, mode: VoiceReaderMode): 
   text: string;
   questionStartRatio: number;
 } {
+  if (mode === 'presentation') {
+    const title = cleanSpokenSegment(payload.episodeTitle);
+    const body = cleanSpokenSegment(payload.synopsis || payload.question);
+    const fullText = title && body
+      ? `${title}.\n\n...\n\n${body}`
+      : [title, body].filter(Boolean).join(' ');
+    const prefixWeight = title ? title.length + 14 : 0;
+    const totalWeight = prefixWeight + body.length;
+    return {
+      text: fullText,
+      questionStartRatio: title && body ? Math.min(0.6, prefixWeight / Math.max(1, totalWeight)) : 0,
+    };
+  }
+
   if (mode === 'synopsis' || mode === 'trailer') {
     return {
       text: cleanSpokenSegment(payload.synopsis || payload.question),
@@ -262,7 +283,7 @@ function normalizeAudioBuffer(
     ) {
       return {
         kind: 'error',
-        message: 'Le service vocal a retourné une réponse HTML inattendue.',
+        message: 'Le service vocal nécessite le serveur actif et une clé Gemini configurée.',
         canRetryUnary: true,
       };
     }
@@ -310,6 +331,14 @@ class EpisodeVoiceReader {
   private urlCache = new Map<string, string>();
   private inFlightRequests = new Map<string, Promise<string>>();
   private quotaCooldownUntil = 0;
+
+  private getEndpointUrl(path: '/api/tts' | '/api/tts-stream'): string {
+    const rawBase =
+      typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_BASE_URL
+        ? String((import.meta as any).env.VITE_API_BASE_URL).trim().replace(/\/+$/, '')
+        : '';
+    return rawBase ? `${rawBase}${path}` : path;
+  }
 
   private diagListeners = new Set<(snap: AudioDiagnosticSnapshot) => void>();
   private playbackPath: AudioPlaybackPath = 'idle';
@@ -629,7 +658,7 @@ class EpisodeVoiceReader {
     }
 
     const promise = (async () => {
-      const response = await fetch('/api/tts', {
+      const response = await fetch(this.getEndpointUrl('/api/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1161,7 +1190,7 @@ class EpisodeVoiceReader {
       }
 
       const cacheOnly = Date.now() < this.quotaCooldownUntil;
-      const response = await fetch('/api/tts-stream', {
+      const response = await fetch(this.getEndpointUrl('/api/tts-stream'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

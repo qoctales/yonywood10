@@ -575,6 +575,8 @@ export interface UserAccount {
   sharesInvestedAmount?: number;
   sharesEstimatedDividends?: number;
   phone?: string;
+  messagePermission?: 'all' | 'invitation' | 'none';
+  selectedSeriesFilter?: string[];
   createdAt: string;
   // Spécifique Organisation (pour Lumière)
   orgDetails?: {
@@ -752,6 +754,7 @@ export interface UserProjectContribution {
 }
 
 export type ViewScreen = 
+  | { type: 'onboarding' }
   | { type: 'landing' }
   | { type: 'home' }
   | { type: 'matrix_view' }

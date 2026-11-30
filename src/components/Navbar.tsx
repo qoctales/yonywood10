@@ -5,6 +5,8 @@ import { SHOW_SERIES_FILTER_IN_HEADER } from '../config/flags';
 import { DOCUMENTARIES } from '../data/mockData';
 import { SERIES_REGISTRY, resolveCanonicalSeriesId } from '../data/seriesRegistry';
 import { ProfileSoloIcon } from './YonywoodBrandIcons';
+import { markPlatformOnboardingSeen } from './PlatformOnboardingScreen';
+import { useAuth } from '../services/authContext';
 
 interface NavbarProps {
   currentScreen: ViewScreen;
@@ -17,9 +19,11 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentScreen,
   onNavigate,
+  onOpenAuth,
   selectedSeriesFilter,
   onUpdateDocFilter,
 }) => {
+  const { isAuthenticated } = useAuth();
   const [isCriteriaOpen, setIsCriteriaOpen] = useState(false);
   const [minSelectionWarning, setMinSelectionWarning] = useState(false);
 
@@ -120,6 +124,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div
             onClick={() => {
               setIsCriteriaOpen(false);
+              if (!isAuthenticated) {
+                onNavigate({ type: 'onboarding' });
+                return;
+              }
+              if (currentScreen.type === 'onboarding') {
+                markPlatformOnboardingSeen();
+              }
               onNavigate({ type: 'duo_feed' });
             }}
             className="flex items-center justify-start cursor-pointer group select-none transition-transform active:scale-[0.99] shrink-0"
@@ -127,9 +138,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Gbadoo"
           >
             <img
-              src="/Logo_Gbadoo.svg?v=final"
+              src="/Logo_Gbadoo.svg?v=20261130"
               alt="Gbadoo"
-              width={460}
+              width={467}
               height={142}
               loading="eager"
               decoding="async"
@@ -137,62 +148,99 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           </div>
 
-          {/* Actions de droite : Portrait (Critères masqué derrière SHOW_SERIES_FILTER_IN_HEADER) */}
-          <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
-            {SHOW_SERIES_FILTER_IN_HEADER && isDuocumentairesScreen && (
-              <button
-                type="button"
-                id="nav-criteria-button"
-                onClick={() => setIsCriteriaOpen((prev) => !prev)}
-                aria-label="Critères des séries"
-                aria-expanded={isCriteriaOpen}
-                title="Critères des séries"
-                className="relative min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors cursor-pointer active:scale-95 group"
-              >
-                <div
-                  className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                    isCriteriaOpen
-                      ? 'bg-[#A2482B] text-white shadow-sm'
-                      : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
-                  }`}
+          {/* Actions de droite : Se connecter / Créer un compte pendant l'onboarding non connecté, Fermer si déjà connecté, sinon Portrait */}
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+            {currentScreen.type === 'onboarding' ? (
+              isAuthenticated ? (
+                <button
+                  type="button"
+                  id="nav-close-onboarding-button"
+                  onClick={() => {
+                    markPlatformOnboardingSeen();
+                    onNavigate({ type: 'duo_feed' });
+                  }}
+                  className="min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#57534E] hover:text-[#1C1917] hover:bg-stone-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <SlidersHorizontal className="w-5 h-5 sm:w-[21px] sm:h-[21px]" strokeWidth={1.75} />
-                </div>
-                {isFilterActive && (
-                  <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#A2482B] ring-2 ring-white"
-                    aria-hidden="true"
-                  />
+                  Fermer
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    id="nav-login-button"
+                    onClick={() => onOpenAuth?.('login')}
+                    className="min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-[#1C1917] hover:bg-stone-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Se connecter
+                  </button>
+                  <button
+                    type="button"
+                    id="nav-register-button"
+                    onClick={() => onOpenAuth?.('register')}
+                    className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8C3D23] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Créer un compte
+                  </button>
+                </>
+              )
+            ) : (
+              <>
+                {SHOW_SERIES_FILTER_IN_HEADER && isDuocumentairesScreen && (
+                  <button
+                    type="button"
+                    id="nav-criteria-button"
+                    onClick={() => setIsCriteriaOpen((prev) => !prev)}
+                    aria-label="Critères des séries"
+                    aria-expanded={isCriteriaOpen}
+                    title="Critères des séries"
+                    className="relative min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors cursor-pointer active:scale-95 group"
+                  >
+                    <div
+                      className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
+                        isCriteriaOpen
+                          ? 'bg-[#A2482B] text-white shadow-sm'
+                          : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-5 h-5 sm:w-[21px] sm:h-[21px]" strokeWidth={1.75} />
+                    </div>
+                    {isFilterActive && (
+                      <span
+                        className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#A2482B] ring-2 ring-white"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
                 )}
-              </button>
-            )}
 
-            <button
-              type="button"
-              id="nav-portrait-button"
-              onClick={() => {
-                setIsCriteriaOpen(false);
-                onNavigate({ type: 'profile' });
-              }}
-              aria-label="Portrait"
-              aria-current={isOwnPortraitActive ? 'page' : undefined}
-              title="Portrait"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors cursor-pointer active:scale-95 group"
-            >
-              <div
-                className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                  isOwnPortraitActive
-                    ? 'bg-[#A2482B] text-white shadow-sm'
-                    : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
-                }`}
-              >
-                <ProfileSoloIcon
-                  className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0"
-                  strokeWidth={1.75}
-                  isActive={isOwnPortraitActive}
-                />
-              </div>
-            </button>
+                <button
+                  type="button"
+                  id="nav-portrait-button"
+                  onClick={() => {
+                    setIsCriteriaOpen(false);
+                    onNavigate({ type: 'profile' });
+                  }}
+                  aria-label="Portrait"
+                  aria-current={isOwnPortraitActive ? 'page' : undefined}
+                  title="Portrait"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors cursor-pointer active:scale-95 group"
+                >
+                  <div
+                    className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
+                      isOwnPortraitActive
+                        ? 'bg-[#A2482B] text-white shadow-sm'
+                        : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
+                    }`}
+                  >
+                    <ProfileSoloIcon
+                      className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0"
+                      strokeWidth={1.75}
+                      isActive={isOwnPortraitActive}
+                    />
+                  </div>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>

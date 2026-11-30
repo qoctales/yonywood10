@@ -73,9 +73,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
           {/* Gauche : Logo officiel Gbadoo */}
           <div className="flex items-center gap-3">
             <img 
-              src="/Logo_Gbadoo.svg?v=final" 
+              src="/Logo_Gbadoo.svg?v=20261130" 
               alt="Gbadoo" 
-              width={460}
+              width={467}
               height={142}
               className="h-[18px] sm:h-[22px] md:h-6 w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
               onClick={() => setActiveDemoTab('studio')}

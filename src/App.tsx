@@ -7,12 +7,16 @@ import { AuthModal } from './components/AuthModal';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { BeninMotifWatermark } from './components/shared/BeninMotifWatermark';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import { markPlatformOnboardingSeen } from './components/PlatformOnboardingScreen';
+import { useAuth } from './services/authContext';
 import { SHOW_FINANCIAL_SCREENS, SHOW_PORTRAIT_IN_BAR } from './config/flags';
 import {
   normalizeSelectedSeriesList,
   migratePersistedScreenSeriesId
 } from './data/legacySeriesIds';
 import { io } from 'socket.io-client';
+
+const loadPlatformOnboardingScreen = () => import('./components/PlatformOnboardingScreen').then(m => ({ default: m.PlatformOnboardingScreen }));
 
 const loadMatrixExplorer = () => import('./components/MatrixExplorer').then(m => ({ default: m.MatrixExplorer }));
 const loadDocumentariesListScreen = () => import('./components/DocumentariesListScreen').then(m => ({ default: m.DocumentariesListScreen }));
@@ -36,6 +40,8 @@ const loadNavigationScreen = () => import('./components/NavigationScreen').then(
 const loadFocusScreen = () => import('./components/FocusScreen').then(m => ({ default: m.FocusScreen }));
 const loadSagasScreen = () => import('./components/SagasScreen').then(m => ({ default: m.SagasScreen }));
 const loadParticipateScreen = () => import('./components/ParticipateScreen').then(m => ({ default: m.ParticipateScreen }));
+
+const PlatformOnboardingScreen = lazyWithRetry(loadPlatformOnboardingScreen);
 
 const MatrixExplorer = lazyWithRetry(loadMatrixExplorer);
 const DocumentariesListScreen = lazyWithRetry(loadDocumentariesListScreen);
@@ -116,6 +122,9 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
   if (path === '/portrait') {
     return { screen: { type: 'profile' } };
   }
+  if (path === '/bienvenue' || path === '/onboarding') {
+    return { screen: { type: 'onboarding' } };
+  }
   if (path === '/presentation' || path === '/co-construction' || path === '/participer') {
     return { screen: { type: 'participate' } };
   }
@@ -125,6 +134,8 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
 
 const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string } => {
   switch (screen.type) {
+    case 'onboarding':
+      return { path: '/bienvenue', title: 'Bienvenue — Gbadoo' };
     case 'duo_feed':
     case 'duo_detail':
     case 'landing':
@@ -160,50 +171,74 @@ const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string }
 };
 
 export default function App() {
-  // Immersion directe : reconnaissance de la route et redirection si ancienne adresse
+  const { currentUser, authReady, isAuthenticated, updateProfile } = useAuth();
+
+  // Immersion directe : accès bloqué sur l'onboarding tant que l'utilisateur n'est pas connecté
   const [currentScreen, setCurrentScreen] = useState<ViewScreen>(() => {
-    const fromPath = resolveScreenFromPath();
-    if (fromPath.redirectFrom && fromPath.redirectTo && typeof window !== 'undefined') {
-      window.history.replaceState({ screen: fromPath.screen }, '', fromPath.redirectTo + window.location.search);
-    }
-    if (fromPath.screen) {
-      return fromPath.screen;
-    }
-    try {
-      const savedScreen = localStorage.getItem('yonywood_last_screen');
-      if (savedScreen) {
-        const rawParsed = JSON.parse(savedScreen);
-        const { screen: parsed, changed } = migratePersistedScreenSeriesId(rawParsed);
-        if (changed) {
-          localStorage.setItem('yonywood_last_screen', JSON.stringify(parsed));
-        }
-        if (parsed && parsed.type && parsed.type !== 'landing') {
-          if (parsed.type === 'marketplace') {
-            return { type: 'focus' };
-          }
-          if (!SHOW_FINANCIAL_SCREENS) {
-            if (parsed.type === 'portfolio' || parsed.type === 'transactions') {
-              return { type: 'profile' };
-            }
-            if (parsed.type === 'profile') {
-              const { initialModal: _im, ...restProfile } = parsed;
-              return restProfile as ViewScreen;
-            }
-          }
-          return parsed;
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return { type: 'duo_feed' };
+    return { type: 'onboarding' };
   });
+  const initialAuthHandledRef = React.useRef(false);
+
+  // Synchronisation automatique à l'initialisation Firebase Auth et lors d'une déconnexion
+  useEffect(() => {
+    if (!authReady) return;
+
+    if (!isAuthenticated) {
+      initialAuthHandledRef.current = true;
+      setCurrentScreen({ type: 'onboarding' });
+      return;
+    }
+
+    if (!initialAuthHandledRef.current) {
+      initialAuthHandledRef.current = true;
+      const fromPath = resolveScreenFromPath();
+      if (fromPath.redirectFrom && fromPath.redirectTo && typeof window !== 'undefined') {
+        window.history.replaceState({ screen: fromPath.screen }, '', fromPath.redirectTo + window.location.search);
+      }
+      if (fromPath.screen && fromPath.screen.type !== 'onboarding') {
+        setCurrentScreen(fromPath.screen);
+        return;
+      }
+      try {
+        const savedScreen = localStorage.getItem('yonywood_last_screen');
+        if (savedScreen) {
+          const rawParsed = JSON.parse(savedScreen);
+          const { screen: parsed, changed } = migratePersistedScreenSeriesId(rawParsed);
+          if (changed) {
+            localStorage.setItem('yonywood_last_screen', JSON.stringify(parsed));
+          }
+          if (parsed && parsed.type && parsed.type !== 'landing') {
+            if (parsed.type === 'marketplace') {
+              setCurrentScreen({ type: 'focus' });
+              return;
+            }
+            if (!SHOW_FINANCIAL_SCREENS) {
+              if (parsed.type === 'portfolio' || parsed.type === 'transactions') {
+                setCurrentScreen({ type: 'profile' });
+                return;
+              }
+              if (parsed.type === 'profile') {
+                const { initialModal: _im, ...restProfile } = parsed;
+                setCurrentScreen(restProfile as ViewScreen);
+                return;
+              }
+            }
+            setCurrentScreen(parsed);
+            return;
+          }
+        }
+      } catch {
+        // fallback
+      }
+      setCurrentScreen({ type: 'duo_feed' });
+    }
+  }, [authReady, isAuthenticated]);
 
   // Gestion de la modale d'authentification
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
-  // User preferences & series filter state with localStorage persistence
+  // User preferences & series filter state synced with Firestore + localStorage cache
   const [selectedSeriesFilter, setSelectedSeriesFilter] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('yonywood_selected_series');
@@ -223,6 +258,21 @@ export default function App() {
       return ids;
     }
   });
+
+  useEffect(() => {
+    if (currentUser?.selectedSeriesFilter && currentUser.selectedSeriesFilter.length > 0) {
+      const { ids } = normalizeSelectedSeriesList(currentUser.selectedSeriesFilter);
+      if (ids.length > 0) {
+        setSelectedSeriesFilter(ids);
+        try {
+          localStorage.setItem('yonywood_selected_series', JSON.stringify(ids));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [currentUser?.selectedSeriesFilter]);
+
   const [language, setLanguage] = useState<string>('fr');
   const [hideQuestionByDefault, setHideQuestionByDefault] = useState<boolean>(true);
 
@@ -233,6 +283,9 @@ export default function App() {
       localStorage.setItem('yonywood_selected_series', JSON.stringify(docIds));
     } catch {
       // ignore
+    }
+    if (isAuthenticated) {
+      updateProfile({ selectedSeriesFilter: docIds });
     }
   };
 
@@ -270,7 +323,7 @@ export default function App() {
     }
 
     try {
-      if (currentScreen.type !== 'video_player') {
+      if (currentScreen.type !== 'video_player' && currentScreen.type !== 'onboarding') {
         localStorage.setItem('yonywood_last_screen', JSON.stringify(currentScreen));
       }
     } catch {
@@ -366,6 +419,13 @@ export default function App() {
     return -1;
   };
 
+  // Verrouillage d'accès : un visiteur non connecté reste sur la présentation d'accueil
+  useEffect(() => {
+    if (!isAuthenticated && currentScreen.type !== 'onboarding') {
+      setCurrentScreen({ type: 'onboarding' });
+    }
+  }, [isAuthenticated, currentScreen.type]);
+
   // Redirection si un écran financier ou legacy marketplace est demandé
   useEffect(() => {
     if (currentScreen.type === 'marketplace') {
@@ -388,6 +448,7 @@ export default function App() {
   const handleGlobalTouchStart = (e: React.TouchEvent) => {
     // Ne pas intercepter les gestes sur les écrans possédant leur propre carrousel / swipe 3D
     if (
+      currentScreen.type === 'onboarding' ||
       currentScreen.type === 'submit_story' ||
       currentScreen.type === 'duo_feed' ||
       currentScreen.type === 'focus' ||
@@ -408,6 +469,7 @@ export default function App() {
 
   const handleGlobalTouchEnd = (e: React.TouchEvent) => {
     if (
+      currentScreen.type === 'onboarding' ||
       currentScreen.type === 'submit_story' ||
       currentScreen.type === 'duo_feed' ||
       currentScreen.type === 'focus' ||
@@ -485,6 +547,10 @@ export default function App() {
         <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
         <ChunkErrorBoundary resetKey={currentScreen.type}>
         <Suspense fallback={<div className={`w-full h-full ${isDarkScreen ? 'bg-[#1C1917]' : 'bg-transparent'}`} />}>
+        {currentScreen.type === 'onboarding' && (
+          <PlatformOnboardingScreen />
+        )}
+
         {currentScreen.type === 'landing' && (
           <DuoFeedScreen 
             onNavigate={setCurrentScreen} 
@@ -696,8 +762,8 @@ export default function App() {
         </div>
       </main>
 
-      {/* Menu de navigation principal : Studio, Héritage, Duo, Lumière, Production, Profil */}
-      {!isVideoPlayer && (
+      {/* Menu de navigation principal (masqué pendant le lecteur plein écran et l'onboarding) */}
+      {!isVideoPlayer && currentScreen.type !== 'onboarding' && (
         <BottomMenu 
           currentScreen={currentScreen} 
           onNavigate={setCurrentScreen} 
@@ -709,7 +775,13 @@ export default function App() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}
-        onSuccess={() => setAuthModalOpen(false)}
+        onSuccess={() => {
+          setAuthModalOpen(false);
+          if (currentScreen.type === 'onboarding') {
+            markPlatformOnboardingSeen();
+            setCurrentScreen({ type: 'duo_feed' });
+          }
+        }}
       />
 
     </div>

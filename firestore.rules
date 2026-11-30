@@ -1,56 +1,381 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Profils utilisateurs
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'romeoeshe@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || (
+        data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen
+      );
+    }
+
+    function isValidBoundedStringArray(arr, maxItems, maxItemLen) {
+      return arr is list &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'name', 'role', 'accountType', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'email', 'name', 'role', 'accountType', 'handle', 'avatarUrl',
+          'bio', 'city', 'territory', 'country', 'phone', 'messagePermission',
+          'selectedSeriesFilter', 'orgDetails', 'individualDetails', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.role in ['USER', 'CREATOR', 'ADMIN'] &&
+        data.accountType in ['INDIVIDUAL', 'ORGANIZATION'] &&
+        isValidOptionalString(data, 'handle', 1, 64) &&
+        isValidOptionalString(data, 'avatarUrl', 1, 150000) &&
+        isValidOptionalString(data, 'bio', 0, 1000) &&
+        isValidOptionalString(data, 'city', 0, 120) &&
+        isValidOptionalString(data, 'territory', 0, 120) &&
+        isValidOptionalString(data, 'country', 0, 120) &&
+        isValidOptionalString(data, 'phone', 0, 32) &&
+        (!( 'messagePermission' in data ) || data.messagePermission in ['all', 'invitation', 'none']) &&
+        (!( 'selectedSeriesFilter' in data ) || isValidBoundedStringArray(data.selectedSeriesFilter, 30, 100)) &&
+        (!( 'orgDetails' in data ) || data.orgDetails is map) &&
+        (!( 'individualDetails' in data ) || data.individualDetails is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['id', 'name', 'accountType', 'isPublic', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'handle', 'accountType', 'avatarUrl',
+          'territory', 'country', 'isPublic', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidOptionalString(data, 'handle', 1, 64) &&
+        data.accountType in ['INDIVIDUAL', 'ORGANIZATION'] &&
+        isValidOptionalString(data, 'avatarUrl', 1, 150000) &&
+        isValidOptionalString(data, 'territory', 0, 120) &&
+        isValidOptionalString(data, 'country', 0, 120) &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCreditsMap(credits) {
+      return credits is map &&
+        credits.keys().hasOnly(['protagonistes', 'realisation', 'cadrage', 'montage', 'son', 'postProduction']) &&
+        (!( 'protagonistes' in credits ) || isValidBoundedStringArray(credits.protagonistes, 10, 100)) &&
+        (!( 'realisation' in credits ) || isValidBoundedStringArray(credits.realisation, 10, 100)) &&
+        (!( 'cadrage' in credits ) || isValidBoundedStringArray(credits.cadrage, 10, 100)) &&
+        (!( 'montage' in credits ) || isValidBoundedStringArray(credits.montage, 10, 100)) &&
+        (!( 'son' in credits ) || isValidBoundedStringArray(credits.son, 10, 100)) &&
+        (!( 'postProduction' in credits ) || isValidBoundedStringArray(credits.postProduction, 10, 100));
+    }
+
+    function isValidSubmittedVideo(data) {
+      return data.keys().hasAll(['userId', 'userType', 'authorName', 'title', 'synopsis', 'universe', 'videoUrl', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'userType', 'authorName', 'authorAvatarUrl', 'title', 'synopsis',
+          'universe', 'profileTab', 'seriesId', 'seriesTitle', 'questionText',
+          'videoUrl', 'thumbnailUrl', 'partId', 'companyName', 'sagaThemeTitle',
+          'sagaSubject', 'credits', 'status', 'rejectionReason',
+          'createdAt', 'updatedAt', 'reviewedAt'
+        ]) &&
+        (!( 'id' in data ) || isValidId(data.id)) &&
+        isValidId(data.userId) &&
+        data.userType in ['INDIVIDUAL', 'ORGANIZATION'] &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        isValidOptionalString(data, 'authorAvatarUrl', 1, 150000) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
+        data.universe is string && data.universe.size() >= 1 && data.universe.size() <= 100 &&
+        (!( 'profileTab' in data ) || data.profileTab in ['parcours', 'projets']) &&
+        isValidOptionalString(data, 'seriesId', 1, 100) &&
+        isValidOptionalString(data, 'seriesTitle', 1, 160) &&
+        isValidOptionalString(data, 'questionText', 0, 500) &&
+        data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 2048 &&
+        isValidOptionalString(data, 'thumbnailUrl', 1, 150000) &&
+        (!( 'partId' in data ) || data.partId in ['part-a', 'part-b']) &&
+        isValidOptionalString(data, 'companyName', 0, 120) &&
+        isValidOptionalString(data, 'sagaThemeTitle', 0, 160) &&
+        isValidOptionalString(data, 'sagaSubject', 0, 1000) &&
+        (!( 'credits' in data ) || isValidCreditsMap(data.credits)) &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        isValidOptionalString(data, 'rejectionReason', 0, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!( 'reviewedAt' in data ) || data.reviewedAt is timestamp);
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'targetType', 'targetId', 'targetTitle', 'reason', 'reasonLabel',
+          'reportedByUid', 'reportedByName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'targetType', 'targetId', 'targetTitle', 'reason', 'reasonLabel',
+          'details', 'reportedByUid', 'reportedByName', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.targetType in ['video', 'duo', 'protagonist', 'series', 'episode'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 200 &&
+        data.reason in ['inappropriate', 'copyright', 'violence', 'misinformation', 'other'] &&
+        data.reasonLabel is string && data.reasonLabel.size() >= 1 && data.reasonLabel.size() <= 120 &&
+        isValidOptionalString(data, 'details', 0, 1500) &&
+        isValidId(data.reportedByUid) &&
+        data.reportedByName is string && data.reportedByName.size() >= 1 && data.reportedByName.size() <= 120 &&
+        data.status in ['PENDING', 'RESOLVED', 'DISMISSED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSharePurchase(data) {
+      return data.keys().hasAll([
+          'seriesId', 'seriesTitle', 'userId', 'userName',
+          'sharesCount', 'pricePerShare', 'totalAmount', 'paymentMethod', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'seriesId', 'seriesTitle', 'userId', 'userName',
+          'sharesCount', 'pricePerShare', 'totalAmount', 'paymentMethod', 'createdAt'
+        ]) &&
+        isValidId(data.seriesId) &&
+        data.seriesTitle is string && data.seriesTitle.size() >= 1 && data.seriesTitle.size() <= 160 &&
+        isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.sharesCount is number && data.sharesCount >= 1 && data.sharesCount <= 256 &&
+        data.pricePerShare is number && data.pricePerShare >= 0 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.paymentMethod in ['card', 'mobile_money', 'free_starter'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidParticipation(data) {
+      return data.keys().hasAll(['userId', 'type', 'name', 'phoneWhatsApp', 'createdAt']) &&
+        data.keys().hasOnly([
+          'userId', 'type', 'seriesId', 'seriesTitle', 'name',
+          'phoneWhatsApp', 'email', 'sharesCount', 'createdAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.type in ['coproducteur', 'effigie', 'entreprise'] &&
+        isValidOptionalString(data, 'seriesId', 1, 100) &&
+        isValidOptionalString(data, 'seriesTitle', 1, 160) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.phoneWhatsApp is string && data.phoneWhatsApp.size() >= 4 && data.phoneWhatsApp.size() <= 32 &&
+        isValidOptionalString(data, 'email', 3, 254) &&
+        (!( 'sharesCount' in data ) || (data.sharesCount is number && data.sharesCount >= 1 && data.sharesCount <= 256)) &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+
+    // Profils privés (PII strictement isolée au propriétaire ou admin)
     match /users/{userId} {
-      allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
-      allow delete: if false;
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming()) &&
+        incoming().id == userId &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().role in ['USER', 'CREATOR'] ||
+          (incoming().role == 'ADMIN' && isBootstrapAdmin())
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'handle', 'accountType', 'avatarUrl', 'bio',
+              'city', 'territory', 'country', 'phone', 'messagePermission',
+              'selectedSeriesFilter', 'orgDetails', 'individualDetails', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
     }
-    
-    // Vidéos soumises selon direction éditoriale
+
+    // Profils publics (sans PII)
+    match /public_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (existing().isPublic == true || isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().id == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'handle', 'accountType', 'avatarUrl',
+          'territory', 'country', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Registre des administrateurs
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isBootstrapAdmin() && isValidId(userId) && isValidAdminMarker(incoming()) && incoming().uid == userId && incoming().createdAt == request.time;
+      allow update: if isBootstrapAdmin() && isValidId(userId) && isValidAdminMarker(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isBootstrapAdmin() && isValidId(userId);
+    }
+
+    // Vidéos soumises depuis le Studio ou Mon Profil
     match /submitted_videos/{videoId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && (
-        resource.data.userId == request.auth.uid ||
-        request.auth.token.email == 'qoctales@gmail.com' ||
-        request.auth.token.email == 'nonvideromeo@gmail.com'
-      );
-    }
-    
-    // Achats de parts de séries (50 € / 256 parts)
-    match /share_purchases/{purchaseId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && (
-        request.auth.token.email == 'qoctales@gmail.com' ||
-        request.auth.token.email == 'nonvideromeo@gmail.com'
-      );
+      allow get: if isSignedIn() && isValidId(videoId) && (existing().status == 'APPROVED' || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().status == 'APPROVED' || existing().userId == request.auth.uid || isBootstrapAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(videoId) &&
+        isValidSubmittedVideo(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        !('reviewedAt' in incoming()) &&
+        !('rejectionReason' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(videoId) &&
+        isValidSubmittedVideo(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'rejectionReason', 'reviewedAt', 'title', 'synopsis', 'thumbnailUrl', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().userId == request.auth.uid &&
+            existing().status != 'REJECTED' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'synopsis', 'thumbnailUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(videoId) && (existing().userId == request.auth.uid || isAdmin());
     }
 
-    // Signalements de contenus vidéo (modération)
+    // Signalements éditoriaux
     match /reports/{reportId} {
-      allow read: if request.auth != null && (
-        request.auth.token.email == 'qoctales@gmail.com' ||
-        request.auth.token.email == 'nonvideromeo@gmail.com'
-      );
-      allow create: if true;
-      allow update, delete: if request.auth != null && (
-        request.auth.token.email == 'qoctales@gmail.com' ||
-        request.auth.token.email == 'nonvideromeo@gmail.com'
-      );
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().reportedByUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().reportedByUid == request.auth.uid || isBootstrapAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().reportedByUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(reportId) &&
+        isAdmin() &&
+        existing().status == 'PENDING' &&
+        isValidReport(incoming()) &&
+        incoming().reportedByUid == existing().reportedByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(reportId) && isAdmin();
     }
 
-    // Mobilisation et inscriptions citoyennes (Coproducteurs, Effigies, Entreprises)
+    // Registre V2 des parts de coproduction
+    match /share_purchases/{purchaseId} {
+      allow get: if isSignedIn() && isValidId(purchaseId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrapAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(purchaseId) &&
+        isValidSharePurchase(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isVerifiedUser() && isValidId(purchaseId) && isAdmin();
+    }
+
+    // Candidatures citoyennes
     match /participations/{participationId} {
-      allow read: if true;
-      allow create: if true;
-      allow update, delete: if request.auth != null && (
-        request.auth.token.email == 'qoctales@gmail.com' ||
-        request.auth.token.email == 'nonvideromeo@gmail.com'
-      );
+      allow get: if isSignedIn() && isValidId(participationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrapAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(participationId) &&
+        isValidParticipation(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isVerifiedUser() && isValidId(participationId) && isAdmin();
+    }
+
+    // Document technique de vérification de connectivité au démarrage
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
     }
   }
 }

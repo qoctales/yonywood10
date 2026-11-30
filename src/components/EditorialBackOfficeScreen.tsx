@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { BACKOFFICE_APPLICATIONS } from '../data/mockData';
 import { ViewScreen, BackOfficeApplication, UserVideoSubmission } from '../types';
-import { getUserVideoSubmissions, updateVideoSubmissionStatus } from '../utils/userVideoService';
+import { getUserVideoSubmissions, updateVideoSubmissionStatus, USER_VIDEOS_UPDATED_EVENT } from '../utils/userVideoService';
 
 interface EditorialBackOfficeScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -52,11 +52,20 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
   const reloadSubmissions = () => {
     const fresh = getUserVideoSubmissions();
     setSubmissions(fresh);
-    if (selectedSubmission) {
-      const updatedSelected = fresh.find(s => s.id === selectedSubmission.id);
-      if (updatedSelected) setSelectedSubmission(updatedSelected);
-    }
+    setSelectedSubmission(prev => {
+      if (prev) {
+        const updated = fresh.find(s => s.id === prev.id);
+        if (updated) return updated;
+      }
+      return fresh.find(s => s.status === 'PENDING') || fresh[0] || null;
+    });
   };
+
+  useEffect(() => {
+    const onVideosUpdated = () => reloadSubmissions();
+    window.addEventListener(USER_VIDEOS_UPDATED_EVENT, onVideosUpdated);
+    return () => window.removeEventListener(USER_VIDEOS_UPDATED_EVENT, onVideosUpdated);
+  }, []);
 
   const handleUpdateSubmissionStatus = (id: string, status: 'APPROVED' | 'REJECTED' | 'PENDING', reason?: string) => {
     updateVideoSubmissionStatus(id, status, reason);
