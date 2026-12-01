@@ -1,9 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { BookOpen, Award } from 'lucide-react';
 import { celestialAudio } from '../utils/celestialAudio';
 import { Protagonist } from '../types';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { renderBrandTitle } from './shared/DuocumentairesTitle';
+import {
+  getStoryEvaluation,
+  saveStoryEvaluation,
+  EVALUATIONS_UPDATED_EVENT
+} from '../utils/evaluationService';
 
 interface ResonanceFaceToFaceCardProps {
   protagonistA: Protagonist;
@@ -90,10 +95,20 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
   onNavigateToSlide,
   onNavigateToPortrait,
 }) => {
-  // 3 curseurs de critères : 50% par défaut à l'ouverture
-  const [criteria, setCriteria] = useState<CriteriaValues>(() => {
+  const duoStoryId = `duo-${duoId}`;
+  const saveTimerRef = useRef<number | null>(null);
+
+  const readInitialCriteria = (targetDuoId: string): CriteriaValues => {
+    const remote = getStoryEvaluation(`duo-${targetDuoId}`);
+    if (remote) {
+      return {
+        resonance: remote.relevance,
+        authenticity: remote.authenticity,
+        impact: remote.impact,
+      };
+    }
     try {
-      const saved = localStorage.getItem(`yonywood_eval_${duoId}`);
+      const saved = localStorage.getItem(`yonywood_eval_${targetDuoId}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (
@@ -108,7 +123,25 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
       // fallback
     }
     return { resonance: 50, authenticity: 50, impact: 50 };
-  });
+  };
+
+  // 3 curseurs de critères : 50% par défaut à l'ouverture
+  const [criteria, setCriteria] = useState<CriteriaValues>(() => readInitialCriteria(duoId));
+
+  useEffect(() => {
+    const syncCriteria = () => {
+      setCriteria(readInitialCriteria(duoId));
+    };
+    syncCriteria();
+    window.addEventListener(EVALUATIONS_UPDATED_EVENT, syncCriteria);
+    return () => {
+      window.removeEventListener(EVALUATIONS_UPDATED_EVENT, syncCriteria);
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [duoId]);
 
   // Onglet actif : 'question' par défaut
   const [activeTab, setActiveTab] = useState<'question' | 'evaluation'>('question');
@@ -173,6 +206,24 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
       } catch {
         // ignore
       }
+
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+      saveTimerRef.current = window.setTimeout(() => {
+        const pct = Math.round((updated.authenticity + updated.resonance + updated.impact) / 3);
+        void saveStoryEvaluation({
+          storyId: duoStoryId,
+          topicId: seriesTitle || 'duocumentaires',
+          authenticity: updated.authenticity,
+          relevance: updated.resonance,
+          impact: updated.impact,
+          percentage: pct,
+        }).catch(() => {
+          // Déjà journalisé par handleFirestoreError
+        });
+      }, 400);
+
       return updated;
     });
 

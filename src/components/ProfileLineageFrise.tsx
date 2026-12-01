@@ -29,6 +29,7 @@ import {
   LineageSearchCandidate
 } from '../utils/lineageService';
 import { useAuth } from '../services/authContext';
+import { PUBLIC_PROFILES_UPDATED_EVENT } from '../utils/publicProfileService';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { getSeriesCredits } from '../data/seriesTeamData';
 import { ProfileSoloIcon, TvPlayerIcon, DirectorChairIcon } from './YonywoodBrandIcons';
@@ -85,14 +86,28 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
   const [selectedCandidate, setSelectedCandidate] = useState<LineageSearchCandidate | null>(null);
   const [inviteEmail, setInviteEmail] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [profilesVersion, setProfilesVersion] = useState<number>(0);
+
+  useEffect(() => {
+    const onProfilesUpdated = () => setProfilesVersion((v) => v + 1);
+    window.addEventListener(PUBLIC_PROFILES_UPDATED_EVENT, onProfilesUpdated);
+    return () => window.removeEventListener(PUBLIC_PROFILES_UPDATED_EVENT, onProfilesUpdated);
+  }, []);
 
   const searchResults = React.useMemo(() => {
+    void profilesVersion;
     return searchLineageCandidates(tagSearchQuery);
-  }, [tagSearchQuery]);
+  }, [tagSearchQuery, profilesVersion]);
 
   const handleSendInvitation = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCandidate && !inviteEmail.trim()) {
+      return;
+    }
+
+    if (selectedCandidate && currentUser?.id && selectedCandidate.id === currentUser.id) {
+      setToastMessage('Vous ne pouvez pas vous inviter vous-même dans votre lignée.');
+      setTimeout(() => setToastMessage(null), 3500);
       return;
     }
 

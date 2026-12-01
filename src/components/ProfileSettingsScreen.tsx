@@ -44,6 +44,15 @@ import {
   USER_VIDEOS_UPDATED_EVENT,
   getUserProfileTabSubmissions
 } from '../utils/userVideoService';
+import {
+  PublicProfileRecord,
+  PUBLIC_PROFILES_UPDATED_EVENT,
+  fetchPublicProfileById,
+  getCachedPreviewAffiliationPerson,
+  getPublicProfiles
+} from '../utils/publicProfileService';
+import { InvitationMotif, sendExchangeInvitation } from '../utils/messagingService';
+import { submitVideoReport } from '../services/firestoreService';
 
 export type {
   ProfileCategory,
@@ -116,11 +125,62 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   }, [initialModal, onNavigate]);
 
   // Déterminer le mode : Propriétaire ou Visiteur
-  const isOwner = !protagonistId || protagonistId === 'me';
+  const { currentUser, isAuthenticated, loginWithGoogle } = useAuth();
+  const isOwner = !protagonistId || protagonistId === 'me' || (Boolean(currentUser?.id) && protagonistId === currentUser?.id);
 
-  // Résolution du protagoniste cible (depuis MATRIX_SERIES_DATA ou PROTAGONISTS)
-  const targetProtagonist = React.useMemo<Protagonist | null>(() => {
+  // Profils publics Firestore synchronisés en temps réel
+  const [publicProfiles, setPublicProfiles] = useState<PublicProfileRecord[]>(() => getPublicProfiles());
+  const [fetchedPublicProfile, setFetchedPublicProfile] = useState<PublicProfileRecord | null>(null);
+
+  useEffect(() => {
+    const syncProfiles = () => setPublicProfiles(getPublicProfiles());
+    window.addEventListener(PUBLIC_PROFILES_UPDATED_EVENT, syncProfiles);
+    return () => window.removeEventListener(PUBLIC_PROFILES_UPDATED_EVENT, syncProfiles);
+  }, []);
+
+  useEffect(() => {
+    if (isOwner || !protagonistId) {
+      setFetchedPublicProfile(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchPublicProfileById(protagonistId)
+      .then((profile) => {
+        if (!cancelled) setFetchedPublicProfile(profile);
+      })
+      .catch(() => {
+        if (!cancelled) setFetchedPublicProfile(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOwner, protagonistId]);
+
+  const matchedPublicProfile = useMemo(() => {
+    if (isOwner || !protagonistId) return null;
+    return publicProfiles.find((p) => p.id === protagonistId) || fetchedPublicProfile || null;
+  }, [isOwner, protagonistId, publicProfiles, fetchedPublicProfile]);
+
+  // Résolution du protagoniste cible (Firestore public_profiles, MATRIX_SERIES_DATA ou PROTAGONISTS)
+  const targetProtagonist = React.useMemo<(Protagonist & { isFirestoreMember?: boolean }) | null>(() => {
     if (isOwner) return null;
+
+    // 0. Vérifier d'abord les membres réels synchronisés dans Firestore (public_profiles)
+    if (matchedPublicProfile) {
+      return {
+        id: matchedPublicProfile.id,
+        slug: matchedPublicProfile.id,
+        name: matchedPublicProfile.name,
+        role: matchedPublicProfile.accountType === 'ORGANIZATION' ? 'Organisation membre' : 'Membre Gbadoo',
+        territory: matchedPublicProfile.territory || 'Cotonou',
+        country: matchedPublicProfile.country || 'Bénin',
+        photoUrl: matchedPublicProfile.avatarUrl || '/assets/duos/paroles-armel.jpg',
+        teaserVideoUrl: '/sample.mp4',
+        bio: `Membre de la communauté Gbadoo à ${matchedPublicProfile.territory || 'Cotonou'}.`,
+        stories: [],
+        isFirestoreMember: true
+      } as unknown as Protagonist & { isFirestoreMember?: boolean };
+    }
 
     // 1. Chercher d'abord dans MATRIX_SERIES_DATA par l'identifiant exact cliqué dans l'explorateur
     for (const series of MATRIX_SERIES_DATA) {
@@ -160,33 +220,28 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
     const found = PROTAGONISTS.find(p => p.id === protagonistId || p.slug === protagonistId);
     if (found) return found;
 
-    // 2b. Chercher si la personne a été mise en cache lors de l'exploration
-    try {
-      if (protagonistId) {
-        const storedPerson = localStorage.getItem(`yonywood_person_${protagonistId}`);
-        if (storedPerson) {
-          const p = JSON.parse(storedPerson) as AffiliationPerson;
-          return {
-            id: p.id,
-            slug: p.id,
-            name: p.name,
-            role: p.role,
-            age: p.age,
-            territory: p.territory || 'Ganvié',
-            country: p.country || 'Bénin',
-            flag: p.flag || '🇧🇯',
-            photoUrl: p.photoUrl,
-            teaserVideoUrl: p.teaserVideoUrl || '/sample.mp4',
-            quote: p.teaserPitch,
-            bio: p.teaserPitch ? p.teaserPitch.replace(/«|»/g, '').trim() : `Passeur de savoirs et créateur dans la transmission ${p.universeTag || 'Gbadoo'}.`,
-            universeTag: p.universeTag,
-            documentaryId: 'yonywood-explorer',
-            stories: []
-          } as unknown as Protagonist;
-        }
+    // 2b. Chercher si la personne a été mise en cache mémoire lors de l'exploration
+    if (protagonistId) {
+      const p = getCachedPreviewAffiliationPerson(protagonistId);
+      if (p) {
+        return {
+          id: p.id,
+          slug: p.id,
+          name: p.name,
+          role: p.role,
+          age: p.age,
+          territory: p.territory || 'Ganvié',
+          country: p.country || 'Bénin',
+          flag: p.flag || '🇧🇯',
+          photoUrl: p.photoUrl,
+          teaserVideoUrl: p.teaserVideoUrl || '/sample.mp4',
+          quote: p.teaserPitch,
+          bio: p.teaserPitch ? p.teaserPitch.replace(/«|»/g, '').trim() : `Passeur de savoirs et créateur dans la transmission ${p.universeTag || 'Gbadoo'}.`,
+          universeTag: p.universeTag,
+          documentaryId: 'yonywood-explorer',
+          stories: []
+        } as unknown as Protagonist;
       }
-    } catch {
-      // noop
     }
 
     // 3. Fallback de secours
@@ -202,7 +257,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       teaserVideoUrl: '/sample.mp4',
       stories: []
     } as unknown as Protagonist;
-  }, [protagonistId, isOwner]);
+  }, [protagonistId, isOwner, matchedPublicProfile]);
 
   const mapInitialCategory = (tab?: string): ProfileCategory => {
     if (!tab) return 'parcours';
@@ -218,7 +273,6 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   // 4 catégories : Parcours de vie, Produits et services, Projets, Besoins
   const [activeCategory, setActiveCategory] = useState<ProfileCategory>(() => mapInitialCategory(initialTab));
   const hasManualTabChoiceRef = useRef<boolean>(false);
-  const { currentUser } = useAuth();
   const effectiveOwner = currentUser || null;
 
   // Identité du profil affiché
@@ -295,11 +349,14 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
   // Modale d'invitation à l'échange
   const [isInviteModalOpen, setIsInviteModalOpen] = useState<boolean>(false);
-  const [inviteMotif, setInviteMotif] = useState<'coprod' | 'savoir_faire' | 'collab' | 'question'>('coprod');
+  const [inviteMotif, setInviteMotif] = useState<InvitationMotif>('coprod');
   const [inviteMessage, setInviteMessage] = useState<string>('');
+  const [isSendingInvite, setIsSendingInvite] = useState<boolean>(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
-  // Synchronisation avec les vidéos déposées par l'utilisateur connecté
+  // Synchronisation avec les vidéos déposées par l'utilisateur connecté ou le membre visité
   const ownerUserId = currentUser?.id || '';
+  const targetVideoUserId = isOwner ? ownerUserId : protagonistId || '';
   const [submissionsVersion, setSubmissionsVersion] = useState<number>(0);
 
   useEffect(() => {
@@ -312,18 +369,55 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
     };
   }, []);
 
-  const handleSendInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsInviteModalOpen(false);
-    setShareToast(`Invitation à échanger envoyée à ${userName} ! Vous serez averti(e) dès sa réponse.`);
-    setTimeout(() => setShareToast(null), 3500);
-    setInviteMessage('');
+  const INVITE_MOTIF_LABELS: Record<InvitationMotif, string> = {
+    coprod: 'Initiative & Projet',
+    savoir_faire: 'Savoir-faire & Métier',
+    collab: 'Collaboration artistique',
+    question: 'Question sur une œuvre',
   };
 
+  const handleSendInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSendingInvite) return;
+    if (!isAuthenticated || !currentUser) {
+      setInviteError('Connectez-vous avec Google pour envoyer une invitation à échanger.');
+      return;
+    }
+    const recipientId = targetProtagonist?.id || protagonistId || '';
+    if (!recipientId || recipientId === currentUser.id) {
+      setInviteError('Impossible d’envoyer une invitation à ce profil.');
+      return;
+    }
 
+    setInviteError(null);
+    setIsSendingInvite(true);
+    try {
+      await sendExchangeInvitation({
+        recipientId,
+        recipientName: userFullName || userName || 'Membre Gbadoo',
+        recipientAvatar: userPhoto,
+        motif: inviteMotif,
+        motifLabel: INVITE_MOTIF_LABELS[inviteMotif],
+        message: inviteMessage,
+        senderName: currentUser.name,
+        senderAvatar: currentUser.avatarUrl,
+      });
+      setIsInviteModalOpen(false);
+      setInviteMessage('');
+      setShareToast(`Invitation à échanger envoyée à ${userName} ! Vous serez averti(e) dès sa réponse.`);
+      setTimeout(() => setShareToast(null), 3500);
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : "Impossible d'envoyer cette invitation."
+      );
+    } finally {
+      setIsSendingInvite(false);
+    }
+  };
 
   const isRomeoVisitor = Boolean(
     targetProtagonist &&
+      !targetProtagonist.isFirestoreMember &&
       (targetProtagonist.name.toLowerCase().includes('roméo') ||
         targetProtagonist.name.toLowerCase().includes('romeo') ||
         targetProtagonist.id === 'usr-admin-romeo')
@@ -347,8 +441,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
   const getBaseItemsForCategory = useMemo(() => {
     return (cat: DemoProfileCategory): VideoSimulationItem[] => {
-      // Sur son propre Portrait (isOwner), n'afficher que ses vraies vidéos Firestore (vide au départ)
-      if (isOwner) {
+      // Sur son propre Portrait (isOwner) ou celui d'un membre Firestore réel, afficher uniquement les vraies vidéos Firestore
+      if (isOwner || targetProtagonist?.isFirestoreMember) {
         return [];
       }
       if (isRomeoVisitor) {
@@ -548,9 +642,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
     [getBaseItemsForCategory, normalizedCategory]
   );
 
-  const ownerSubmittedItems: VideoSimulationItem[] = useMemo(() => {
-    if (!isOwner || !ownerUserId || !activeProfileTab) return [];
-    const stored = getUserProfileTabSubmissions(ownerUserId, activeProfileTab);
+  const submittedCategoryItems: VideoSimulationItem[] = useMemo(() => {
+    if (!targetVideoUserId || !activeProfileTab) return [];
+    const stored = getUserProfileTabSubmissions(targetVideoUserId, activeProfileTab).filter(
+      (sub) => isOwner || sub.status === 'APPROVED'
+    );
     return stored.map((sub) => ({
       id: sub.id,
       title: sub.title,
@@ -563,34 +659,37 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       questionText: sub.questionText,
       credits: sub.credits
     }));
-  }, [isOwner, activeProfileTab, ownerUserId, userPhoto, submissionsVersion]);
+  }, [targetVideoUserId, isOwner, activeProfileTab, userPhoto, submissionsVersion]);
 
   // Aucune troncature ni suppression des vidéos déjà existantes (même au-delà de 8)
   const activeCategoryItems: VideoSimulationItem[] = useMemo(() => {
-    return [...ownerSubmittedItems, ...baseCategoryItems];
-  }, [ownerSubmittedItems, baseCategoryItems]);
+    return [...submittedCategoryItems, ...baseCategoryItems];
+  }, [submittedCategoryItems, baseCategoryItems]);
 
   const hasAnyVideosAcrossTabs = useMemo(() => {
     const parcoursBase = getBaseItemsForCategory('parcours').length;
     const projetsBase = getBaseItemsForCategory('projets').length;
-    const parcoursUser =
-      isOwner && ownerUserId ? getUserProfileTabSubmissions(ownerUserId, 'parcours').length : 0;
-    const projetsUser =
-      isOwner && ownerUserId ? getUserProfileTabSubmissions(ownerUserId, 'projets').length : 0;
+    const parcoursUser = targetVideoUserId
+      ? getUserProfileTabSubmissions(targetVideoUserId, 'parcours').filter((s) => isOwner || s.status === 'APPROVED').length
+      : 0;
+    const projetsUser = targetVideoUserId
+      ? getUserProfileTabSubmissions(targetVideoUserId, 'projets').filter((s) => isOwner || s.status === 'APPROVED').length
+      : 0;
     return parcoursBase + parcoursUser + projetsBase + projetsUser > 0;
-  }, [getBaseItemsForCategory, isOwner, ownerUserId, submissionsVersion]);
+  }, [getBaseItemsForCategory, isOwner, targetVideoUserId, submissionsVersion]);
 
   // Si l'onglet initial (parcours) est vide mais que l'utilisateur a des vidéos dans Initiative personnelle (ou inversement), basculer automatiquement
   useEffect(() => {
-    if (!isOwner || !ownerUserId || hasManualTabChoiceRef.current) return;
-    const parcoursCount = getUserProfileTabSubmissions(ownerUserId, 'parcours').length;
-    const projetsCount = getUserProfileTabSubmissions(ownerUserId, 'projets').length;
+    if (!targetVideoUserId || hasManualTabChoiceRef.current) return;
+    if (!isOwner && !targetProtagonist?.isFirestoreMember) return;
+    const parcoursCount = getUserProfileTabSubmissions(targetVideoUserId, 'parcours').filter((s) => isOwner || s.status === 'APPROVED').length;
+    const projetsCount = getUserProfileTabSubmissions(targetVideoUserId, 'projets').filter((s) => isOwner || s.status === 'APPROVED').length;
     if (normalizedCategory === 'parcours' && parcoursCount === 0 && projetsCount > 0) {
       setActiveCategory('projets');
     } else if (normalizedCategory === 'projets' && projetsCount === 0 && parcoursCount > 0) {
       setActiveCategory('parcours');
     }
-  }, [isOwner, ownerUserId, normalizedCategory, submissionsVersion]);
+  }, [isOwner, targetProtagonist?.isFirestoreMember, targetVideoUserId, normalizedCategory, submissionsVersion]);
 
   const totalItemsInActiveCategory = activeCategoryItems.length;
 
@@ -802,16 +901,21 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         </button>
       )}
 
-      {/* 3. Messagerie (ouvre directement la messagerie) */}
+      {/* 3. Messagerie (en mode propriétaire : ouvre la messagerie ; en mode visiteur : ouvre la modale d'invitation) */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          onNavigate({ type: 'messaging' });
+          if (isOwner) {
+            onNavigate({ type: 'messaging' });
+          } else {
+            setInviteError(null);
+            setIsInviteModalOpen(true);
+          }
         }}
         className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
-        title="Messagerie"
-        aria-label="Messagerie"
+        title={isOwner ? 'Messagerie' : `Inviter ${userName} à échanger`}
+        aria-label={isOwner ? 'Messagerie' : `Inviter ${userName} à échanger`}
       >
         <MessageSquare className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
       </button>
@@ -844,7 +948,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         <ShareIcon className="w-4 h-4 text-[#FBF8F4]" />
       </button>
     </div>
-  ), [activeCategory, normalizedCategory, isOwner, onNavigate]);
+  ), [activeCategory, normalizedCategory, isOwner, userName, onNavigate]);
 
   // Partager la page entière du portrait (ouvre la modale des réseaux sociaux + copie de lien)
   const handleShareProfile = () => {
@@ -855,6 +959,31 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   // Partager la vidéo spécifique actuellement affichée
   const handleShareVideo = () => {
     setIsVideoCardShareModalOpen(true);
+  };
+
+  // Signaler la vidéo courante dans Firestore
+  const handleReportCurrentVideo = async () => {
+    if (!isAuthenticated || !currentUser) {
+      setShareToast('Connectez-vous pour signaler un contenu à la modération.');
+      setTimeout(() => setShareToast(null), 3000);
+      return;
+    }
+    try {
+      await submitVideoReport({
+        targetType: 'video',
+        targetId: currentSimulationItem?.id || protagonistId || 'portrait-video',
+        targetTitle: currentSimulationItem?.title || profileFullDisplayName || 'Vidéo Portrait',
+        reason: 'inappropriate',
+        reasonLabel: 'Signalement depuis le Portrait',
+        details: `Signalement transmis depuis le portrait de ${profileFullDisplayName || profileDisplayName}.`,
+        reportedBy: currentUser.name,
+      });
+      setShareToast("Signalement transmis à l'équipe de modération.");
+      setTimeout(() => setShareToast(null), 3000);
+    } catch {
+      setShareToast("Impossible d'enregistrer le signalement pour le moment.");
+      setTimeout(() => setShareToast(null), 3000);
+    }
   };
 
   // Question existentielle à laquelle répond la personne dans la vidéo
@@ -1079,8 +1208,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                     onReportVideo={
                       isCenter
                         ? () => {
-                            setShareToast("Vidéo signalée à la modération.");
-                            setTimeout(() => setShareToast(null), 2500);
+                            void handleReportCurrentVideo();
                           }
                         : undefined
                     }
@@ -1298,6 +1426,21 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             </div>
 
             <form onSubmit={handleSendInvite} className="space-y-2.5 text-xs">
+              {inviteError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium space-y-1.5">
+                  <p>{inviteError}</p>
+                  {!isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={() => void loginWithGoogle()}
+                      className="px-2.5 py-1 rounded-lg bg-[#A2482B] text-white text-[10px] font-bold cursor-pointer"
+                    >
+                      Se connecter avec Google
+                    </button>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="text-stone-800 font-semibold block mb-1 text-[11px]">
                   Motif :
@@ -1314,7 +1457,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => setInviteMotif(m.id as any)}
+                        onClick={() => setInviteMotif(m.id as InvitationMotif)}
                         className={`px-2.5 py-2 rounded-xl border text-left cursor-pointer transition-all text-[11px] font-semibold ${
                           isSel
                             ? 'bg-[#A2482B] text-white border-[#A2482B]'
@@ -1345,10 +1488,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <div className="flex gap-1.5 pt-1 border-t border-stone-200">
                 <button
                   type="submit"
-                  className="flex-1 py-2 bg-[#A2482B] hover:bg-[#8B3A20] text-white font-bold text-[11px] rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1"
+                  disabled={isSendingInvite}
+                  className="flex-1 py-2 bg-[#A2482B] hover:bg-[#8B3A20] disabled:opacity-50 text-white font-bold text-[11px] rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1"
                 >
                   <Send className="w-3 h-3" />
-                  <span>Envoyer</span>
+                  <span>{isSendingInvite ? 'Envoi...' : 'Envoyer'}</span>
                 </button>
                 <button 
                   type="button"
@@ -1387,8 +1531,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           setTimeout(() => setShareToast(null), 3000);
         }}
         onReport={() => {
-          setShareToast("Signalement transmis à l'équipe de modération.");
-          setTimeout(() => setShareToast(null), 3000);
+          void handleReportCurrentVideo();
         }}
       />
 

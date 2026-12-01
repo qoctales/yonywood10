@@ -18,8 +18,14 @@ import {
   PieChart
 } from 'lucide-react';
 import { ViewScreen, UserPurchaseOrder, UserProjectContribution, OrderStatus } from '../types';
-import { transactionService } from '../utils/transactionService';
-import { SERIES_POSTER_FILES } from '../data/seriesRegistry';
+import { transactionService, TRANSACTIONS_UPDATED_EVENT } from '../utils/transactionService';
+import {
+  getUserCoproductions,
+  COPRODUCTIONS_UPDATED_EVENT,
+  DEMO_SHARE_UNIT_FCFA,
+  formatFcfa,
+  type UserCoproductionEntry
+} from '../utils/coproductionService';
 
 interface TransactionsScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -39,16 +45,33 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'achats' | 'projets' | 'parts'>(initialTab);
   const [orders, setOrders] = useState<UserPurchaseOrder[]>([]);
   const [contributions, setContributions] = useState<UserProjectContribution[]>([]);
+  const [coproductions, setCoproductions] = useState<UserCoproductionEntry[]>(() =>
+    getUserCoproductions()
+  );
   const [confirmToast, setConfirmToast] = useState<string | null>(null);
 
-  // Charger les données depuis transactionService
+  // Charger les données depuis transactionService & coproductionService
   const loadData = () => {
     setOrders(transactionService.getOrders());
     setContributions(transactionService.getContributions());
+    setCoproductions(getUserCoproductions());
   };
 
   useEffect(() => {
     loadData();
+    const syncCoprods = () => setCoproductions(getUserCoproductions());
+    const syncTx = () => {
+      setOrders(transactionService.getOrders());
+      setContributions(transactionService.getContributions());
+    };
+    window.addEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoprods);
+    window.addEventListener(TRANSACTIONS_UPDATED_EVENT, syncTx);
+    window.addEventListener('storage', syncCoprods);
+    return () => {
+      window.removeEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoprods);
+      window.removeEventListener(TRANSACTIONS_UPDATED_EVENT, syncTx);
+      window.removeEventListener('storage', syncCoprods);
+    };
   }, []);
 
   const handleConfirmReceipt = (orderId: string) => {
@@ -111,31 +134,11 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
     }
   };
 
-  // Mock des parts acquises de coproductions
-  const sharesList = [
-    {
-      id: 'share-1',
-      seriesId: 'horizons-benin',
-      seriesTitle: 'Horizons ‹ › Benin',
-      sharesCount: 10,
-      sharesOnSale: 2,
-      acquiredPrice: 35,
-      currentValue: 42,
-      lastDividend: 4.80,
-      posterUrl: SERIES_POSTER_FILES['horizons-benin'].mainPosterUrl
-    },
-    {
-      id: 'share-2',
-      seriesId: 'paroles-de-terre',
-      seriesTitle: 'Paroles de Terre',
-      sharesCount: 4,
-      sharesOnSale: 0,
-      acquiredPrice: 40,
-      currentValue: 45,
-      lastDividend: 1.90,
-      posterUrl: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?auto=format&fit=crop&w=600&q=80'
-    }
-  ];
+  const totalSharesCount = coproductions.reduce((sum, item) => sum + item.sharesCount, 0);
+  const totalSharesValueFcfa = coproductions.reduce(
+    (sum, item) => sum + item.sharesCount * (item.unitAmountFcfa || DEMO_SHARE_UNIT_FCFA),
+    0
+  );
 
   return (
     <div className="w-full max-w-3xl mx-auto px-3 sm:px-6 py-2 sm:py-4 pb-20 sm:pb-24 pt-safe pb-safe h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col justify-between text-[#1C1917]">
@@ -398,54 +401,76 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
               <div>
                 <p className="text-xs text-white/75 uppercase tracking-wider font-semibold">Portefeuille Coproductions</p>
                 <h3 className="font-editorial text-2xl font-bold text-white mt-0.5">
-                  14 parts actives
+                  {totalSharesCount} {totalSharesCount > 1 ? 'parts actives' : 'part active'}
                 </h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-white/75">Valeur totale estimée</span>
+                <span className="text-xs text-white/75">Valeur engagée</span>
                 <p className="font-editorial text-xl font-bold text-[#FFE7A3]">
-                  600,00 €
+                  {formatFcfa(totalSharesValueFcfa)}
                 </p>
               </div>
             </div>
 
-            {/* Liste des séries dont le membre détient des parts */}
-            {sharesList.map((share) => (
-              <div 
-                key={share.id}
-                className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs flex items-center justify-between gap-3 hover:border-[#A2482B]/40 transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <img 
-                    src={share.posterUrl} 
-                    alt={share.seriesTitle} 
-                    className="w-12 h-14 object-cover rounded-xl border border-stone-200 shrink-0"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div>
-                    <h4 className="font-editorial text-base font-bold text-stone-900 leading-tight">
-                      {share.seriesTitle}
-                    </h4>
-                    <p className="text-xs text-stone-500 mt-0.5">
-                      <strong>{share.sharesCount} parts</strong> détenues · Valeur {share.currentValue} € / part
-                    </p>
-                    <p className="text-[11px] text-emerald-700 font-medium">
-                      + {share.lastDividend} € de dividende culturel reçu
-                    </p>
-                  </div>
+            {coproductions.length === 0 ? (
+              <div className="p-8 text-center bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
+                <PieChart className="w-10 h-10 text-stone-300 mx-auto" />
+                <p className="text-sm font-semibold text-stone-700">Aucune part de coproduction pour le moment</p>
+                <p className="text-xs text-stone-500 max-w-xs mx-auto">
+                  Soutenez une série depuis le Studio ou explorez le marché pour acquérir vos premières parts.
+                </p>
+                <div className="pt-2">
+                  <button
+                    onClick={() => onNavigate({ type: 'submit_story' })}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-semibold transition-all cursor-pointer"
+                  >
+                    <span>Ouvrir le Studio</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-
-                <button
-                  onClick={() => onNavigate({ type: 'marketplace' })}
-                  className="h-8 px-3 rounded-full bg-stone-100 hover:bg-[#A2482B] text-stone-700 hover:text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shrink-0"
-                  title="Voir sur le marché des productions"
-                >
-                  <span>Gérer</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
               </div>
-            ))}
+            ) : (
+              coproductions.map((share) => {
+                const unitAmount = share.unitAmountFcfa || DEMO_SHARE_UNIT_FCFA;
+                const totalRowAmount = share.sharesCount * unitAmount;
+                return (
+                  <div
+                    key={share.seriesId}
+                    className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs flex items-center justify-between gap-3 hover:border-[#A2482B]/40 transition-all"
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={share.posterUrl}
+                        alt={share.seriesTitle}
+                        className="w-12 h-14 object-cover rounded-xl border border-stone-200 shrink-0"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <div>
+                        <h4 className="font-editorial text-base font-bold text-stone-900 leading-tight">
+                          {share.seriesTitle}
+                        </h4>
+                        <p className="text-xs text-stone-500 mt-0.5">
+                          <strong>{share.sharesCount} {share.sharesCount > 1 ? 'parts' : 'part'}</strong> · {formatFcfa(unitAmount)} / part
+                        </p>
+                        <p className="text-[11px] text-emerald-700 font-medium">
+                          Total engagé : {formatFcfa(totalRowAmount)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onNavigate({ type: 'profile_coproductions' })}
+                      className="h-8 px-3 rounded-full bg-stone-100 hover:bg-[#A2482B] text-stone-700 hover:text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shrink-0"
+                      title="Gérer mes coproductions"
+                    >
+                      <span>Gérer</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
 
             {/* Raccourci vers le marché */}
             <div className="pt-2 text-center">

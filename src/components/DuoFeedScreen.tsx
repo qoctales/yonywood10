@@ -24,6 +24,12 @@ import {
 } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { getBlockedVideoIds } from '../utils/blockedContent';
+import {
+  getDuoWatchProgress,
+  updateDuoWatchProgress,
+  USER_PREFERENCES_UPDATED_EVENT,
+  type DuoWatchProgressMap
+} from '../utils/userPreferencesService';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { resolveCanonicalSeriesId, resolveSeriesById, isHiddenLegacySeriesId } from '../data/seriesRegistry';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_PERSPECTIVE, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
@@ -31,20 +37,9 @@ import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 
 const SHOW_TOP_STORIES_BANNER = false;
 const MIN_EVAL_WATCH_SECONDS = 5;
-const DUO_WATCH_STORAGE_KEY = 'yonywood_duo_watch_progress';
-
-type DuoWatchProgressMap = Record<string, { a: number; b: number }>;
 
 function loadDuoWatchProgress(): DuoWatchProgressMap {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = localStorage.getItem(DUO_WATCH_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
+  return getDuoWatchProgress();
 }
 
 interface DuoFeedScreenProps {
@@ -119,8 +114,21 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
 
   useEffect(() => {
     const handleBlocked = () => setBlockedIds(getBlockedVideoIds());
+    const handlePrefsUpdated = () => {
+      setBlockedIds(getBlockedVideoIds());
+      const remoteProgress = getDuoWatchProgress();
+      setWatchProgressByDuo((prev) => {
+        const merged = { ...prev, ...remoteProgress };
+        watchProgressRef.current = merged;
+        return merged;
+      });
+    };
     window.addEventListener('yonywood_video_blocked', handleBlocked);
-    return () => window.removeEventListener('yonywood_video_blocked', handleBlocked);
+    window.addEventListener(USER_PREFERENCES_UPDATED_EVENT, handlePrefsUpdated);
+    return () => {
+      window.removeEventListener('yonywood_video_blocked', handleBlocked);
+      window.removeEventListener(USER_PREFERENCES_UPDATED_EVENT, handlePrefsUpdated);
+    };
   }, []);
 
   // 1. Filtrer les Duos
@@ -361,13 +369,9 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
             };
             const next = { ...prev, [activeDuoId]: updatedEntry };
             watchProgressRef.current = next;
-            if (now - lastSavedMs >= 1000) {
+            if (now - lastSavedMs >= 5000) {
               lastSavedMs = now;
-              try {
-                localStorage.setItem(DUO_WATCH_STORAGE_KEY, JSON.stringify(next));
-              } catch {
-                // ignore quota errors
-              }
+              updateDuoWatchProgress(next, true);
             }
             return next;
           });
@@ -378,11 +382,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
 
     return () => {
       clearInterval(interval);
-      try {
-        localStorage.setItem(DUO_WATCH_STORAGE_KEY, JSON.stringify(watchProgressRef.current));
-      } catch {
-        // ignore quota errors
-      }
+      updateDuoWatchProgress(watchProgressRef.current, true);
     };
   }, [isPlaying, activeDuoId, slideIndex]);
 

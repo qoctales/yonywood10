@@ -67,6 +67,8 @@ import {
   getCountryFlagUrl
 } from '../data/explorerTopicsData';
 import { celestialAudio } from '../utils/celestialAudio';
+import { cachePreviewAffiliationPerson } from '../utils/publicProfileService';
+import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../utils/evaluationService';
 import { DimensionIcon } from './DimensionIcon';
 import { 
   DIMENSIONS, 
@@ -540,12 +542,19 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
     setSwipeTouchEndX(null);
   };
 
-  // Synchronisation de la résonance
+  // Synchronisation de la résonance (Firestore prioritaire, sinon cache local)
   const currentPersonForResonance = modalPerson || (heritageMode === 'swipe' ? currentSwipePerson : null);
   useEffect(() => {
-    if (currentPersonForResonance) {
+    if (!currentPersonForResonance) return;
+    const storyId = `story-${currentPersonForResonance.id}`;
+    const loadResonance = () => {
+      const remote = getStoryEvaluation(storyId);
+      if (remote) {
+        setPersonResonancePct(remote.percentage);
+        return;
+      }
       try {
-        const stored = localStorage.getItem(`yonywood_resonance_story-${currentPersonForResonance.id}`);
+        const stored = localStorage.getItem(`yonywood_resonance_${storyId}`);
         if (stored) {
           const val = parseInt(stored, 10);
           setPersonResonancePct(isNaN(val) ? null : val);
@@ -555,7 +564,10 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
       } catch {
         setPersonResonancePct(null);
       }
-    }
+    };
+    loadResonance();
+    window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
+    return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
   }, [currentPersonForResonance]);
 
   // Commande vidéo 9:16
@@ -579,11 +591,7 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
 
   const handleOpenUniverse = (person: AffiliationPerson) => {
     celestialAudio.playRevealDeep();
-    try {
-      localStorage.setItem(`yonywood_person_${person.id}`, JSON.stringify(person));
-    } catch {
-      // noop
-    }
+    cachePreviewAffiliationPerson(person);
     setModalPerson(null);
     setIsPlaying(false);
     setIsResonanceModalOpen(false);

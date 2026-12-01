@@ -654,7 +654,7 @@ export interface ReportItem {
   reason: 'inappropriate' | 'copyright' | 'violence' | 'misinformation' | 'other';
   reasonLabel: string;
   details?: string;
-  targetType: 'duo' | 'series' | 'episode';
+  targetType: 'video' | 'duo' | 'protagonist' | 'series' | 'episode';
   targetId: string;
   targetTitle: string;
   reportedBy: string;

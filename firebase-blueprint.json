@@ -425,6 +425,732 @@
         }
       },
       "required": ["userId", "type", "name", "phoneWhatsApp", "createdAt"]
+    },
+    "ExchangeInvitation": {
+      "title": "ExchangeInvitation",
+      "description": "Demande d'échange entre deux membres Gbadoo avant ouverture d'un fil de messagerie",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "recipientAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "motif": {
+          "type": "string",
+          "enum": ["coprod", "savoir_faire", "collab", "question"]
+        },
+        "motifLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "DECLINED"]
+        },
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderId", "senderName", "recipientId", "recipientName", "motif", "motifLabel", "message", "status", "createdAt", "updatedAt"]
+    },
+    "MessageThread": {
+      "title": "MessageThread",
+      "description": "Fil de messagerie privé entre deux participants identifiés",
+      "type": "object",
+      "properties": {
+        "participantAId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantAName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "participantAAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "participantBId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantBName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "participantBAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "invitationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["participantAId", "participantAName", "participantBId", "participantBName", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ThreadMessage": {
+      "title": "ThreadMessage",
+      "description": "Message individuel appartenant à un fil de messagerie privé",
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["threadId", "senderId", "recipientId", "text", "createdAt"]
+    },
+    "Cooptation": {
+      "title": "Cooptation",
+      "description": "Recommandation d'un nouveau membre pour une série avec suivi de filiation",
+      "type": "object",
+      "properties": {
+        "seriesId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "seriesTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "referentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "referentAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "recommendedPersonName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "recommendedPersonEmail": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "recommendedPersonProfile": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "proposedRole": {
+          "type": "string",
+          "enum": ["membre_coopte", "acteur_documentaire", "egerie", "distributeur_communautaire"]
+        },
+        "motivation": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["EN_ATTENTE", "VALIDEE", "REFUSEE"]
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "reviewerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "filiationPercent": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seriesId", "seriesTitle", "referentId", "referentName", "recommendedPersonName", "proposedRole", "status", "filiationPercent", "createdAt", "updatedAt"]
+    },
+    "StoryEvaluation": {
+      "title": "StoryEvaluation",
+      "description": "Évaluation de résonance d'un récit par un membre connecté",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "topicId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "authenticity": {
+          "type": "number"
+        },
+        "relevance": {
+          "type": "number"
+        },
+        "impact": {
+          "type": "number"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "storyId", "authenticity", "relevance", "impact", "percentage", "createdAt", "updatedAt"]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Préférences d'écoute, progression de visionnage et contenus masqués d'un utilisateur",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "blockedVideoIds": {
+          "type": "array",
+          "description": "Liste bornée des identifiants vidéo masqués (max 200)"
+        },
+        "duoWatchProgress": {
+          "type": "object",
+          "description": "Temps cumulé de visionnage par duo (clés duoId -> { a, b })"
+        },
+        "isMutedFourFaces": {
+          "type": "boolean"
+        },
+        "pushNewMessage": {
+          "type": "boolean"
+        },
+        "messagePreview": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "blockedVideoIds", "createdAt", "updatedAt"]
+    },
+    "MarketplaceOrder": {
+      "title": "MarketplaceOrder",
+      "description": "Commande de produit ou service sur le réseau Gbadoo",
+      "type": "object",
+      "properties": {
+        "buyerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sellerPhoto": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["produit", "service"]
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "orderDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["COMMANDE_PASSEE", "COMMANDE_CONFIRMEE", "EN_PREPARATION", "EXPEDIEE", "RECUE", "TERMINEE", "PROBLEME_SIGNALE"]
+        },
+        "deliveryInfo": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "trackingNumber": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "buyerNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Historique des transitions de commande (max 30 entrées)"
+        },
+        "issueReported": {
+          "type": "object",
+          "description": "Détails du litige éventuel"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["buyerId", "sellerId", "sellerName", "itemTitle", "itemType", "categoryLabel", "orderDate", "amount", "currency", "quantity", "status", "statusHistory", "createdAt", "updatedAt"]
+    },
+    "ProjectContribution": {
+      "title": "ProjectContribution",
+      "description": "Contribution participative à un projet et suivi de contrepartie",
+      "type": "object",
+      "properties": {
+        "contributorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "projectOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectOwnerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "projectOwnerPhoto": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "amount": {
+          "type": "number"
+        },
+        "nature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONTRIBUTION_EFFECTUEE", "CONTREPARTIE_A_VENIR", "CONTREPARTIE_EN_COURS", "CONTREPARTIE_ATTRIBUEE", "CONTREPARTIE_SANS", "PROBLEME_SIGNALE"]
+        },
+        "counterpart": {
+          "type": "object",
+          "description": "Contrepartie associée à la contribution"
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Historique des états de contrepartie (max 30 entrées)"
+        },
+        "issueReported": {
+          "type": "object",
+          "description": "Détails d'une réclamation éventuelle"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["contributorId", "projectId", "projectTitle", "projectOwnerId", "projectOwnerName", "date", "amount", "nature", "status", "statusHistory", "createdAt", "updatedAt"]
+    },
+    "LineageInvitation": {
+      "title": "LineageInvitation",
+      "description": "Invitation de rattachement ascendant ou descendant sur la frise généalogique",
+      "type": "object",
+      "properties": {
+        "fromUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUserName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fromUserAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "toUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toUserName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "toUserAvatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "toUserEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "relationType": {
+          "type": "string",
+          "enum": ["ASCENDANT", "DESCENDANT"]
+        },
+        "relationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "ACCEPTED", "DECLINED"]
+        },
+        "acceptedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fromUserId", "fromUserName", "toUserName", "relationType", "relationLabel", "status", "createdAt", "updatedAt"]
+    },
+    "BackOfficeApplication": {
+      "title": "BackOfficeApplication",
+      "description": "Dossier de candidature suivi par le comité éditorial",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "candidateName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "candidatePhoto": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "documentaryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "documentaryTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "universeGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "territory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "submittedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "assignedReviewer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "videoDuration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "technicalStatus": {
+          "type": "string",
+          "enum": ["VALIDE", "EN_ATTENTE", "REVISION_REQUISE"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NOUVELLES", "CONTROLE_TECHNIQUE", "AVIS_FORET", "COMITE", "REVISIONS", "APPROUVEES", "PUBLIEES"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "candidateName", "documentaryId", "documentaryTitle", "universeGroup", "territory", "submittedDate", "assignedReviewer", "videoDuration", "technicalStatus", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Entrée immuable du journal d'audit du Back-Office Central",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "module": {
+          "type": "string",
+          "enum": ["USERS", "HERITAGE", "SERIES", "PRODUCTEURS", "COOPTATIONS", "PUBLICITE", "FINANCES", "MODERATION", "CONFIGURATION"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targetTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "justification": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorUid", "authorName", "authorEmail", "authorRole", "module", "action", "targetId", "targetTitle", "createdAt"]
+    },
+    "AdminDataset": {
+      "title": "AdminDataset",
+      "description": "Jeu de données structurées du Back-Office Central (thématiques, enveloppes, producteurs, campagnes, finances)",
+      "type": "object",
+      "properties": {
+        "datasetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "items": {
+          "type": "array",
+          "description": "Liste structurée des enregistrements du module administratif"
+        },
+        "platformFee": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["datasetId", "updatedByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -455,6 +1181,54 @@
     "/participations/{participationId}": {
       "schema": "Participation",
       "description": "Candidatures citoyennes (effigies, entreprises, coproducteurs)"
+    },
+    "/exchange_invitations/{invitationId}": {
+      "schema": "ExchangeInvitation",
+      "description": "Invitations d'échange envoyées entre membres avant ouverture d'un fil"
+    },
+    "/message_threads/{threadId}": {
+      "schema": "MessageThread",
+      "description": "Salons de discussion privés entre deux membres"
+    },
+    "/message_threads/{threadId}/messages/{messageId}": {
+      "schema": "ThreadMessage",
+      "description": "Messages d'un salon privé (sous-collection protégée par Master Gate)"
+    },
+    "/cooptations/{cooptationId}": {
+      "schema": "Cooptation",
+      "description": "Recommandations de cooptation soumises au comité éditorial"
+    },
+    "/story_evaluations/{evalId}": {
+      "schema": "StoryEvaluation",
+      "description": "Évaluations de résonance enregistrées par utilisateur et récit"
+    },
+    "/user_preferences/{userId}": {
+      "schema": "UserPreference",
+      "description": "Préférences privées d'écoute, progression duo et vidéos bloquées"
+    },
+    "/marketplace_orders/{orderId}": {
+      "schema": "MarketplaceOrder",
+      "description": "Commandes de produits et services entre membres"
+    },
+    "/project_contributions/{contributionId}": {
+      "schema": "ProjectContribution",
+      "description": "Contributions aux initiatives de la communauté et contreparties"
+    },
+    "/lineage_invitations/{invitationId}": {
+      "schema": "LineageInvitation",
+      "description": "Invitations de lien généalogique entre membres Gbadoo"
+    },
+    "/backoffice_applications/{appId}": {
+      "schema": "BackOfficeApplication",
+      "description": "Dossiers de candidatures éditoriales suivis par le comité"
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": "AdminAuditLog",
+      "description": "Journal d'audit immuable des actions d'administration"
+    },
+    "/admin_datasets/{datasetId}": {
+      "schema": "AdminDataset",
+      "description": "Jeux de données structurées des modules du Back-Office Central"
     }
   }
 }

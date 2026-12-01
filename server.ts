@@ -51,9 +51,9 @@ const inMemoryPledges: any[] = [];
 const inMemoryMessages: any[] = [];
 const inMemoryThreads: any[] = [];
 const inMemoryUsers: Map<string, any> = new Map([
-  ['qoctales@gmail.com', {
+  ['romeoeshe@gmail.com', {
     id: 'usr-admin-romeo',
-    email: 'qoctales@gmail.com',
+    email: 'romeoeshe@gmail.com',
     name: 'Romeo Nonvide',
     firstName: 'Romeo',
     lastName: 'Nonvide',
@@ -117,6 +117,12 @@ io.on('connection', (socket) => {
 });
 
 app.use(cors());
+app.use((_req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -448,8 +454,8 @@ app.get('/api/uploads/videos/:filename', (req: Request, res: Response) => {
     res.status(400).json({ error: 'Nom de fichier invalide.' });
     return;
   }
-  const filePath = path.join(VIDEO_UPLOADS_DIR, safeName);
-  if (!fs.existsSync(filePath)) {
+  const filePath = path.resolve(VIDEO_UPLOADS_DIR, safeName);
+  if (!filePath.startsWith(`${VIDEO_UPLOADS_DIR}${path.sep}`) || !fs.existsSync(filePath)) {
     res.status(404).end();
     return;
   }
@@ -548,8 +554,8 @@ app.get('/api/uploads/images/:filename', (req: Request, res: Response) => {
     res.status(400).json({ error: 'Nom de fichier invalide.' });
     return;
   }
-  const filePath = path.join(IMAGE_UPLOADS_DIR, safeName);
-  if (!fs.existsSync(filePath)) {
+  const filePath = path.resolve(IMAGE_UPLOADS_DIR, safeName);
+  if (!filePath.startsWith(`${IMAGE_UPLOADS_DIR}${path.sep}`) || !fs.existsSync(filePath)) {
     res.status(404).end();
     return;
   }
@@ -1479,7 +1485,7 @@ app.post('/api/auth/register', (req: Request, res: Response) => {
     name: `${firstName || ''} ${lastName || ''}`.trim() || cleanEmail.split('@')[0],
     firstName: firstName || cleanEmail.split('@')[0],
     lastName: lastName || '',
-    role: cleanEmail === 'qoctales@gmail.com' ? 'ADMIN' : 'USER',
+    role: cleanEmail === 'romeoeshe@gmail.com' ? 'ADMIN' : 'USER',
     sharesCount: 10,
     messagePermission: 'all',
     pushNewMessage: true,
@@ -1509,7 +1515,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
       email: cleanEmail,
       name: cleanEmail.split('@')[0],
       firstName: cleanEmail.split('@')[0],
-      role: cleanEmail === 'qoctales@gmail.com' ? 'ADMIN' : 'USER',
+      role: cleanEmail === 'romeoeshe@gmail.com' ? 'ADMIN' : 'USER',
       sharesCount: 10,
       createdAt: new Date().toISOString().split('T')[0],
     };
@@ -1525,7 +1531,7 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
 app.get('/api/auth/me', (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    res.json(inMemoryUsers.get('qoctales@gmail.com') || null);
+    res.json(inMemoryUsers.get('romeoeshe@gmail.com') || null);
     return;
   }
   for (const user of inMemoryUsers.values()) {
@@ -1534,7 +1540,7 @@ app.get('/api/auth/me', (req: Request, res: Response) => {
       return;
     }
   }
-  res.json(inMemoryUsers.get('qoctales@gmail.com') || null);
+  res.json(inMemoryUsers.get('romeoeshe@gmail.com') || null);
 });
 
 app.put('/api/auth/preferences', (req: Request, res: Response) => {

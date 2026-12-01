@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { UserCheck, X, Check, ArrowRight, ShieldCheck, Heart } from 'lucide-react';
+import { UserCheck, X, Check, ArrowRight, ShieldCheck, AlertCircle, LogIn } from 'lucide-react';
 import { DOCUMENTARIES } from '../data/mockData';
 import { resolveCanonicalSeriesId } from '../data/seriesRegistry';
+import { useAuth } from '../services/authContext';
+import { submitCooptation, CooptationProposedRole } from '../utils/communityGovernanceService';
 
 interface CooptationModalProps {
   isOpen: boolean;
@@ -16,53 +18,69 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
   defaultSeriesId,
   onSuccess
 }) => {
+  const { currentUser, isAuthenticated, loginWithGoogle } = useAuth();
   const initialSeriesId = (defaultSeriesId ? (resolveCanonicalSeriesId(defaultSeriesId) || defaultSeriesId) : null) || DOCUMENTARIES[0]?.id || 'modernite-tradition';
   const [selectedSeriesId, setSelectedSeriesId] = useState(initialSeriesId);
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
-  const [proposedRole, setProposedRole] = useState<'membre_coopte' | 'acteur_documentaire' | 'egerie' | 'distributeur_communautaire'>('membre_coopte');
+  const [proposedRole, setProposedRole] = useState<CooptationProposedRole>('membre_coopte');
   const [motivation, setMotivation] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const currentSeries = DOCUMENTARIES.find(d => d.id === selectedSeriesId) || DOCUMENTARIES[0];
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!candidateName.trim()) return;
+  const handleCloseModal = () => {
+    setSubmitted(false);
+    setErrorMsg(null);
+    setCandidateName('');
+    setCandidateEmail('');
+    setMotivation('');
+    onClose();
+  };
 
-    // Persister dans le stockage d'administration de cooptation
-    try {
-      const existingCoopts = JSON.parse(localStorage.getItem('yonywood_admin_data_cooptations') || '[]');
-      const newCoopt = {
-        id: `coopt-${Date.now()}`,
-        seriesId: selectedSeriesId,
-        seriesTitle: currentSeries.title,
-        referentId: 'user-current',
-        referentName: 'Romeo Nonvide (Moi-même)',
-        referentAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-        recommendedPersonName: candidateName.trim(),
-        recommendedPersonEmail: candidateEmail.trim() || 'candidat@gbadoo.org',
-        recommendedPersonAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-        recommendationDate: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
-        status: 'EN_ATTENTE',
-        motivation: motivation.trim() || 'Recommandation basée sur la transmission et l\'authenticité du récit.',
-        filiationRate: 2
-      };
-      localStorage.setItem('yonywood_admin_data_cooptations', JSON.stringify([newCoopt, ...existingCoopts]));
-    } catch {
-      // ignore
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!candidateName.trim() || isSubmitting) return;
+
+    if (!isAuthenticated || !currentUser) {
+      setErrorMsg('Veuillez vous connecter avec Google pour soumettre une cooptation.');
+      return;
     }
 
-    setSubmitted(true);
-    if (onSuccess) onSuccess();
+    setErrorMsg(null);
+    setIsSubmitting(true);
+    try {
+      await submitCooptation({
+        seriesId: selectedSeriesId,
+        seriesTitle: currentSeries?.title || 'Série Gbadoo',
+        referentName: currentUser.name,
+        referentAvatar: currentUser.avatarUrl,
+        recommendedPersonName: candidateName.trim(),
+        recommendedPersonEmail: candidateEmail.trim() || undefined,
+        proposedRole,
+        motivation:
+          motivation.trim() ||
+          "Recommandation basée sur la transmission et l'authenticité du récit.",
+      });
+      setSubmitted(true);
+      onSuccess?.();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Impossible d'enregistrer cette cooptation."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div 
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0A09]/85 animate-in fade-in duration-200"
-      onClick={onClose}
+      onClick={handleCloseModal}
     >
       <div 
         className="relative w-full max-w-lg bg-[#1C1917] text-white rounded-3xl border border-white/25 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
@@ -85,7 +103,8 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            type="button"
+            onClick={handleCloseModal}
             className="w-8 h-8 rounded-full bg-[#1C1917] hover:bg-[#A2482B] text-white flex items-center justify-center transition-colors cursor-pointer border border-white/20"
           >
             <X className="w-4 h-4" />
@@ -94,7 +113,38 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
 
         {/* Corps */}
         <div className="p-5 sm:p-6 overflow-y-auto">
-          {submitted ? (
+          {!isAuthenticated || !currentUser ? (
+            <div className="text-center py-6 space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-full bg-[#A2482B]/20 border border-[#A2482B]/40 text-[#FFE7A3] flex items-center justify-center">
+                <UserCheck className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
+                <h4 className="font-editorial text-lg font-bold text-white">
+                  Connexion requise pour coopter
+                </h4>
+                <p className="text-xs text-white/75 max-w-sm mx-auto leading-relaxed">
+                  Connectez-vous à votre compte Gbadoo pour enregistrer officiellement votre recommandation et activer votre filiation de 2 %.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => void loginWithGoogle()}
+                  className="px-5 py-2.5 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-all"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Se connecter avec Google</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 text-xs font-medium cursor-pointer transition-all"
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+          ) : submitted ? (
             <div className="text-center py-8 space-y-4">
               <div className="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 flex items-center justify-center">
                 <Check className="w-7 h-7" />
@@ -104,7 +154,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
                   Recommandation enregistrée
                 </h4>
                 <p className="text-xs text-white/80 max-w-sm mx-auto leading-relaxed">
-                  Votre proposition d'intégrer <strong className="text-white">{candidateName}</strong> à la série <strong className="text-[#FFE7A3]">{currentSeries.title}</strong> a été transmise aux responsables éditoriaux.
+                  Votre proposition d'intégrer <strong className="text-white">{candidateName}</strong> à la série <strong className="text-[#FFE7A3]">{currentSeries?.title || 'Gbadoo'}</strong> a été transmise aux responsables éditoriaux.
                 </p>
               </div>
 
@@ -120,7 +170,8 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
 
               <div className="pt-4">
                 <button
-                  onClick={onClose}
+                  type="button"
+                  onClick={handleCloseModal}
                   className="px-6 py-2.5 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-semibold cursor-pointer transition-all"
                 >
                   Fermer
@@ -129,6 +180,13 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               {/* Sélecteur de série */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-white/85 block">
@@ -183,7 +241,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
                 </label>
                 <select
                   value={proposedRole}
-                  onChange={(e) => setProposedRole(e.target.value as any)}
+                  onChange={(e) => setProposedRole(e.target.value as CooptationProposedRole)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#0C0A09]/75 border border-white/20 text-white text-xs focus:outline-none focus:border-[#FFE7A3]"
                 >
                   <option value="membre_coopte">Membre coopté (témoignage et transmission)</option>
@@ -210,7 +268,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
               <div className="pt-2 flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleCloseModal}
                   className="px-4 py-2 rounded-full bg-[#0C0A09]/70 text-white/85 hover:text-white text-xs font-medium cursor-pointer"
                 >
                   Annuler
@@ -218,10 +276,10 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
 
                 <button
                   type="submit"
-                  disabled={!candidateName.trim()}
+                  disabled={!candidateName.trim() || isSubmitting}
                   className="px-6 py-2 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                 >
-                  <span>Soumettre la cooptation</span>
+                  <span>{isSubmitting ? 'Envoi...' : 'Soumettre la cooptation'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

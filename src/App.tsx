@@ -9,6 +9,7 @@ import { BeninMotifWatermark } from './components/shared/BeninMotifWatermark';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { markPlatformOnboardingSeen } from './components/PlatformOnboardingScreen';
 import { useAuth } from './services/authContext';
+import { auth } from './services/firebase';
 import { SHOW_FINANCIAL_SCREENS, SHOW_PORTRAIT_IN_BAR } from './config/flags';
 import {
   normalizeSelectedSeriesList,
@@ -336,7 +337,7 @@ export default function App() {
     const socketEndpoint = import.meta.env.VITE_API_BASE_URL || (typeof window !== 'undefined' ? window.location.origin : '');
     const socket = io(socketEndpoint, {
       path: '/socket.io',
-      auth: { token: localStorage.getItem('yonywood_auth_token') },
+      auth: { uid: auth.currentUser?.uid || undefined },
       reconnectionAttempts: 3,
       timeout: 5000,
     });

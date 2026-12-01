@@ -19,6 +19,13 @@ import {
   OperationType
 } from './firebase';
 import { startUserVideosSync, stopUserVideosSync } from '../utils/userVideoService';
+import { startCoproductionsSync, stopCoproductionsSync } from '../utils/coproductionService';
+import { startPublicProfilesSync, stopPublicProfilesSync } from '../utils/publicProfileService';
+import { startMessagingSync, stopMessagingSync } from '../utils/messagingService';
+import { startEvaluationsSync, stopEvaluationsSync } from '../utils/evaluationService';
+import { startUserPreferencesSync, stopUserPreferencesSync } from '../utils/userPreferencesService';
+import { startTransactionsSync, stopTransactionsSync } from '../utils/transactionService';
+import { startLineageInvitationsSync, stopLineageInvitationsSync } from '../utils/lineageService';
 
 const BOOTSTRAP_ADMIN_EMAIL = 'romeoeshe@gmail.com';
 
@@ -235,6 +242,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!firebaseUser) {
         stopUserVideosSync();
+        stopCoproductionsSync();
+        stopPublicProfilesSync();
+        stopMessagingSync();
+        stopEvaluationsSync();
+        stopUserPreferencesSync();
+        stopTransactionsSync();
+        stopLineageInvitationsSync();
         setCurrentUser(null);
         setAuthReady(true);
         return;
@@ -275,6 +289,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       startUserVideosSync(firebaseUser.uid, firebaseUser.email, firebaseUser.emailVerified);
+      startCoproductionsSync(firebaseUser.uid);
+      startPublicProfilesSync(firebaseUser.uid);
+      startMessagingSync(firebaseUser.uid);
+      startEvaluationsSync(firebaseUser.uid);
+      startUserPreferencesSync(firebaseUser.uid);
+      startTransactionsSync(firebaseUser.uid);
+      startLineageInvitationsSync(firebaseUser.uid);
     });
 
     return () => {
@@ -284,6 +305,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profileUnsubRef.current = null;
       }
       stopUserVideosSync();
+      stopCoproductionsSync();
+      stopPublicProfilesSync();
+      stopMessagingSync();
+      stopEvaluationsSync();
+      stopUserPreferencesSync();
+      stopTransactionsSync();
+      stopLineageInvitationsSync();
     };
   }, []);
 
@@ -414,6 +442,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async (): Promise<void> => {
     stopUserVideosSync();
+    stopCoproductionsSync();
+    stopPublicProfilesSync();
+    stopMessagingSync();
+    stopEvaluationsSync();
+    stopUserPreferencesSync();
+    stopTransactionsSync();
+    stopLineageInvitationsSync();
     await signOut(auth);
   };
 

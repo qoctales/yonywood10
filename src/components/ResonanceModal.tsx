@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Award, X, Check } from 'lucide-react';
-import { StoryResonanceRating } from '../types';
+import {
+  getStoryEvaluation,
+  saveStoryEvaluation,
+  EVALUATIONS_UPDATED_EVENT
+} from '../utils/evaluationService';
 
 interface ResonanceModalProps {
   isOpen: boolean;
@@ -31,77 +35,75 @@ export const ResonanceModal: React.FC<ResonanceModalProps> = ({
   // Score global calculé à partir des 3 critères (moyenne centrée)
   const overallPercentage = Math.round((authenticity + relevance + impact) / 3);
 
-  // Charger les notes existantes si disponibles
+  // Charger les notes existantes (Firestore en priorité, sinon stockage local)
   useEffect(() => {
     if (!isOpen) return;
 
-    try {
-      const storedObj = localStorage.getItem(`yonywood_resonance_detail_${storyId}`);
-      if (storedObj) {
-        const parsed = JSON.parse(storedObj);
-        if (typeof parsed.authenticity === 'number') setAuthenticity(parsed.authenticity);
-        if (typeof parsed.relevance === 'number') setRelevance(parsed.relevance);
-        if (typeof parsed.impact === 'number') setImpact(parsed.impact);
+    const loadRatings = () => {
+      const remote = getStoryEvaluation(storyId);
+      if (remote) {
+        setAuthenticity(remote.authenticity);
+        setRelevance(remote.relevance);
+        setImpact(remote.impact);
         return;
       }
 
-      const storedScore = localStorage.getItem(`yonywood_resonance_${storyId}`);
-      if (storedScore) {
-        const val = parseInt(storedScore, 10);
-        if (!isNaN(val)) {
-          setAuthenticity(val);
-          setRelevance(val);
-          setImpact(val);
+      try {
+        const storedObj = localStorage.getItem(`yonywood_resonance_detail_${storyId}`);
+        if (storedObj) {
+          const parsed = JSON.parse(storedObj);
+          if (typeof parsed.authenticity === 'number') setAuthenticity(parsed.authenticity);
+          if (typeof parsed.relevance === 'number') setRelevance(parsed.relevance);
+          if (typeof parsed.impact === 'number') setImpact(parsed.impact);
           return;
         }
+
+        const storedScore = localStorage.getItem(`yonywood_resonance_${storyId}`);
+        if (storedScore) {
+          const val = parseInt(storedScore, 10);
+          if (!isNaN(val)) {
+            setAuthenticity(val);
+            setRelevance(val);
+            setImpact(val);
+            return;
+          }
+        }
+
+        if (typeof initialPercentage === 'number') {
+          setAuthenticity(initialPercentage);
+          setRelevance(initialPercentage);
+          setImpact(initialPercentage);
+          return;
+        }
+      } catch {
+        // noop
       }
 
-      if (typeof initialPercentage === 'number') {
-        setAuthenticity(initialPercentage);
-        setRelevance(initialPercentage);
-        setImpact(initialPercentage);
-        return;
-      }
-    } catch {
-      // noop
-    }
+      setAuthenticity(50);
+      setRelevance(50);
+      setImpact(50);
+    };
 
-    // Par défaut : 50%
-    setAuthenticity(50);
-    setRelevance(50);
-    setImpact(50);
+    loadRatings();
+    window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadRatings);
+    return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadRatings);
   }, [isOpen, storyId, initialPercentage]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.MouseEvent) => {
     e.stopPropagation();
-    
-    const ratingObj: StoryResonanceRating = {
+
+    void saveStoryEvaluation({
       storyId,
       topicId,
-      percentage: overallPercentage,
-      ratings: {
-        authenticity: Math.round(authenticity / 20) || 1,
-        relevance: Math.round(relevance / 20) || 1,
-        impact: Math.round(impact / 20) || 1
-      },
-      createdAt: new Date().toISOString()
-    };
-
-    try {
-      localStorage.setItem(`yonywood_resonance_${storyId}`, overallPercentage.toString());
-      localStorage.setItem(
-        `yonywood_resonance_detail_${storyId}`,
-        JSON.stringify({ authenticity, relevance, impact })
-      );
-      const stored = localStorage.getItem('yonywood_story_ratings') || '[]';
-      const arr: StoryResonanceRating[] = JSON.parse(stored);
-      arr.push(ratingObj);
-      localStorage.setItem('yonywood_story_ratings', JSON.stringify(arr));
-    } catch {
-      // noop
-    }
+      authenticity,
+      relevance,
+      impact,
+      percentage: overallPercentage
+    }).catch(() => {
+      // Déjà journalisé par handleFirestoreError
+    });
 
     setIsSubmitted(true);
     if (onRatingSubmitted) {

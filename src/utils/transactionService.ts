@@ -1,4 +1,19 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  type Unsubscribe
+} from 'firebase/firestore';
 import { UserPurchaseOrder, UserProjectContribution, OrderStatus, ContributionStatus } from '../types';
+import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+
+export const TRANSACTIONS_UPDATED_EVENT = 'yonywood:transactions-updated';
 
 const ORDERS_STORAGE_KEY = 'yonywood_user_orders';
 const CONTRIBUTIONS_STORAGE_KEY = 'yonywood_user_contributions';
@@ -147,12 +162,220 @@ export const INITIAL_MOCK_CONTRIBUTIONS: UserProjectContribution[] = [
   }
 ];
 
+function sanitizeDocId(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
+  return cleaned || `tx-${Date.now().toString(36)}`;
+}
+
+function nowFormatted(): string {
+  return new Date().toISOString().replace('T', ' ').slice(0, 16);
+}
+
+function notifyTransactionsUpdated(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(TRANSACTIONS_UPDATED_EVENT));
+  }
+}
+
+function mapFirestoreOrder(id: string, raw: Record<string, unknown>): UserPurchaseOrder {
+  const createdMs = raw.createdAt instanceof Timestamp ? raw.createdAt.toMillis() : Date.now();
+  return {
+    id,
+    itemTitle: typeof raw.itemTitle === 'string' ? raw.itemTitle : 'Création Gbadoo',
+    itemType: raw.itemType === 'service' ? 'service' : 'produit',
+    categoryLabel: typeof raw.categoryLabel === 'string' ? raw.categoryLabel : 'Marketplace',
+    sellerId: typeof raw.sellerId === 'string' ? raw.sellerId : 'unknown',
+    sellerName: typeof raw.sellerName === 'string' ? raw.sellerName : 'Artisan Gbadoo',
+    sellerPhoto: typeof raw.sellerPhoto === 'string' ? raw.sellerPhoto : undefined,
+    orderDate:
+      typeof raw.orderDate === 'string'
+        ? raw.orderDate
+        : new Date(createdMs).toISOString().split('T')[0],
+    amount: typeof raw.amount === 'number' ? raw.amount : 0,
+    currency: typeof raw.currency === 'string' ? raw.currency : '€',
+    quantity: typeof raw.quantity === 'number' ? raw.quantity : 1,
+    status: (typeof raw.status === 'string' ? raw.status : 'COMMANDE_PASSEE') as OrderStatus,
+    statusHistory: Array.isArray(raw.statusHistory)
+      ? (raw.statusHistory as UserPurchaseOrder['statusHistory'])
+      : [],
+    deliveryInfo: typeof raw.deliveryInfo === 'string' ? raw.deliveryInfo : undefined,
+    trackingNumber: typeof raw.trackingNumber === 'string' ? raw.trackingNumber : undefined,
+    buyerNotes: typeof raw.buyerNotes === 'string' ? raw.buyerNotes : undefined,
+    issueReported:
+      raw.issueReported && typeof raw.issueReported === 'object'
+        ? (raw.issueReported as UserPurchaseOrder['issueReported'])
+        : undefined
+  };
+}
+
+function mapFirestoreContribution(id: string, raw: Record<string, unknown>): UserProjectContribution {
+  const createdMs = raw.createdAt instanceof Timestamp ? raw.createdAt.toMillis() : Date.now();
+  return {
+    id,
+    projectId: typeof raw.projectId === 'string' ? raw.projectId : 'project',
+    projectTitle: typeof raw.projectTitle === 'string' ? raw.projectTitle : 'Projet Gbadoo',
+    projectOwnerId: typeof raw.projectOwnerId === 'string' ? raw.projectOwnerId : 'owner',
+    projectOwnerName: typeof raw.projectOwnerName === 'string' ? raw.projectOwnerName : 'Porteur',
+    projectOwnerPhoto: typeof raw.projectOwnerPhoto === 'string' ? raw.projectOwnerPhoto : undefined,
+    date:
+      typeof raw.date === 'string'
+        ? raw.date
+        : new Date(createdMs).toISOString().split('T')[0],
+    amount: typeof raw.amount === 'number' ? raw.amount : 0,
+    nature: typeof raw.nature === 'string' ? raw.nature : 'Soutien participatif',
+    status: (typeof raw.status === 'string'
+      ? raw.status
+      : 'CONTRIBUTION_EFFECTUEE') as ContributionStatus,
+    counterpart:
+      raw.counterpart && typeof raw.counterpart === 'object'
+        ? (raw.counterpart as UserProjectContribution['counterpart'])
+        : undefined,
+    statusHistory: Array.isArray(raw.statusHistory)
+      ? (raw.statusHistory as UserProjectContribution['statusHistory'])
+      : [],
+    issueReported:
+      raw.issueReported && typeof raw.issueReported === 'object'
+        ? (raw.issueReported as UserProjectContribution['issueReported'])
+        : undefined
+  };
+}
+
+let activeUid: string | null = null;
+let buyerOrdersMap = new Map<string, UserPurchaseOrder>();
+let sellerOrdersMap = new Map<string, UserPurchaseOrder>();
+let contributorMap = new Map<string, UserProjectContribution>();
+let ownerContribMap = new Map<string, UserProjectContribution>();
+let syncedOrders: UserPurchaseOrder[] = [];
+let syncedContributions: UserProjectContribution[] = [];
+let unsubs: Unsubscribe[] = [];
+
+function rebuildSyncedLists(): void {
+  const mergedOrders = new Map<string, UserPurchaseOrder>([
+    ...buyerOrdersMap.entries(),
+    ...sellerOrdersMap.entries()
+  ]);
+  syncedOrders = Array.from(mergedOrders.values()).sort((a, b) =>
+    b.orderDate.localeCompare(a.orderDate)
+  );
+
+  const mergedContribs = new Map<string, UserProjectContribution>([
+    ...contributorMap.entries(),
+    ...ownerContribMap.entries()
+  ]);
+  syncedContributions = Array.from(mergedContribs.values()).sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+  notifyTransactionsUpdated();
+}
+
+export function stopTransactionsSync(): void {
+  unsubs.forEach((fn) => fn());
+  unsubs = [];
+  activeUid = null;
+  buyerOrdersMap = new Map();
+  sellerOrdersMap = new Map();
+  contributorMap = new Map();
+  ownerContribMap = new Map();
+  syncedOrders = [];
+  syncedContributions = [];
+  notifyTransactionsUpdated();
+}
+
+export function startTransactionsSync(uid: string | null): void {
+  if (!uid) {
+    stopTransactionsSync();
+    return;
+  }
+  if (activeUid === uid && unsubs.length > 0) {
+    return;
+  }
+  stopTransactionsSync();
+  activeUid = uid;
+
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, 'marketplace_orders'), where('buyerId', '==', uid)),
+      (snap) => {
+        const next = new Map<string, UserPurchaseOrder>();
+        snap.forEach((docSnap) => {
+          next.set(docSnap.id, mapFirestoreOrder(docSnap.id, docSnap.data() as Record<string, unknown>));
+        });
+        buyerOrdersMap = next;
+        rebuildSyncedLists();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'marketplace_orders?buyerId');
+      }
+    )
+  );
+
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, 'marketplace_orders'), where('sellerId', '==', uid)),
+      (snap) => {
+        const next = new Map<string, UserPurchaseOrder>();
+        snap.forEach((docSnap) => {
+          next.set(docSnap.id, mapFirestoreOrder(docSnap.id, docSnap.data() as Record<string, unknown>));
+        });
+        sellerOrdersMap = next;
+        rebuildSyncedLists();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'marketplace_orders?sellerId');
+      }
+    )
+  );
+
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, 'project_contributions'), where('contributorId', '==', uid)),
+      (snap) => {
+        const next = new Map<string, UserProjectContribution>();
+        snap.forEach((docSnap) => {
+          next.set(
+            docSnap.id,
+            mapFirestoreContribution(docSnap.id, docSnap.data() as Record<string, unknown>)
+          );
+        });
+        contributorMap = next;
+        rebuildSyncedLists();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'project_contributions?contributorId');
+      }
+    )
+  );
+
+  unsubs.push(
+    onSnapshot(
+      query(collection(db, 'project_contributions'), where('projectOwnerId', '==', uid)),
+      (snap) => {
+        const next = new Map<string, UserProjectContribution>();
+        snap.forEach((docSnap) => {
+          next.set(
+            docSnap.id,
+            mapFirestoreContribution(docSnap.id, docSnap.data() as Record<string, unknown>)
+          );
+        });
+        ownerContribMap = next;
+        rebuildSyncedLists();
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'project_contributions?projectOwnerId');
+      }
+    )
+  );
+}
+
 class TransactionService {
   // ==========================================
   // ACHATS (PRODUITS & SERVICES)
   // ==========================================
 
   getOrders(): UserPurchaseOrder[] {
+    if (auth.currentUser?.uid) {
+      return syncedOrders;
+    }
     try {
       const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
       if (saved) {
@@ -166,34 +389,73 @@ class TransactionService {
   }
 
   saveOrders(orders: UserPurchaseOrder[]): void {
+    if (auth.currentUser?.uid) {
+      syncedOrders = orders;
+      notifyTransactionsUpdated();
+      return;
+    }
     try {
       localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+      notifyTransactionsUpdated();
     } catch {
       // fallback
     }
   }
 
   addOrder(order: Omit<UserPurchaseOrder, 'id' | 'statusHistory'>): UserPurchaseOrder {
+    const orderId = sanitizeDocId(`cmd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`);
     const fullOrder: UserPurchaseOrder = {
       ...order,
-      id: `cmd-${Date.now().toString().slice(-6)}`,
+      id: orderId,
+      status: 'COMMANDE_PASSEE',
       statusHistory: [
         {
-          status: order.status,
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
+          status: 'COMMANDE_PASSEE',
+          date: nowFormatted(),
           note: 'Commande enregistrée sur Gbadoo'
         }
       ]
     };
+
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      const cleanSellerId = sanitizeDocId(order.sellerId || 'seller-gbadoo');
+      const firestorePayload: Record<string, unknown> = {
+        buyerId: uid,
+        sellerId: cleanSellerId === uid ? `${cleanSellerId}-shop` : cleanSellerId,
+        sellerName: (order.sellerName || 'Artisan Gbadoo').trim().slice(0, 120),
+        ...(order.sellerPhoto ? { sellerPhoto: order.sellerPhoto.slice(0, 150000) } : {}),
+        itemTitle: (order.itemTitle || 'Création Gbadoo').trim().slice(0, 200),
+        itemType: order.itemType === 'service' ? 'service' : 'produit',
+        categoryLabel: (order.categoryLabel || 'Marketplace').trim().slice(0, 120),
+        orderDate: (order.orderDate || new Date().toISOString().split('T')[0]).slice(0, 32),
+        amount: Math.max(0, Number(order.amount) || 0),
+        currency: (order.currency || '€').slice(0, 12),
+        quantity: Math.max(1, Math.min(1000, Math.round(Number(order.quantity) || 1))),
+        status: 'COMMANDE_PASSEE',
+        ...(order.deliveryInfo ? { deliveryInfo: order.deliveryInfo.slice(0, 300) } : {}),
+        ...(order.trackingNumber ? { trackingNumber: order.trackingNumber.slice(0, 100) } : {}),
+        ...(order.buyerNotes ? { buyerNotes: order.buyerNotes.slice(0, 500) } : {}),
+        statusHistory: fullOrder.statusHistory,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      void setDoc(doc(db, 'marketplace_orders', orderId), firestorePayload).catch((error) => {
+        handleFirestoreError(error, OperationType.CREATE, `marketplace_orders/${orderId}`);
+      });
+      buyerOrdersMap.set(orderId, fullOrder);
+      rebuildSyncedLists();
+      return fullOrder;
+    }
+
     const current = this.getOrders();
-    const updated = [fullOrder, ...current];
-    this.saveOrders(updated);
+    this.saveOrders([fullOrder, ...current]);
     return fullOrder;
   }
 
   updateOrderStatus(orderId: string, newStatus: OrderStatus, note?: string): UserPurchaseOrder | null {
     const orders = this.getOrders();
-    const index = orders.findIndex(o => o.id === orderId);
+    const index = orders.findIndex((o) => o.id === orderId);
     if (index === -1) return null;
 
     const existing = orders[index];
@@ -201,10 +463,10 @@ class TransactionService {
       ...existing.statusHistory,
       {
         status: newStatus,
-        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        date: nowFormatted(),
         note: note || `Statut mis à jour : ${newStatus}`
       }
-    ];
+    ].slice(-30);
 
     const updatedOrder: UserPurchaseOrder = {
       ...existing,
@@ -212,13 +474,33 @@ class TransactionService {
       statusHistory: updatedHistory
     };
 
-    orders[index] = updatedOrder;
-    this.saveOrders(orders);
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      void updateDoc(doc(db, 'marketplace_orders', orderId), {
+        status: newStatus,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `marketplace_orders/${orderId}`);
+      });
+      if (buyerOrdersMap.has(orderId)) buyerOrdersMap.set(orderId, updatedOrder);
+      if (sellerOrdersMap.has(orderId)) sellerOrdersMap.set(orderId, updatedOrder);
+      rebuildSyncedLists();
+      return updatedOrder;
+    }
+
+    const next = [...orders];
+    next[index] = updatedOrder;
+    this.saveOrders(next);
     return updatedOrder;
   }
 
   confirmOrderReception(orderId: string): UserPurchaseOrder | null {
-    return this.updateOrderStatus(orderId, 'RECUE', 'Réception du produit / réalisation du service confirmée par l’acheteur');
+    return this.updateOrderStatus(
+      orderId,
+      'RECUE',
+      'Réception du produit / réalisation du service confirmée par l’acheteur'
+    );
   }
 
   completeOrder(orderId: string): UserPurchaseOrder | null {
@@ -227,83 +509,151 @@ class TransactionService {
 
   markOrderShipped(orderId: string, deliveryInfo?: string): UserPurchaseOrder | null {
     const orders = this.getOrders();
-    const index = orders.findIndex(o => o.id === orderId);
+    const index = orders.findIndex((o) => o.id === orderId);
     if (index === -1) return null;
 
     const existing = orders[index];
+    const nextDelivery = (
+      deliveryInfo ||
+      existing.deliveryInfo ||
+      'Commande expédiée ou prestation démarrée'
+    ).slice(0, 300);
+    const updatedHistory = [
+      ...existing.statusHistory,
+      {
+        status: 'EXPEDIEE' as const,
+        date: nowFormatted(),
+        note: deliveryInfo || 'Signalé expédié / en cours d’exécution par le vendeur'
+      }
+    ].slice(-30);
+
     const updatedOrder: UserPurchaseOrder = {
       ...existing,
       status: 'EXPEDIEE',
-      deliveryInfo: deliveryInfo || existing.deliveryInfo || 'Commande expédiée ou prestation démarrée',
-      statusHistory: [
-        ...existing.statusHistory,
-        {
-          status: 'EXPEDIEE',
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          note: deliveryInfo || 'Signalé expédié / en cours d’exécution par le vendeur'
-        }
-      ]
+      deliveryInfo: nextDelivery,
+      statusHistory: updatedHistory
     };
 
-    orders[index] = updatedOrder;
-    this.saveOrders(orders);
+    if (auth.currentUser?.uid) {
+      void updateDoc(doc(db, 'marketplace_orders', orderId), {
+        status: 'EXPEDIEE',
+        deliveryInfo: nextDelivery,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `marketplace_orders/${orderId}`);
+      });
+      if (buyerOrdersMap.has(orderId)) buyerOrdersMap.set(orderId, updatedOrder);
+      if (sellerOrdersMap.has(orderId)) sellerOrdersMap.set(orderId, updatedOrder);
+      rebuildSyncedLists();
+      return updatedOrder;
+    }
+
+    const next = [...orders];
+    next[index] = updatedOrder;
+    this.saveOrders(next);
     return updatedOrder;
   }
 
   reportOrderIssue(orderId: string, description: string): UserPurchaseOrder | null {
     const orders = this.getOrders();
-    const index = orders.findIndex(o => o.id === orderId);
+    const index = orders.findIndex((o) => o.id === orderId);
     if (index === -1) return null;
 
     const existing = orders[index];
+    const cleanDesc = description.trim().slice(0, 500);
+    const issueReported = {
+      date: nowFormatted(),
+      description: cleanDesc,
+      resolutionStatus: 'EN_ATTENTE' as const
+    };
+    const updatedHistory = [
+      ...existing.statusHistory,
+      {
+        status: 'PROBLEME_SIGNALE' as const,
+        date: nowFormatted(),
+        note: `Problème signalé : ${cleanDesc}`
+      }
+    ].slice(-30);
+
     const updatedOrder: UserPurchaseOrder = {
       ...existing,
       status: 'PROBLEME_SIGNALE',
-      issueReported: {
-        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-        description,
-        resolutionStatus: 'EN_ATTENTE'
-      },
-      statusHistory: [
-        ...existing.statusHistory,
-        {
-          status: 'PROBLEME_SIGNALE',
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          note: `Problème signalé : ${description}`
-        }
-      ]
+      issueReported,
+      statusHistory: updatedHistory
     };
 
-    orders[index] = updatedOrder;
-    this.saveOrders(orders);
+    if (auth.currentUser?.uid) {
+      void updateDoc(doc(db, 'marketplace_orders', orderId), {
+        status: 'PROBLEME_SIGNALE',
+        issueReported,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `marketplace_orders/${orderId}`);
+      });
+      if (buyerOrdersMap.has(orderId)) buyerOrdersMap.set(orderId, updatedOrder);
+      if (sellerOrdersMap.has(orderId)) sellerOrdersMap.set(orderId, updatedOrder);
+      rebuildSyncedLists();
+      return updatedOrder;
+    }
+
+    const next = [...orders];
+    next[index] = updatedOrder;
+    this.saveOrders(next);
     return updatedOrder;
   }
 
   resolveOrderIssue(orderId: string, resolutionNote: string): UserPurchaseOrder | null {
     const orders = this.getOrders();
-    const index = orders.findIndex(o => o.id === orderId);
+    const index = orders.findIndex((o) => o.id === orderId);
     if (index === -1) return null;
 
     const existing = orders[index];
+    const resolvedIssue = existing.issueReported
+      ? {
+          ...existing.issueReported,
+          resolutionStatus: 'RESOLU' as const
+        }
+      : {
+          date: nowFormatted(),
+          description: resolutionNote.slice(0, 500),
+          resolutionStatus: 'RESOLU' as const
+        };
+    const updatedHistory = [
+      ...existing.statusHistory,
+      {
+        status: 'TERMINEE' as const,
+        date: nowFormatted(),
+        note: `Litige résolu : ${resolutionNote}`
+      }
+    ].slice(-30);
+
     const updatedOrder: UserPurchaseOrder = {
       ...existing,
       status: 'TERMINEE',
-      issueReported: existing.issueReported ? {
-        ...existing.issueReported,
-        resolutionStatus: 'RESOLU'
-      } : undefined,
-      statusHistory: [
-        ...existing.statusHistory,
-        {
-          status: 'TERMINEE',
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          note: `Litige résolu : ${resolutionNote}`
-        }
-      ]
+      issueReported: resolvedIssue,
+      statusHistory: updatedHistory
     };
 
-    orders[index] = updatedOrder;
-    this.saveOrders(orders);
+    if (auth.currentUser?.uid) {
+      void updateDoc(doc(db, 'marketplace_orders', orderId), {
+        status: 'TERMINEE',
+        issueReported: resolvedIssue,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `marketplace_orders/${orderId}`);
+      });
+      if (buyerOrdersMap.has(orderId)) buyerOrdersMap.set(orderId, updatedOrder);
+      if (sellerOrdersMap.has(orderId)) sellerOrdersMap.set(orderId, updatedOrder);
+      rebuildSyncedLists();
+      return updatedOrder;
+    }
+
+    const next = [...orders];
+    next[index] = updatedOrder;
+    this.saveOrders(next);
     return updatedOrder;
   }
 
@@ -312,6 +662,9 @@ class TransactionService {
   // ==========================================
 
   getContributions(): UserProjectContribution[] {
+    if (auth.currentUser?.uid) {
+      return syncedContributions;
+    }
     try {
       const saved = localStorage.getItem(CONTRIBUTIONS_STORAGE_KEY);
       if (saved) {
@@ -325,34 +678,82 @@ class TransactionService {
   }
 
   saveContributions(contributions: UserProjectContribution[]): void {
+    if (auth.currentUser?.uid) {
+      syncedContributions = contributions;
+      notifyTransactionsUpdated();
+      return;
+    }
     try {
       localStorage.setItem(CONTRIBUTIONS_STORAGE_KEY, JSON.stringify(contributions));
+      notifyTransactionsUpdated();
     } catch {
       // fallback
     }
   }
 
-  addContribution(contribution: Omit<UserProjectContribution, 'id' | 'statusHistory'>): UserProjectContribution {
+  addContribution(
+    contribution: Omit<UserProjectContribution, 'id' | 'statusHistory'>
+  ): UserProjectContribution {
+    const contributionId = sanitizeDocId(
+      `ctb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+    );
+    const initialStatus: ContributionStatus =
+      contribution.status === 'CONTREPARTIE_SANS' || contribution.status === 'CONTREPARTIE_A_VENIR'
+        ? contribution.status
+        : 'CONTRIBUTION_EFFECTUEE';
     const fullContribution: UserProjectContribution = {
       ...contribution,
-      id: `ctb-${Date.now().toString().slice(-6)}`,
+      id: contributionId,
+      status: initialStatus,
       statusHistory: [
         {
-          status: contribution.status,
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
+          status: initialStatus,
+          date: nowFormatted(),
           note: `Contribution de ${contribution.amount} € enregistrée pour « ${contribution.projectTitle} »`
         }
       ]
     };
+
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      const payload: Record<string, unknown> = {
+        contributorId: uid,
+        projectId: sanitizeDocId(contribution.projectId || 'project'),
+        projectTitle: (contribution.projectTitle || 'Projet Gbadoo').trim().slice(0, 200),
+        projectOwnerId: sanitizeDocId(contribution.projectOwnerId || 'owner-gbadoo'),
+        projectOwnerName: (contribution.projectOwnerName || 'Porteur de projet').trim().slice(0, 120),
+        ...(contribution.projectOwnerPhoto
+          ? { projectOwnerPhoto: contribution.projectOwnerPhoto.slice(0, 150000) }
+          : {}),
+        date: (contribution.date || new Date().toISOString().split('T')[0]).slice(0, 32),
+        amount: Math.max(0, Number(contribution.amount) || 0),
+        nature: (contribution.nature || 'Soutien participatif').trim().slice(0, 300),
+        status: initialStatus,
+        ...(contribution.counterpart ? { counterpart: contribution.counterpart } : {}),
+        statusHistory: fullContribution.statusHistory,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      void setDoc(doc(db, 'project_contributions', contributionId), payload).catch((error) => {
+        handleFirestoreError(error, OperationType.CREATE, `project_contributions/${contributionId}`);
+      });
+      contributorMap.set(contributionId, fullContribution);
+      rebuildSyncedLists();
+      return fullContribution;
+    }
+
     const current = this.getContributions();
-    const updated = [fullContribution, ...current];
-    this.saveContributions(updated);
+    this.saveContributions([fullContribution, ...current]);
     return fullContribution;
   }
 
-  updateContributionStatus(contributionId: string, newStatus: ContributionStatus, note?: string): UserProjectContribution | null {
+  updateContributionStatus(
+    contributionId: string,
+    newStatus: ContributionStatus,
+    note?: string
+  ): UserProjectContribution | null {
     const contributions = this.getContributions();
-    const index = contributions.findIndex(c => c.id === contributionId);
+    const index = contributions.findIndex((c) => c.id === contributionId);
     if (index === -1) return null;
 
     const existing = contributions[index];
@@ -360,88 +761,156 @@ class TransactionService {
       ...existing.statusHistory,
       {
         status: newStatus,
-        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
+        date: nowFormatted(),
         note: note || `Statut mis à jour : ${newStatus}`
       }
-    ];
+    ].slice(-30);
+
+    const updatedCounterpart = existing.counterpart
+      ? {
+          ...existing.counterpart,
+          isDelivered: newStatus === 'CONTREPARTIE_ATTRIBUEE'
+        }
+      : undefined;
 
     const updatedContribution: UserProjectContribution = {
       ...existing,
       status: newStatus,
-      counterpart: existing.counterpart ? {
-        ...existing.counterpart,
-        isDelivered: newStatus === 'CONTREPARTIE_ATTRIBUEE'
-      } : undefined,
+      counterpart: updatedCounterpart,
       statusHistory: updatedHistory
     };
 
-    contributions[index] = updatedContribution;
-    this.saveContributions(contributions);
+    if (auth.currentUser?.uid) {
+      const patch: Record<string, unknown> = {
+        status: newStatus,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      };
+      if (updatedCounterpart) {
+        patch.counterpart = updatedCounterpart;
+      }
+      void updateDoc(doc(db, 'project_contributions', contributionId), patch).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `project_contributions/${contributionId}`);
+      });
+      if (contributorMap.has(contributionId)) contributorMap.set(contributionId, updatedContribution);
+      if (ownerContribMap.has(contributionId)) ownerContribMap.set(contributionId, updatedContribution);
+      rebuildSyncedLists();
+      return updatedContribution;
+    }
+
+    const next = [...contributions];
+    next[index] = updatedContribution;
+    this.saveContributions(next);
     return updatedContribution;
   }
 
   confirmCounterpartReceived(contributionId: string): UserProjectContribution | null {
     return this.updateContributionStatus(
-      contributionId, 
-      'CONTREPARTIE_ATTRIBUEE', 
+      contributionId,
+      'CONTREPARTIE_ATTRIBUEE',
       'Réception de la contrepartie confirmée par le contributeur'
     );
   }
 
   reportContributionIssue(contributionId: string, description: string): UserProjectContribution | null {
     const contributions = this.getContributions();
-    const index = contributions.findIndex(c => c.id === contributionId);
+    const index = contributions.findIndex((c) => c.id === contributionId);
     if (index === -1) return null;
 
     const existing = contributions[index];
+    const cleanDesc = description.trim().slice(0, 500);
+    const issueReported = {
+      date: nowFormatted(),
+      description: cleanDesc,
+      resolutionStatus: 'EN_ATTENTE' as const
+    };
+    const updatedHistory = [
+      ...existing.statusHistory,
+      {
+        status: 'PROBLEME_SIGNALE' as const,
+        date: nowFormatted(),
+        note: `Problème signalé : ${cleanDesc}`
+      }
+    ].slice(-30);
+
     const updatedContribution: UserProjectContribution = {
       ...existing,
       status: 'PROBLEME_SIGNALE',
-      issueReported: {
-        date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-        description,
-        resolutionStatus: 'EN_ATTENTE'
-      },
-      statusHistory: [
-        ...existing.statusHistory,
-        {
-          status: 'PROBLEME_SIGNALE',
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          note: `Problème signalé : ${description}`
-        }
-      ]
+      issueReported,
+      statusHistory: updatedHistory
     };
 
-    contributions[index] = updatedContribution;
-    this.saveContributions(contributions);
+    if (auth.currentUser?.uid) {
+      void updateDoc(doc(db, 'project_contributions', contributionId), {
+        status: 'PROBLEME_SIGNALE',
+        issueReported,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `project_contributions/${contributionId}`);
+      });
+      if (contributorMap.has(contributionId)) contributorMap.set(contributionId, updatedContribution);
+      if (ownerContribMap.has(contributionId)) ownerContribMap.set(contributionId, updatedContribution);
+      rebuildSyncedLists();
+      return updatedContribution;
+    }
+
+    const next = [...contributions];
+    next[index] = updatedContribution;
+    this.saveContributions(next);
     return updatedContribution;
   }
 
   resolveContributionIssue(contributionId: string, resolutionNote: string): UserProjectContribution | null {
     const contributions = this.getContributions();
-    const index = contributions.findIndex(c => c.id === contributionId);
+    const index = contributions.findIndex((c) => c.id === contributionId);
     if (index === -1) return null;
 
     const existing = contributions[index];
+    const resolvedIssue = existing.issueReported
+      ? {
+          ...existing.issueReported,
+          resolutionStatus: 'RESOLU' as const
+        }
+      : {
+          date: nowFormatted(),
+          description: resolutionNote.slice(0, 500),
+          resolutionStatus: 'RESOLU' as const
+        };
+    const updatedHistory = [
+      ...existing.statusHistory,
+      {
+        status: 'CONTREPARTIE_ATTRIBUEE' as const,
+        date: nowFormatted(),
+        note: `Résolution du litige : ${resolutionNote}`
+      }
+    ].slice(-30);
+
     const updatedContribution: UserProjectContribution = {
       ...existing,
       status: 'CONTREPARTIE_ATTRIBUEE',
-      issueReported: existing.issueReported ? {
-        ...existing.issueReported,
-        resolutionStatus: 'RESOLU'
-      } : undefined,
-      statusHistory: [
-        ...existing.statusHistory,
-        {
-          status: 'CONTREPARTIE_ATTRIBUEE',
-          date: new Date().toISOString().replace('T', ' ').slice(0, 16),
-          note: `Résolution du litige : ${resolutionNote}`
-        }
-      ]
+      issueReported: resolvedIssue,
+      statusHistory: updatedHistory
     };
 
-    contributions[index] = updatedContribution;
-    this.saveContributions(contributions);
+    if (auth.currentUser?.uid) {
+      void updateDoc(doc(db, 'project_contributions', contributionId), {
+        status: 'CONTREPARTIE_ATTRIBUEE',
+        issueReported: resolvedIssue,
+        statusHistory: updatedHistory,
+        updatedAt: serverTimestamp()
+      }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `project_contributions/${contributionId}`);
+      });
+      if (contributorMap.has(contributionId)) contributorMap.set(contributionId, updatedContribution);
+      if (ownerContribMap.has(contributionId)) ownerContribMap.set(contributionId, updatedContribution);
+      rebuildSyncedLists();
+      return updatedContribution;
+    }
+
+    const next = [...contributions];
+    next[index] = updatedContribution;
+    this.saveContributions(next);
     return updatedContribution;
   }
 }

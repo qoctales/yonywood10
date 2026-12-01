@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   ShoppingBag, 
@@ -16,7 +16,7 @@ import {
   PackageCheck
 } from 'lucide-react';
 import { UserPurchaseOrder, UserProjectContribution, OrderStatus, ContributionStatus } from '../types';
-import { transactionService } from '../utils/transactionService';
+import { transactionService, TRANSACTIONS_UPDATED_EVENT } from '../utils/transactionService';
 
 interface OrdersAndContributionsModalProps {
   isOpen: boolean;
@@ -43,6 +43,17 @@ export const OrdersAndContributionsModal: React.FC<OrdersAndContributionsModalPr
   const [issueDescription, setIssueDescription] = useState('');
   const [issueTarget, setIssueTarget] = useState<{ type: 'order' | 'contribution'; id: string } | null>(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const sync = () => {
+      setOrders(transactionService.getOrders());
+      setContributions(transactionService.getContributions());
+    };
+    sync();
+    window.addEventListener(TRANSACTIONS_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(TRANSACTIONS_UPDATED_EVENT, sync);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

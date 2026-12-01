@@ -21,6 +21,12 @@ import {
 import { BACKOFFICE_APPLICATIONS } from '../data/mockData';
 import { ViewScreen, BackOfficeApplication, UserVideoSubmission } from '../types';
 import { getUserVideoSubmissions, updateVideoSubmissionStatus, USER_VIDEOS_UPDATED_EVENT } from '../utils/userVideoService';
+import { useAuth } from '../services/authContext';
+import { auth } from '../services/firebase';
+import {
+  subscribeBackOfficeApplications,
+  updateBackOfficeApplicationStatusFirestore
+} from '../utils/adminBackOfficeService';
 
 interface EditorialBackOfficeScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -29,6 +35,7 @@ interface EditorialBackOfficeScreenProps {
 type FilterStatus = 'ALL' | 'NOUVELLES' | 'CONTROLE_TECHNIQUE' | 'AVIS_FORET' | 'COMITE' | 'REVISIONS' | 'APPROUVEES' | 'PUBLIEES';
 
 export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps> = ({ onNavigate }) => {
+  const { currentUser } = useAuth();
   const [activeSection, setActiveSection] = useState<'submissions' | 'applications'>('submissions');
 
   // 1. Vidéos de la communauté (Individus et Organisations)
@@ -39,7 +46,8 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
     return list.find(s => s.status === 'PENDING') || list[0] || null;
   });
   const [submissionSearch, setSubmissionSearch] = useState('');
-  const [feedbackPrompt, setFeedbackPrompt] = useState<string | null>(null);
+  const [rejectingSubmission, setRejectingSubmission] = useState<UserVideoSubmission | null>(null);
+  const [rejectionReasonInput, setRejectionReasonInput] = useState('');
 
   // 2. Dossiers de candidatures officiels
   const [applications, setApplications] = useState<BackOfficeApplication[]>(BACKOFFICE_APPLICATIONS);
@@ -67,10 +75,29 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
     return () => window.removeEventListener(USER_VIDEOS_UPDATED_EVENT, onVideosUpdated);
   }, []);
 
+  useEffect(() => {
+    const email = auth.currentUser?.email || currentUser?.email;
+    const emailVerified = auth.currentUser?.emailVerified;
+    const unsub = subscribeBackOfficeApplications(email, emailVerified, (fsApps) => {
+      if (fsApps.length > 0) {
+        setApplications(fsApps);
+        setSelectedApp((prev) => {
+          if (prev) {
+            const match = fsApps.find((a) => a.id === prev.id);
+            if (match) return match;
+          }
+          return fsApps[0] || null;
+        });
+      }
+    });
+    return () => unsub();
+  }, [currentUser?.id, currentUser?.email]);
+
   const handleUpdateSubmissionStatus = (id: string, status: 'APPROVED' | 'REJECTED' | 'PENDING', reason?: string) => {
     updateVideoSubmissionStatus(id, status, reason);
     reloadSubmissions();
-    setFeedbackPrompt(null);
+    setRejectingSubmission(null);
+    setRejectionReasonInput('');
   };
 
   const pendingSubmissionsCount = submissions.filter(s => s.status === 'PENDING').length;
@@ -106,6 +133,7 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
   });
 
   const handleUpdateStatus = (appId: string, newStatus: BackOfficeApplication['status']) => {
+    const targetApp = applications.find((item) => item.id === appId);
     setApplications(prev => prev.map(item => {
       if (item.id === appId) {
         return { ...item, status: newStatus };
@@ -114,6 +142,9 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
     }));
     if (selectedApp && selectedApp.id === appId) {
       setSelectedApp(prev => prev ? { ...prev, status: newStatus } : null);
+    }
+    if (targetApp) {
+      void updateBackOfficeApplicationStatusFirestore(targetApp, newStatus);
     }
   };
 
@@ -427,9 +458,10 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => {
-                          const reason = prompt('Indiquez au créateur le motif ou les retouches souhaitées :') || 'Retouches sur le cadrage ou l’audio requises avant diffusion.';
-                          handleUpdateSubmissionStatus(selectedSubmission.id, 'REJECTED', reason);
+                          setRejectingSubmission(selectedSubmission);
+                          setRejectionReasonInput(selectedSubmission.rejectionReason || '');
                         }}
                         className="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
@@ -660,6 +692,72 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale de demande de retouche (remplace prompt()) */}
+      {rejectingSubmission && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0C0A09]/80 flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setRejectingSubmission(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <h3 className="text-base font-bold text-stone-900 font-editorial">
+                Demander une retouche
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRejectingSubmission(null)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const finalReason =
+                  rejectionReasonInput.trim() ||
+                  'Retouches sur le cadrage ou l’audio requises avant diffusion.';
+                handleUpdateSubmissionStatus(rejectingSubmission.id, 'REJECTED', finalReason);
+              }}
+              className="space-y-4"
+            >
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-stone-700 block">
+                  Motif ou retouches souhaitées pour « {rejectingSubmission.title} » :
+                </label>
+                <textarea
+                  rows={3}
+                  value={rejectionReasonInput}
+                  onChange={(e) => setRejectionReasonInput(e.target.value)}
+                  placeholder="Ex: Vérifier le niveau sonore ou ajuster la photo de couverture..."
+                  className="w-full p-3 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-900 focus:outline-none focus:border-[#A2482B] resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setRejectingSubmission(null)}
+                  className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                >
+                  Envoyer au créateur
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

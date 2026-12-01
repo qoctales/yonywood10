@@ -2691,13 +2691,13 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                           return;
                         }
                         const parsed = parseInt(digits, 10);
-                        setCoproduceShares(Math.min(999, Math.max(1, parsed)));
+                        setCoproduceShares(Math.min(256, Math.max(1, parsed)));
                       }}
                       className="w-10 h-6 text-center text-xs font-bold text-stone-900 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#A2482B]"
                     />
                     <button
                       type="button"
-                      onClick={() => setCoproduceShares((prev) => Math.min(999, prev + 1))}
+                      onClick={() => setCoproduceShares((prev) => Math.min(256, prev + 1))}
                       aria-label="Augmenter le nombre de parts"
                       className="w-6 h-6 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
                     >

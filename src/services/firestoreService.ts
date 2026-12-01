@@ -209,10 +209,18 @@ export async function fetchSubmittedVideos(): Promise<VideoSubmission[]> {
 }
 
 export async function fetchUserSubmittedVideos(userId?: string): Promise<VideoSubmission[]> {
-  const targetUid = userId || auth.currentUser?.uid;
-  if (!targetUid) return [];
+  const currentUid = auth.currentUser?.uid;
+  const targetUid = userId || currentUid;
+  if (!targetUid || !currentUid) return [];
   try {
-    const q = query(collection(db, 'submitted_videos'), where('userId', '==', targetUid));
+    const q =
+      targetUid === currentUid
+        ? query(collection(db, 'submitted_videos'), where('userId', '==', targetUid))
+        : query(
+            collection(db, 'submitted_videos'),
+            where('userId', '==', targetUid),
+            where('status', '==', 'APPROVED')
+          );
     const snapshot = await getDocs(q);
     const results: VideoSubmission[] = [];
     snapshot.forEach((d) => {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { AtSign, X, Plus } from 'lucide-react';
 import { useAuth } from '../../services/authContext';
+import { getPublicProfiles, PUBLIC_PROFILES_UPDATED_EVENT } from '../../utils/publicProfileService';
 
 export interface TaggedCollaborator {
   id: string;
@@ -93,21 +94,53 @@ export const CollaboratorMentionInput: React.FC<CollaboratorMentionInputProps> =
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const [publicProfilesVersion, setPublicProfilesVersion] = useState(0);
+
+  useEffect(() => {
+    const refreshProfiles = () => setPublicProfilesVersion((v) => v + 1);
+    window.addEventListener(PUBLIC_PROFILES_UPDATED_EVENT, refreshProfiles);
+    return () => window.removeEventListener(PUBLIC_PROFILES_UPDATED_EVENT, refreshProfiles);
+  }, []);
+
   const allMembers = useMemo<PlatformMember[]>(() => {
-    if (!currentUser?.name) return PLATFORM_MEMBERS;
-    const userMember: PlatformMember = {
-      id: `self-${currentUser.id}`,
-      name: currentUser.name,
-      handle: currentUser.handle || `@${currentUser.name.split(' ')[0].toLowerCase()}`,
-      role: 'Mon compte',
-      avatarUrl: currentUser.avatarUrl,
-      category: 'tous'
+    const merged: PlatformMember[] = [];
+    const seenNames = new Set<string>();
+    const seenIds = new Set<string>();
+
+    const pushUnique = (member: PlatformMember) => {
+      const nameKey = member.name.trim().toLowerCase();
+      if (!nameKey || seenNames.has(nameKey) || seenIds.has(member.id)) return;
+      seenNames.add(nameKey);
+      seenIds.add(member.id);
+      merged.push(member);
     };
-    const alreadyExists = PLATFORM_MEMBERS.some(
-      (m) => m.name.toLowerCase() === userMember.name.toLowerCase()
-    );
-    return alreadyExists ? PLATFORM_MEMBERS : [userMember, ...PLATFORM_MEMBERS];
-  }, [currentUser]);
+
+    if (currentUser?.name) {
+      pushUnique({
+        id: `self-${currentUser.id}`,
+        name: currentUser.name,
+        handle: currentUser.handle || `@${currentUser.name.split(' ')[0].toLowerCase()}`,
+        role: 'Mon compte',
+        avatarUrl: currentUser.avatarUrl,
+        category: 'tous'
+      });
+    }
+
+    getPublicProfiles().forEach((pub) => {
+      if (currentUser?.id && pub.id === currentUser.id) return;
+      pushUnique({
+        id: pub.id,
+        name: pub.name,
+        handle: pub.handle,
+        role: `${pub.accountType === 'ORGANIZATION' ? 'Organisation' : 'Membre'} • ${pub.territory}`,
+        avatarUrl: pub.avatarUrl,
+        category: 'tous'
+      });
+    });
+
+    PLATFORM_MEMBERS.forEach(pushUnique);
+    return merged;
+  }, [currentUser, publicProfilesVersion]);
 
   const rawTyped = inputValue.replace(/^@/, '').trim();
   const query = rawTyped.toLowerCase();

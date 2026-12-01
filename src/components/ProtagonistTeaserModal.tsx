@@ -4,6 +4,7 @@ import { Protagonist } from '../types';
 import { ResonanceModal } from './ResonanceModal';
 import { ProfileSoloIcon, TvPlayerIcon } from './YonywoodBrandIcons';
 import { UnifiedVideoCardOverlay } from './UnifiedVideoCardOverlay';
+import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../utils/evaluationService';
 
 interface ProtagonistTeaserModalProps {
   protagonist: Protagonist | null;
@@ -38,8 +39,16 @@ export const ProtagonistTeaserModal: React.FC<ProtagonistTeaserModalProps> = ({
   }, [onClose]);
 
   useEffect(() => {
-    if (protagonist) {
-      const activeStoryId = storyId || protagonist.stories?.[0]?.id || `story-${protagonist.id}`;
+    if (!protagonist) return;
+    const activeStoryId = storyId || protagonist.stories?.[0]?.id || `story-${protagonist.id}`;
+    setIsResonanceModalOpen(false);
+
+    const loadResonance = () => {
+      const remote = getStoryEvaluation(activeStoryId);
+      if (remote) {
+        setResonancePct(remote.percentage);
+        return;
+      }
       try {
         const stored = localStorage.getItem(`yonywood_resonance_${activeStoryId}`);
         if (stored) {
@@ -51,8 +60,11 @@ export const ProtagonistTeaserModal: React.FC<ProtagonistTeaserModalProps> = ({
       } catch {
         setResonancePct(null);
       }
-      setIsResonanceModalOpen(false);
-    }
+    };
+
+    loadResonance();
+    window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
+    return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
   }, [protagonist, storyId]);
 
   if (!protagonist) return null;

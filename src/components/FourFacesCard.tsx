@@ -5,6 +5,11 @@ import { TvPlayerIcon } from './YonywoodBrandIcons';
 import { celestialAudio } from '../utils/celestialAudio';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
+import {
+  getFourFacesMuted,
+  setFourFacesMuted,
+  USER_PREFERENCES_UPDATED_EVENT
+} from '../utils/userPreferencesService';
 
 interface FourFacesCardProps {
   publication: FourFacesPublication;
@@ -39,14 +44,13 @@ export const FourFacesCard: React.FC<FourFacesCardProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   
   // État Mute persistant (muet par défaut pour garantir la lecture autoplay sans blocage navigateur)
-  const [isMuted, setIsMuted] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('yonywood_fourfaces_mute');
-      return saved !== null ? saved === 'true' : true;
-    } catch {
-      return true;
-    }
-  });
+  const [isMuted, setIsMuted] = useState<boolean>(() => getFourFacesMuted());
+
+  useEffect(() => {
+    const syncMute = () => setIsMuted(getFourFacesMuted());
+    window.addEventListener(USER_PREFERENCES_UPDATED_EVENT, syncMute);
+    return () => window.removeEventListener(USER_PREFERENCES_UPDATED_EVENT, syncMute);
+  }, []);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const activeStepRef = useRef<0 | 1 | 2 | 3>(0);
@@ -167,11 +171,7 @@ export const FourFacesCard: React.FC<FourFacesCardProps> = ({
     e.stopPropagation();
     setIsMuted((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem('yonywood_fourfaces_mute', String(next));
-      } catch {
-        // ignore
-      }
+      setFourFacesMuted(next);
       return next;
     });
   };

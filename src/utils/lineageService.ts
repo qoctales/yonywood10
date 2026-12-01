@@ -1,3 +1,17 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  type Unsubscribe
+} from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+import { getPublicProfiles } from './publicProfileService';
 import { AffiliationPerson, Protagonist } from '../types';
 import { PROTAGONISTS } from '../data/mockData';
 import { MATRIX_SERIES_DATA } from '../data/matrixData';
@@ -849,41 +863,32 @@ export function searchLineageCandidates(query: string): LineageSearchCandidate[]
     }
   }
 
-  // 3. Chercher dans les utilisateurs enregistrés dans localStorage
-  try {
-    const savedUsers = localStorage.getItem('yonywood_registered_users');
-    if (savedUsers) {
-      const parsed: any[] = JSON.parse(savedUsers);
-      for (const u of parsed) {
-        if (!results.some(r => r.id === u.id)) {
-          if (
-            u.name?.toLowerCase().includes(cleanQ) ||
-            u.email?.toLowerCase().includes(cleanQ) ||
-            u.handle?.toLowerCase().includes(cleanQ)
-          ) {
-            results.push({
-              id: u.id,
-              name: u.name,
-              handle: u.handle || `@${u.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
-              type: u.accountType || 'INDIVIDUAL',
-              avatarUrl: u.avatarUrl,
-              roleOrSector: u.accountType === 'ORGANIZATION' 
-                ? (u.orgDetails?.sector || 'Organisation') 
-                : (u.individualDetails?.profession || u.role || 'Membre'),
-              territory: `${u.territory || 'Cotonou'}, ${u.country || 'Bénin'}`
-            });
-          }
-        }
+  // 3. Chercher dans les profils publics synchronisés depuis Firestore (public_profiles)
+  const publicProfiles = getPublicProfiles();
+  for (const profile of publicProfiles) {
+    if (!results.some((r) => r.id === profile.id)) {
+      if (
+        profile.name.toLowerCase().includes(cleanQ) ||
+        profile.handle.toLowerCase().includes(cleanQ) ||
+        profile.territory.toLowerCase().includes(cleanQ)
+      ) {
+        results.push({
+          id: profile.id,
+          name: profile.name,
+          handle: profile.handle,
+          type: profile.accountType,
+          avatarUrl: profile.avatarUrl,
+          roleOrSector: profile.accountType === 'ORGANIZATION' ? 'Organisation' : 'Membre Gbadoo',
+          territory: `${profile.territory || 'Cotonou'}, ${profile.country || 'Bénin'}`
+        });
       }
     }
-  } catch {
-    // ignore
   }
 
   return results.slice(0, 10);
 }
 
-const LINEAGE_INVITATIONS_KEY = 'yonywood_lineage_invitations';
+export const LINEAGE_INVITATIONS_UPDATED_EVENT = 'yonywood:lineage-invitations-updated';
 
 export interface StoredLineageInvitation {
   id: string;
@@ -901,75 +906,256 @@ export interface StoredLineageInvitation {
   acceptedAt?: string;
 }
 
-export function getStoredLineageInvitations(): StoredLineageInvitation[] {
-  try {
-    const raw = localStorage.getItem(LINEAGE_INVITATIONS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // ignore
+const DEMO_FALLBACK_INVITATIONS: StoredLineageInvitation[] = [
+  {
+    id: 'inv-demo-1',
+    fromUserId: 'p-mahougnon',
+    fromUserName: 'Mahougnon Zounon',
+    fromUserAvatar: '/assets/duos/mahougnon_esu_portrait_1791701582891.jpg',
+    toUserId: 'usr-admin-romeo',
+    toUserName: 'Romeo Nonvide',
+    relationType: 'ASCENDANT',
+    relationLabel: 'Gardien spirituel & Maître inspirateur',
+    status: 'PENDING',
+    createdAt: '2026-03-24'
+  },
+  {
+    id: 'inv-demo-2',
+    fromUserId: 'usr-org-biosolaire',
+    fromUserName: 'Bio Solaire Bénin',
+    fromUserAvatar: '/assets/duos/kwame-mensah.jpg',
+    toUserId: 'usr-admin-romeo',
+    toUserName: 'Romeo Nonvide',
+    relationType: 'DESCENDANT',
+    relationLabel: 'Entreprise partenaire mise en Lumière',
+    status: 'ACCEPTED',
+    createdAt: '2026-03-10',
+    acceptedAt: '2026-03-12'
   }
-  // Démo initiale : Roméo a reçu une invitation de Mahougnon Zounon
-  return [
-    {
-      id: 'inv-demo-1',
-      fromUserId: 'p-mahougnon',
-      fromUserName: 'Mahougnon Zounon',
-      fromUserAvatar: '/assets/duos/mahougnon_esu_portrait_1791701582891.jpg',
-      toUserId: 'usr-admin-romeo',
-      toUserName: 'Romeo Nonvide',
-      relationType: 'ASCENDANT',
-      relationLabel: 'Gardien spirituel & Maître inspirateur',
-      status: 'PENDING',
-      createdAt: '2026-03-24'
-    },
-    {
-      id: 'inv-demo-2',
-      fromUserId: 'usr-org-biosolaire',
-      fromUserName: 'Bio Solaire Bénin',
-      fromUserAvatar: '/assets/duos/kwame-mensah.jpg',
-      toUserId: 'usr-admin-romeo',
-      toUserName: 'Romeo Nonvide',
-      relationType: 'DESCENDANT',
-      relationLabel: 'Entreprise partenaire mise en Lumière',
-      status: 'ACCEPTED',
-      createdAt: '2026-03-10',
-      acceptedAt: '2026-03-12'
-    }
-  ];
+];
+
+let lineageSyncUid: string | null = null;
+let fromInvUnsub: Unsubscribe | null = null;
+let toInvUnsub: Unsubscribe | null = null;
+const fromInvMap = new Map<string, StoredLineageInvitation>();
+const toInvMap = new Map<string, StoredLineageInvitation>();
+let cachedLineageInvitations: StoredLineageInvitation[] = [...DEMO_FALLBACK_INVITATIONS];
+
+function notifyLineageInvitationsUpdated(): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(LINEAGE_INVITATIONS_UPDATED_EVENT));
+  }
 }
 
-export function saveLineageInvitation(inv: Omit<StoredLineageInvitation, 'id' | 'createdAt' | 'status'>): StoredLineageInvitation {
-  const currentList = getStoredLineageInvitations();
+function toIsoDateStr(value: unknown): string {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString().split('T')[0];
+  }
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim().slice(0, 32);
+  }
+  return new Date().toISOString().split('T')[0];
+}
+
+function mapLineageInvitationDoc(id: string, raw: Record<string, unknown>): StoredLineageInvitation {
+  const status =
+    raw.status === 'ACCEPTED' || raw.status === 'DECLINED' ? raw.status : 'PENDING';
+  const relationType = raw.relationType === 'ASCENDANT' ? 'ASCENDANT' : 'DESCENDANT';
+  return {
+    id,
+    fromUserId: typeof raw.fromUserId === 'string' ? raw.fromUserId : '',
+    fromUserName: typeof raw.fromUserName === 'string' ? raw.fromUserName : 'Membre Gbadoo',
+    fromUserAvatar: typeof raw.fromUserAvatar === 'string' ? raw.fromUserAvatar : undefined,
+    toUserId: typeof raw.toUserId === 'string' ? raw.toUserId : undefined,
+    toUserName: typeof raw.toUserName === 'string' ? raw.toUserName : undefined,
+    toUserAvatar: typeof raw.toUserAvatar === 'string' ? raw.toUserAvatar : undefined,
+    toUserEmail: typeof raw.toUserEmail === 'string' ? raw.toUserEmail : undefined,
+    relationType,
+    relationLabel: typeof raw.relationLabel === 'string' ? raw.relationLabel : 'Lien de transmission',
+    status,
+    createdAt: toIsoDateStr(raw.createdAt),
+    acceptedAt: typeof raw.acceptedAt === 'string' ? raw.acceptedAt : undefined
+  };
+}
+
+function rebuildCachedLineageInvitations(): void {
+  const merged = new Map<string, StoredLineageInvitation>();
+  fromInvMap.forEach((inv, id) => merged.set(id, inv));
+  toInvMap.forEach((inv, id) => merged.set(id, inv));
+  cachedLineageInvitations = Array.from(merged.values()).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  );
+  notifyLineageInvitationsUpdated();
+}
+
+export function stopLineageInvitationsSync(): void {
+  if (fromInvUnsub) {
+    fromInvUnsub();
+    fromInvUnsub = null;
+  }
+  if (toInvUnsub) {
+    toInvUnsub();
+    toInvUnsub = null;
+  }
+  lineageSyncUid = null;
+  fromInvMap.clear();
+  toInvMap.clear();
+  cachedLineageInvitations = [...DEMO_FALLBACK_INVITATIONS];
+  notifyLineageInvitationsUpdated();
+}
+
+export function startLineageInvitationsSync(uid: string | null): void {
+  if (!uid) {
+    stopLineageInvitationsSync();
+    return;
+  }
+  if (lineageSyncUid === uid && (fromInvUnsub || toInvUnsub)) {
+    return;
+  }
+  stopLineageInvitationsSync();
+  lineageSyncUid = uid;
+  cachedLineageInvitations = [];
+
+  const qFrom = query(collection(db, 'lineage_invitations'), where('fromUserId', '==', uid));
+  fromInvUnsub = onSnapshot(
+    qFrom,
+    (snapshot) => {
+      fromInvMap.clear();
+      snapshot.forEach((docSnap) => {
+        fromInvMap.set(
+          docSnap.id,
+          mapLineageInvitationDoc(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+      });
+      rebuildCachedLineageInvitations();
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'lineage_invitations/from');
+    }
+  );
+
+  const qTo = query(collection(db, 'lineage_invitations'), where('toUserId', '==', uid));
+  toInvUnsub = onSnapshot(
+    qTo,
+    (snapshot) => {
+      toInvMap.clear();
+      snapshot.forEach((docSnap) => {
+        toInvMap.set(
+          docSnap.id,
+          mapLineageInvitationDoc(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+      });
+      rebuildCachedLineageInvitations();
+    },
+    (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'lineage_invitations/to');
+    }
+  );
+}
+
+export function getStoredLineageInvitations(): StoredLineageInvitation[] {
+  return cachedLineageInvitations;
+}
+
+function sanitizeLineageId(raw: string): string {
+  return raw.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+}
+
+export function saveLineageInvitation(
+  inv: Omit<StoredLineageInvitation, 'id' | 'createdAt' | 'status'>
+): StoredLineageInvitation {
+  const uid = auth.currentUser?.uid;
+  const newId = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const effectiveFromId = uid || inv.fromUserId;
+  const cleanToUserId =
+    inv.toUserId && inv.toUserId.trim() && inv.toUserId.trim() !== effectiveFromId
+      ? sanitizeLineageId(inv.toUserId)
+      : undefined;
+
   const newInv: StoredLineageInvitation = {
-    ...inv,
-    id: `inv-${Date.now()}`,
+    id: newId,
+    fromUserId: effectiveFromId,
+    fromUserName: (inv.fromUserName || 'Membre Gbadoo').trim().slice(0, 120),
+    fromUserAvatar: inv.fromUserAvatar?.trim() ? inv.fromUserAvatar.trim().slice(0, 150000) : undefined,
+    toUserId: cleanToUserId,
+    toUserName: (inv.toUserName || inv.toUserEmail || 'Membre invité').trim().slice(0, 120),
+    toUserAvatar: inv.toUserAvatar?.trim() ? inv.toUserAvatar.trim().slice(0, 150000) : undefined,
+    toUserEmail:
+      inv.toUserEmail && inv.toUserEmail.trim().length >= 3
+        ? inv.toUserEmail.trim().slice(0, 254)
+        : undefined,
+    relationType: inv.relationType,
+    relationLabel: (inv.relationLabel || 'Lien de transmission').trim().slice(0, 160),
     status: 'PENDING',
     createdAt: new Date().toISOString().split('T')[0]
   };
-  const updated = [newInv, ...currentList];
-  try {
-    localStorage.setItem(LINEAGE_INVITATIONS_KEY, JSON.stringify(updated));
-  } catch {
-    // ignore
+
+  if (!uid) {
+    cachedLineageInvitations = [newInv, ...cachedLineageInvitations];
+    notifyLineageInvitationsUpdated();
+    return newInv;
   }
+
+  const firestorePayload: Record<string, unknown> = {
+    fromUserId: uid,
+    fromUserName: newInv.fromUserName,
+    toUserName: newInv.toUserName || 'Membre invité',
+    relationType: newInv.relationType,
+    relationLabel: newInv.relationLabel,
+    status: 'PENDING',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+
+  if (newInv.fromUserAvatar) {
+    firestorePayload.fromUserAvatar = newInv.fromUserAvatar;
+  }
+  if (newInv.toUserId) {
+    firestorePayload.toUserId = newInv.toUserId;
+  }
+  if (newInv.toUserAvatar) {
+    firestorePayload.toUserAvatar = newInv.toUserAvatar;
+  }
+  if (newInv.toUserEmail) {
+    firestorePayload.toUserEmail = newInv.toUserEmail;
+  }
+
+  void setDoc(doc(db, 'lineage_invitations', newId), firestorePayload).catch((error) => {
+    handleFirestoreError(error, OperationType.CREATE, `lineage_invitations/${newId}`);
+  });
+
+  cachedLineageInvitations = [newInv, ...cachedLineageInvitations];
+  notifyLineageInvitationsUpdated();
   return newInv;
 }
 
 export function respondToLineageInvitation(id: string, accept: boolean): void {
-  const currentList = getStoredLineageInvitations();
-  const updated = currentList.map(inv => {
-    if (inv.id === id) {
-      return {
-        ...inv,
-        status: accept ? ('ACCEPTED' as const) : ('DECLINED' as const),
-        acceptedAt: accept ? new Date().toISOString().split('T')[0] : undefined
-      };
-    }
-    return inv;
-  });
-  try {
-    localStorage.setItem(LINEAGE_INVITATIONS_KEY, JSON.stringify(updated));
-  } catch {
-    // ignore
+  const nextStatus = accept ? ('ACCEPTED' as const) : ('DECLINED' as const);
+  const acceptedDate = accept ? new Date().toISOString().split('T')[0] : undefined;
+
+  cachedLineageInvitations = cachedLineageInvitations.map((inv) =>
+    inv.id === id
+      ? {
+          ...inv,
+          status: nextStatus,
+          acceptedAt: acceptedDate
+        }
+      : inv
+  );
+  notifyLineageInvitationsUpdated();
+
+  const uid = auth.currentUser?.uid;
+  if (!uid || id.startsWith('inv-demo-')) return;
+
+  const updatePayload: Record<string, unknown> = {
+    status: nextStatus,
+    updatedAt: serverTimestamp()
+  };
+  if (acceptedDate) {
+    updatePayload.acceptedAt = acceptedDate;
   }
+
+  void updateDoc(doc(db, 'lineage_invitations', id), updatePayload).catch((error) => {
+    handleFirestoreError(error, OperationType.UPDATE, `lineage_invitations/${id}`);
+  });
 }

@@ -18,6 +18,7 @@ import { ResonanceModal } from '../ResonanceModal';
 import { UnifiedVideoCardOverlay } from '../UnifiedVideoCardOverlay';
 import { ViewScreen } from '../../types';
 import { SHOW_CAROUSEL_ARROWS } from '../../config/flags';
+import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../../utils/evaluationService';
 
 interface DirectSwipePersonViewProps {
   profiles: MatrixProfile[];
@@ -59,9 +60,16 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
     setIsResonanceModalOpen(false);
     setSwipeOffset(0);
 
-    if (currentPerson) {
+    if (!currentPerson) return;
+    const storyId = `story-${currentPerson.id}`;
+    const loadResonance = () => {
+      const remote = getStoryEvaluation(storyId);
+      if (remote) {
+        setResonancePct(remote.percentage);
+        return;
+      }
       try {
-        const stored = localStorage.getItem(`yonywood_resonance_story-${currentPerson.id}`);
+        const stored = localStorage.getItem(`yonywood_resonance_${storyId}`);
         if (stored) {
           const val = parseInt(stored, 10);
           setResonancePct(isNaN(val) ? null : val);
@@ -71,7 +79,10 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
       } catch {
         setResonancePct(null);
       }
-    }
+    };
+    loadResonance();
+    window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
+    return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
   }, [currentIndex, currentPerson]);
 
   // Synchronisation du son

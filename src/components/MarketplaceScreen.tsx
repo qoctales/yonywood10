@@ -9,6 +9,7 @@ import { ChunkErrorBoundary } from './ChunkErrorBoundary';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { SHOW_FINANCIAL_SCREENS, SHOW_CAROUSEL_ARROWS } from '../config/flags';
 import { StageCarousel3D } from './shared/StageCarousel3D';
+import { cachePreviewAffiliationPerson } from '../utils/publicProfileService';
 
 // Masquage temporaire de l'ancien marché financier (dérivé de SHOW_FINANCIAL_SCREENS, conservé sans suppression)
 const ENABLE_LEGACY_FINANCIAL_MARKETPLACE = SHOW_FINANCIAL_SCREENS;
@@ -96,26 +97,22 @@ const ActionShareholdersFeed: React.FC<{ onNavigate: (screen: ViewScreen) => voi
 
   const handleOpenPortrait = (person: ActionShareholderProfile) => {
     const cleanName = formatCleanFullName(person.name);
-    try {
-      const previewProfile: AffiliationPerson = {
-        id: person.protagonistId,
-        name: cleanName,
-        age: 34,
-        role: `Coproducteur · ${person.series.join(' · ')}`,
-        territory: 'Cotonou',
-        country: 'Bénin',
-        flag: '🇧🇯',
-        universeTag: person.series[0] || 'Gbadoo',
-        photoUrl: person.photo,
-        badge: 'Coproducteur',
-        invitationStory: person.phrase,
-        teaserVideoUrl: person.video || '/sample.mp4',
-        teaserPitch: person.phrase,
-      };
-      localStorage.setItem(`yonywood_person_${person.protagonistId}`, JSON.stringify(previewProfile));
-    } catch {
-      // ignore storage quota errors
-    }
+    const previewProfile: AffiliationPerson = {
+      id: person.protagonistId,
+      name: cleanName,
+      age: 34,
+      role: `Coproducteur · ${person.series.join(' · ')}`,
+      territory: 'Cotonou',
+      country: 'Bénin',
+      flag: '🇧🇯',
+      universeTag: person.series[0] || 'Gbadoo',
+      photoUrl: person.photo,
+      badge: 'Coproducteur',
+      invitationStory: person.phrase,
+      teaserVideoUrl: person.video || '/sample.mp4',
+      teaserPitch: person.phrase,
+    };
+    cachePreviewAffiliationPerson(previewProfile);
     onNavigate({ type: 'profile', protagonistId: person.protagonistId });
   };
 

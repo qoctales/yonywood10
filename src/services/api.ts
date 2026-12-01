@@ -8,18 +8,19 @@ import { DOCUMENTARIES, DUOS } from '../data/mockData';
 import { EXPLORER_CATEGORIES, EXPLORER_CATALOG } from '../data/explorerTopicsData';
 import { resolveCanonicalSeriesId } from '../data/seriesRegistry';
 import { Duo, Documentary, ExplorerCategory } from '../types';
+import { auth } from './firebase';
+import { updateMessagingNotificationPrefs } from '../utils/userPreferencesService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 class YonywoodApiService {
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T | null> {
     try {
+      const uid = auth.currentUser?.uid;
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         headers: {
           'Content-Type': 'application/json',
-          ...(localStorage.getItem('yonywood_auth_token') ? {
-            'Authorization': `Bearer ${localStorage.getItem('yonywood_auth_token')}`
-          } : {})
+          ...(uid ? { Authorization: `Bearer ${uid}` } : {})
         },
         ...options,
       });
@@ -84,9 +85,10 @@ class YonywoodApiService {
     pushNotification: boolean;
     preview: boolean;
   }) {
-    localStorage.setItem('yonywood_msg_permission', prefs.permission);
-    localStorage.setItem('yonywood_push_msg', String(prefs.pushNotification));
-    localStorage.setItem('yonywood_msg_preview', String(prefs.preview));
+    updateMessagingNotificationPrefs({
+      pushNotification: prefs.pushNotification,
+      preview: prefs.preview
+    });
 
     return await this.request('/auth/preferences', {
       method: 'PUT',

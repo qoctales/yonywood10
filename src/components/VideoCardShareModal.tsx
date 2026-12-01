@@ -135,50 +135,17 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
     showToast('Cette personne a été bloquée');
   };
 
-  // 1. WhatsApp
-  const handleShareWhatsApp = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const text = encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo : ${currentUrl}`);
-    window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
-  };
+  const encodedUrl = encodeURIComponent(currentUrl);
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo : ${currentUrl}`)}`;
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo :`)}&url=${encodedUrl}`;
+  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 
-  // 2. Facebook
-  const handleShareFacebook = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(currentUrl)}`, '_blank');
-  };
-
-  // 3. TikTok
-  const handleShareTikTok = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCopyForSocial = (network: string) => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(currentUrl);
+      void navigator.clipboard.writeText(currentUrl);
     }
-    showToast('Lien copié pour TikTok !');
-    window.open('https://www.tiktok.com/', '_blank');
-  };
-
-  // 4. Instagram
-  const handleShareInstagram = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(currentUrl);
-    }
-    showToast('Lien copié pour Instagram !');
-    window.open('https://www.instagram.com/', '_blank');
-  };
-
-  // 5. Twitter (X)
-  const handleShareTwitter = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const text = encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo :`);
-    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(currentUrl)}`, '_blank');
-  };
-
-  // 6. LinkedIn
-  const handleShareLinkedIn = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(currentUrl)}`, '_blank');
+    showToast(`Lien copié pour ${network} !`);
   };
 
   return (
@@ -252,9 +219,11 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
             {showSocialOptions && (
               <div className="px-2 pb-2.5 pt-1 border-t border-stone-200/70 bg-white/90 flex flex-col gap-1.5 animate-in fade-in duration-150">
                 {/* 1. WhatsApp */}
-                <button
-                  type="button"
-                  onClick={handleShareWhatsApp}
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/80 hover:bg-emerald-100/90 text-emerald-950 border border-emerald-200/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -264,12 +233,14 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-emerald-950">WhatsApp</span>
                   </div>
                   <span className="text-[10px] text-emerald-700 font-medium px-2 py-0.5 rounded-md bg-emerald-100/70">Partager</span>
-                </button>
+                </a>
 
                 {/* 2. Facebook */}
-                <button
-                  type="button"
-                  onClick={handleShareFacebook}
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-blue-50/80 hover:bg-blue-100/90 text-blue-950 border border-blue-200/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -279,12 +250,17 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-blue-950">Facebook</span>
                   </div>
                   <span className="text-[10px] text-blue-700 font-medium px-2 py-0.5 rounded-md bg-blue-100/70">Partager</span>
-                </button>
+                </a>
 
                 {/* 3. TikTok */}
-                <button
-                  type="button"
-                  onClick={handleShareTikTok}
+                <a
+                  href="https://www.tiktok.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCopyForSocial('TikTok');
+                  }}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 hover:bg-stone-200/90 text-stone-950 border border-stone-250 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -294,12 +270,17 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-stone-950">TikTok</span>
                   </div>
                   <span className="text-[10px] text-stone-600 font-medium px-2 py-0.5 rounded-md bg-stone-200/70">Copier & ouvrir</span>
-                </button>
+                </a>
 
                 {/* 4. Instagram */}
-                <button
-                  type="button"
-                  onClick={handleShareInstagram}
+                <a
+                  href="https://www.instagram.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCopyForSocial('Instagram');
+                  }}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-rose-50/80 hover:bg-rose-100/90 text-rose-950 border border-rose-200/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -309,12 +290,14 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-rose-950">Instagram</span>
                   </div>
                   <span className="text-[10px] text-rose-700 font-medium px-2 py-0.5 rounded-md bg-rose-100/70">Copier & ouvrir</span>
-                </button>
+                </a>
 
                 {/* 5. Twitter */}
-                <button
-                  type="button"
-                  onClick={handleShareTwitter}
+                <a
+                  href={twitterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-stone-100/80 hover:bg-stone-200/90 text-stone-950 border border-stone-300/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -324,12 +307,14 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-stone-950">Twitter</span>
                   </div>
                   <span className="text-[10px] text-stone-600 font-medium px-2 py-0.5 rounded-md bg-stone-200/70">Partager</span>
-                </button>
+                </a>
 
                 {/* 6. LinkedIn */}
-                <button
-                  type="button"
-                  onClick={handleShareLinkedIn}
+                <a
+                  href={linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-sky-50/80 hover:bg-sky-100/90 text-sky-950 border border-sky-200/70 text-xs font-semibold transition-all cursor-pointer group"
                 >
                   <div className="flex items-center gap-2.5">
@@ -339,7 +324,7 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
                     <span className="font-semibold text-stone-900 group-hover:text-sky-950">LinkedIn</span>
                   </div>
                   <span className="text-[10px] text-sky-700 font-medium px-2 py-0.5 rounded-md bg-sky-100/70">Partager</span>
-                </button>
+                </a>
               </div>
             )}
           </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Crown, 
   Film, 
@@ -41,6 +41,25 @@ import {
 import { ViewScreen, Documentary, QuestionItem, SeriesEffigie, ReportItem, CoproductionEarning } from '../types';
 import { DOCUMENTARIES, PROTAGONISTS, getCustomDocumentaries, saveCustomDocumentaries } from '../data/mockData';
 import { useAuth } from '../services/authContext';
+import { auth } from '../services/firebase';
+import {
+  subscribeFirestoreReports,
+  resolveFirestoreReport,
+  subscribeFirestoreCooptations,
+  approveCooptationFirestore,
+  rejectCooptationFirestore
+} from '../utils/communityGovernanceService';
+import {
+  subscribeBackOfficeApplications
+} from '../utils/adminBackOfficeService';
+import {
+  appendAdminAuditLogFirestore,
+  saveAdminDatasetFirestore,
+  subscribeAdminAuditLogs,
+  subscribeAdminDatasets,
+  subscribeAdminFirestoreUsers,
+  syncAdminUserRoleMarker
+} from '../utils/adminBackOfficeService';
 import {
   AdminUserAccount,
   HeritageThematique,
@@ -98,7 +117,7 @@ const DEFAULT_EARNINGS: CoproductionEarning[] = [
   {
     id: 'earn-1',
     coproducerName: 'Romeo Nonvide',
-    coproducerEmail: 'qoctales@gmail.com',
+    coproducerEmail: 'romeoeshe@gmail.com',
     seriesId: 'builders-coachs',
     seriesTitle: 'Builders ‹ › Coachs',
     initialInvestment: 1500,
@@ -112,7 +131,7 @@ const DEFAULT_EARNINGS: CoproductionEarning[] = [
   {
     id: 'earn-2',
     coproducerName: 'Romeo Nonvide',
-    coproducerEmail: 'qoctales@gmail.com',
+    coproducerEmail: 'romeoeshe@gmail.com',
     seriesId: 'jesus-legba',
     seriesTitle: 'Jesus ‹ › Legba',
     initialInvestment: 1250,
@@ -269,6 +288,144 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return getAdminStorage('audit_logs', INITIAL_AUDIT_LOGS);
   });
 
+  const firestoreReportIdsRef = useRef<Set<string>>(new Set());
+  const firestoreCooptationIdsRef = useRef<Set<string>>(new Set());
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const activeEmail = auth.currentUser?.email || currentUser.email;
+    const activeVerified = auth.currentUser?.emailVerified ?? currentUser.emailVerified;
+
+    const unsubReports = subscribeFirestoreReports(
+      currentUser.id,
+      activeEmail,
+      activeVerified,
+      (fsReports) => {
+        firestoreReportIdsRef.current = new Set(fsReports.map((r) => r.id));
+        setReports((prev) => {
+          const localOnly = prev.filter((item) => !firestoreReportIdsRef.current.has(item.id));
+          return [...fsReports, ...localOnly];
+        });
+      }
+    );
+
+    const unsubCoopts = subscribeFirestoreCooptations(
+      currentUser.id,
+      activeEmail,
+      activeVerified,
+      (fsCoopts) => {
+        firestoreCooptationIdsRef.current = new Set(fsCoopts.map((c) => c.id));
+        setCooptations((prev) => {
+          const localOnly = prev.filter((item) => !firestoreCooptationIdsRef.current.has(item.id));
+          return [...fsCoopts, ...localOnly];
+        });
+      }
+    );
+
+    const unsubDatasets = subscribeAdminDatasets(activeEmail, activeVerified, (datasets) => {
+      if (datasets.thematiques?.items) {
+        const items = datasets.thematiques.items as HeritageThematique[];
+        setThematiques(items);
+        setAdminStorage('thematiques', items);
+      }
+      if (datasets.questions?.items) {
+        const items = datasets.questions.items as HeritageQuestion[];
+        setQuestions(items);
+        setAdminStorage('questions', items);
+      }
+      if (datasets.submitted_stories?.items) {
+        const items = datasets.submitted_stories.items as HeritageSubmittedStory[];
+        setSubmittedStories(items);
+        setAdminStorage('submitted_stories', items);
+      }
+      if (datasets.series_envelopes?.items) {
+        const items = datasets.series_envelopes.items as SeriesEconomicEnvelope[];
+        setEnvelopes(items);
+        setAdminStorage('series_envelopes', items);
+      }
+      if (datasets.producers?.items) {
+        const items = datasets.producers.items as ProducerDossier[];
+        setProducers(items);
+        setAdminStorage('producers', items);
+      }
+      if (datasets.campaigns?.items) {
+        const items = datasets.campaigns.items as AdvertisingCampaign[];
+        setCampaigns(items);
+        setAdminStorage('campaigns', items);
+      }
+      if (typeof datasets.platform_fee?.platformFee === 'number') {
+        setPlatformFee(datasets.platform_fee.platformFee);
+        setAdminStorage('platform_fee', datasets.platform_fee.platformFee);
+      }
+      if (datasets.earnings?.items) {
+        const items = datasets.earnings.items as CoproductionEarning[];
+        setEarningsList(items);
+        setAdminStorage('earnings', items);
+      }
+      if (datasets.users?.items) {
+        const items = datasets.users.items as AdminUserAccount[];
+        setAdminUsers(items);
+        setAdminStorage('users', items);
+      }
+      if (datasets.series_catalog?.items) {
+        const items = datasets.series_catalog.items as Documentary[];
+        setSeriesList(items);
+        saveCustomDocumentaries(items);
+      }
+    });
+
+    const unsubAuditLogs = subscribeAdminAuditLogs(activeEmail, activeVerified, (fsLogs) => {
+      if (fsLogs.length === 0) return;
+      const fsIds = new Set(fsLogs.map((l) => l.id));
+      setAuditLogs((prev) => {
+        const localOnly = prev.filter((item) => !fsIds.has(item.id));
+        const merged = [...fsLogs, ...localOnly];
+        setAdminStorage('audit_logs', merged);
+        return merged;
+      });
+    });
+
+    const unsubUsers = subscribeAdminFirestoreUsers(activeEmail, activeVerified, (fsUsers) => {
+      if (fsUsers.length === 0) return;
+      setAdminUsers((prev) => {
+        const mergedMap = new Map<string, AdminUserAccount>();
+        prev.forEach((u) => mergedMap.set(u.id, u));
+        fsUsers.forEach((u) => {
+          const existing =
+            mergedMap.get(u.id) ||
+            prev.find((p) => p.email.toLowerCase() === u.email.toLowerCase());
+          if (existing) {
+            mergedMap.set(u.id, {
+              ...existing,
+              id: u.id,
+              email: u.email || existing.email,
+              name: u.name || existing.name,
+              avatarUrl: u.avatarUrl || existing.avatarUrl,
+              territory: u.territory || existing.territory,
+              country: u.country || existing.country,
+              lastActiveAt: u.lastActiveAt || existing.lastActiveAt
+            });
+          } else {
+            mergedMap.set(u.id, u);
+          }
+        });
+        return Array.from(mergedMap.values());
+      });
+    });
+
+    const unsubApps = subscribeBackOfficeApplications(activeEmail, activeVerified, () => {});
+
+    return () => {
+      unsubReports();
+      unsubCoopts();
+      unsubDatasets();
+      unsubAuditLogs();
+      unsubUsers();
+      unsubApps();
+    };
+  }, [currentUser?.id, currentUser?.email, currentUser?.emailVerified]);
+
   // Fonction centrale pour tracer chaque action sensible
   const addAuditLog = (
     module: AdminAuditLog['module'],
@@ -277,12 +434,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     targetTitle: string,
     justification?: string
   ) => {
+    const authorName = currentUser?.name || 'Romeo Nonvide';
+    const authorEmail = currentUser?.email || 'romeoeshe@gmail.com';
+    const authorRole = 'Superadministrateur';
+
     const newLog: AdminAuditLog = {
       id: `log-${Date.now()}`,
       timestamp: new Date().toISOString(),
-      authorName: currentUser?.name || 'Romeo Nonvide',
-      authorEmail: currentUser?.email || 'qoctales@gmail.com',
-      authorRole: 'Superadministrateur',
+      authorName,
+      authorEmail,
+      authorRole,
       module,
       action,
       targetId,
@@ -295,6 +456,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setAdminStorage('audit_logs', updated);
       return updated;
     });
+
+    void appendAdminAuditLogFirestore({
+      authorName,
+      authorEmail,
+      authorRole,
+      module,
+      action,
+      targetId,
+      targetTitle,
+      justification
+    });
   };
 
   // HANDLERS UTILISATEURS
@@ -302,8 +474,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setAdminUsers(prev => {
       const list = prev.map(u => u.id === updated.id ? updated : u);
       setAdminStorage('users', list);
+      void saveAdminDatasetFirestore('users', { items: list });
       return list;
     });
+    const nextAppRole =
+      updated.adminRoles.length > 0
+        ? 'ADMIN'
+        : updated.businessRoles.length > 0
+          ? 'CREATOR'
+          : 'USER';
+    void syncAdminUserRoleMarker(updated.id, updated.email, nextAppRole);
     addAuditLog('USERS', `Modification rôles et statut de compte (${updated.accountStatus})`, updated.id, updated.name, justification);
     showToast(`Profil et rôles de ${updated.name} mis à jour.`);
   };
@@ -314,6 +494,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setAdminUsers(prev => {
       const list = prev.filter(u => u.id !== userId);
       setAdminStorage('users', list);
+      void saveAdminDatasetFirestore('users', { items: list });
       return list;
     });
     addAuditLog('USERS', `Suppression du compte utilisateur`, userId, target.name, justification);
@@ -325,6 +506,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setThematiques(prev => {
       const list = prev.map(t => t.id === updated.id ? updated : t);
       setAdminStorage('thematiques', list);
+      void saveAdminDatasetFirestore('thematiques', { items: list });
       return list;
     });
     addAuditLog('HERITAGE', `Mise à jour thématique Héritage`, updated.id, updated.title, justification);
@@ -335,6 +517,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setThematiques(prev => {
       const list = [...prev, newThem];
       setAdminStorage('thematiques', list);
+      void saveAdminDatasetFirestore('thematiques', { items: list });
       return list;
     });
     addAuditLog('HERITAGE', `Création nouvelle thématique Héritage`, newThem.id, newThem.title, justification);
@@ -345,6 +528,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setQuestions(prev => {
       const list = prev.map(q => q.id === updated.id ? updated : q);
       setAdminStorage('questions', list);
+      void saveAdminDatasetFirestore('questions', { items: list });
       return list;
     });
     addAuditLog('HERITAGE', `Mise à jour question d'Héritage`, updated.id, updated.title, justification);
@@ -355,6 +539,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setQuestions(prev => {
       const list = [...prev, newQ];
       setAdminStorage('questions', list);
+      void saveAdminDatasetFirestore('questions', { items: list });
       return list;
     });
     addAuditLog('HERITAGE', `Création nouvelle question d'Héritage`, newQ.id, newQ.title, justification);
@@ -387,6 +572,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setSubmittedStories(prev => {
       const list = prev.map(s => s.id === storyId ? updatedStory : s);
       setAdminStorage('submitted_stories', list);
+      void saveAdminDatasetFirestore('submitted_stories', { items: list });
       return list;
     });
 
@@ -399,6 +585,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setSeriesList(prev => {
       const list = prev.map(s => s.id === updatedDoc.id ? updatedDoc : s);
       saveCustomDocumentaries(list);
+      void saveAdminDatasetFirestore('series_catalog', { items: list });
       return list;
     });
     addAuditLog('SERIES', `Mise à jour identité & thématiques`, updatedDoc.id, updatedDoc.title, justification);
@@ -419,6 +606,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEnvelopes(prev => {
       const list = prev.map(e => e.seriesId === seriesId ? updatedEnv : e);
       setAdminStorage('series_envelopes', list);
+      void saveAdminDatasetFirestore('series_envelopes', { items: list });
       return list;
     });
 
@@ -431,6 +619,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setProducers(prev => {
       const list = prev.map(p => p.id === updated.id ? updated : p);
       setAdminStorage('producers', list);
+      void saveAdminDatasetFirestore('producers', { items: list });
       return list;
     });
     addAuditLog('PRODUCTEURS', `Mise à jour dossier producteur`, updated.id, updated.producerName, justification);
@@ -453,6 +642,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setProducers(prev => {
       const list = prev.map(p => p.id === producerId ? updatedProd : p);
       setAdminStorage('producers', list);
+      void saveAdminDatasetFirestore('producers', { items: list });
       return list;
     });
 
@@ -481,6 +671,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setProducers(prev => {
       const list = prev.map(p => p.id === producerId ? updatedProd : p);
       setAdminStorage('producers', list);
+      void saveAdminDatasetFirestore('producers', { items: list });
       return list;
     });
 
@@ -493,18 +684,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const coopt = cooptations.find(c => c.id === cooptationId);
     if (!coopt) return;
 
+    const reviewerName = currentUser?.name || 'Romeo Nonvide';
     const updated: CooptationItem = {
       ...coopt,
       status: 'VALIDEE',
       admissionDate: new Date().toISOString(),
-      reviewerName: currentUser?.name || 'Romeo Nonvide'
+      reviewerName
     };
 
     setCooptations(prev => {
       const list = prev.map(c => c.id === cooptationId ? updated : c);
-      setAdminStorage('cooptations', list);
+      setAdminStorage('cooptations', list.filter(c => !firestoreCooptationIdsRef.current.has(c.id)));
       return list;
     });
+
+    if (firestoreCooptationIdsRef.current.has(cooptationId)) {
+      void approveCooptationFirestore(cooptationId, reviewerName).catch(() => {
+        showToast("Erreur lors de la validation Firestore.");
+      });
+    }
 
     addAuditLog('COOPTATIONS', `Approbation cooptation & activation filiation 2%`, cooptationId, `${coopt.recommendedPersonName} (Parrain: ${coopt.referentName})`, justification);
     showToast(`Cooptation validée : filiation 2% active pour ${coopt.recommendedPersonName}.`);
@@ -514,18 +712,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const coopt = cooptations.find(c => c.id === cooptationId);
     if (!coopt) return;
 
+    const reviewerName = currentUser?.name || 'Romeo Nonvide';
     const updated: CooptationItem = {
       ...coopt,
       status: 'REFUSEE',
       rejectionReason,
-      reviewerName: currentUser?.name || 'Romeo Nonvide'
+      reviewerName
     };
 
     setCooptations(prev => {
       const list = prev.map(c => c.id === cooptationId ? updated : c);
-      setAdminStorage('cooptations', list);
+      setAdminStorage('cooptations', list.filter(c => !firestoreCooptationIdsRef.current.has(c.id)));
       return list;
     });
+
+    if (firestoreCooptationIdsRef.current.has(cooptationId)) {
+      void rejectCooptationFirestore(cooptationId, rejectionReason, reviewerName).catch(() => {
+        showToast("Erreur lors du refus Firestore.");
+      });
+    }
 
     addAuditLog('COOPTATIONS', `Refus motivé de cooptation`, cooptationId, coopt.recommendedPersonName, `${justification} — Motif: ${rejectionReason}`);
     showToast(`Cooptation de ${coopt.recommendedPersonName} refusée avec motif consigné.`);
@@ -536,6 +741,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setCampaigns(prev => {
       const list = prev.map(c => c.id === updated.id ? updated : c);
       setAdminStorage('campaigns', list);
+      void saveAdminDatasetFirestore('campaigns', { items: list });
       return list;
     });
     addAuditLog('PUBLICITE', `Modification campagne sponsor`, updated.id, updated.title, justification);
@@ -546,6 +752,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setCampaigns(prev => {
       const list = [...prev, newCamp];
       setAdminStorage('campaigns', list);
+      void saveAdminDatasetFirestore('campaigns', { items: list });
       return list;
     });
     addAuditLog('PUBLICITE', `Création nouvelle campagne sponsor`, newCamp.id, newCamp.title, justification);
@@ -556,6 +763,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleUpdatePlatformFee = (newFee: number, justification: string) => {
     setPlatformFee(newFee);
     setAdminStorage('platform_fee', newFee);
+    void saveAdminDatasetFirestore('platform_fee', { platformFee: newFee });
     addAuditLog('FINANCES', `Ajustement taux de commission plateforme à ${newFee}%`, 'fee-config', 'Structure Financière Globale', justification);
     showToast(`Commission plateforme ajustée à ${newFee}%.`);
   };
@@ -573,6 +781,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setEarningsList(prev => {
       const list = prev.map(e => e.id === earningId ? updated : e);
       setAdminStorage('earnings', list);
+      void saveAdminDatasetFirestore('earnings', { items: list });
       return list;
     });
 
@@ -593,31 +802,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     setReports(prev => {
       const list = prev.map(r => r.id === reportId ? updated : r);
-      setAdminStorage('reports', list);
+      setAdminStorage('reports', list.filter(r => !firestoreReportIdsRef.current.has(r.id)));
       return list;
     });
+
+    if (firestoreReportIdsRef.current.has(reportId)) {
+      void resolveFirestoreReport(reportId, newStatus).catch(() => {
+        showToast("Erreur lors de la clôture du signalement Firestore.");
+      });
+    }
 
     addAuditLog('MODERATION', `Intervention modération (${action})`, reportId, rep.targetTitle, justification);
     showToast(`Signalement ${rep.id} traité (${action}).`);
   };
 
-  // Réinitialisation d'urgence
+  // Réinitialisation d'urgence (sans window.confirm)
+  const executeResetCatalog = () => {
+    localStorage.removeItem('yonywood_custom_documentaries');
+    localStorage.removeItem('yonywood_admin_users');
+    localStorage.removeItem('yonywood_admin_thematiques');
+    localStorage.removeItem('yonywood_admin_questions');
+    localStorage.removeItem('yonywood_admin_submitted_stories');
+    localStorage.removeItem('yonywood_admin_series_envelopes');
+    localStorage.removeItem('yonywood_admin_producers');
+    localStorage.removeItem('yonywood_admin_cooptations');
+    localStorage.removeItem('yonywood_admin_campaigns');
+    localStorage.removeItem('yonywood_admin_reports');
+    localStorage.removeItem('yonywood_admin_platform_fee');
+    localStorage.removeItem('yonywood_admin_earnings');
+    setIsResetConfirmOpen(false);
+    window.location.reload();
+  };
+
   const handleResetCatalog = () => {
-    if (window.confirm('Voulez-vous réinitialiser toutes les données de test du back-office ?')) {
-      localStorage.removeItem('yonywood_custom_documentaries');
-      localStorage.removeItem('yonywood_admin_users');
-      localStorage.removeItem('yonywood_admin_thematiques');
-      localStorage.removeItem('yonywood_admin_questions');
-      localStorage.removeItem('yonywood_admin_submitted_stories');
-      localStorage.removeItem('yonywood_admin_series_envelopes');
-      localStorage.removeItem('yonywood_admin_producers');
-      localStorage.removeItem('yonywood_admin_cooptations');
-      localStorage.removeItem('yonywood_admin_campaigns');
-      localStorage.removeItem('yonywood_admin_reports');
-      localStorage.removeItem('yonywood_admin_platform_fee');
-      localStorage.removeItem('yonywood_admin_earnings');
-      window.location.reload();
-    }
+    setIsResetConfirmOpen(true);
   };
 
   const navTabs = [
@@ -828,6 +1046,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           />
         )}
       </main>
+
+      {/* Modale de confirmation de réinitialisation (remplace window.confirm) */}
+      {isResetConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0C0A09]/80 flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => setIsResetConfirmOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <h3 className="text-base font-bold text-stone-900 font-serif">
+                Réinitialiser le back-office
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsResetConfirmOpen(false)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-stone-600 leading-relaxed">
+              Voulez-vous réinitialiser les données locales de test du back-office ? Les données enregistrées dans Firestore ne seront pas supprimées.
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-stone-100">
+              <button
+                type="button"
+                onClick={() => setIsResetConfirmOpen(false)}
+                className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={executeResetCatalog}
+                className="px-5 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-bold shadow-xs cursor-pointer"
+              >
+                Confirmer la réinitialisation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
