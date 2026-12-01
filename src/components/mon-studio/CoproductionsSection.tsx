@@ -82,7 +82,7 @@ export const CoproductionsSection: React.FC<CoproductionsSectionProps> = ({
           getKey={(slot) => (slot.kind === 'entry' ? slot.entry.seriesId : slot.id)}
           circular={slots.length >= 3}
           dragDisabled={Boolean(detailEntry)}
-          showDesktopArrows={true}
+          showDesktopArrows={false}
           prevAriaLabel="Coproduction précédente"
           nextAriaLabel="Coproduction suivante"
           onActiveCardClick={(slot) => {

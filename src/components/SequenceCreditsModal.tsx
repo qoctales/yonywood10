@@ -39,11 +39,11 @@ export const SequenceCreditsModal: React.FC<SequenceCreditsModalProps> = ({
   if (!isOpen) return null;
 
   const activeCredits: SequenceCredits = credits || {
-    casting: [{ name: 'Témoin intervenant' }],
-    director: { name: 'Alain Kpatoukpa' },
-    camera: { name: 'Armel Hounkpatin' },
-    editing: { name: 'Sonia Dossou' },
-    sound: { name: 'Mathieu Houndé' },
+    casting: [{ name: 'Titulaire du compte' }],
+    director: { name: 'Titulaire du compte' },
+    camera: { name: 'Titulaire du compte' },
+    editing: { name: 'Titulaire du compte' },
+    sound: { name: 'Titulaire du compte' },
     postProduction: []
   };
 
@@ -54,7 +54,9 @@ export const SequenceCreditsModal: React.FC<SequenceCreditsModalProps> = ({
   const castingNames =
     activeCredits.casting.length > 0
       ? activeCredits.casting.map((m) => m.name).filter(Boolean)
-      : ['Témoin intervenant'];
+      : ['Titulaire du compte'];
+
+  const ownerFallback = castingNames[0] || 'Titulaire du compte';
 
   const rolesList: CreditRoleRow[] = [
     {
@@ -63,19 +65,19 @@ export const SequenceCreditsModal: React.FC<SequenceCreditsModalProps> = ({
     },
     {
       roleLabel: 'Réalisation',
-      names: [activeCredits.director?.name || 'Alain Kpatoukpa']
+      names: [activeCredits.director?.name || ownerFallback]
     },
     {
       roleLabel: 'Cadrage',
-      names: [activeCredits.camera?.name || activeCredits.director?.name || 'Armel Hounkpatin']
+      names: [activeCredits.camera?.name || activeCredits.director?.name || ownerFallback]
     },
     {
       roleLabel: 'Montage',
-      names: [activeCredits.editing?.name || editingFallback?.name || 'Sonia Dossou']
+      names: [activeCredits.editing?.name || editingFallback?.name || ownerFallback]
     },
     {
       roleLabel: 'Son',
-      names: [activeCredits.sound?.name || soundFallback?.name || 'Mathieu Houndé']
+      names: [activeCredits.sound?.name || soundFallback?.name || ownerFallback]
     }
   ];
 

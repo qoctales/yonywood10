@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Check } from 'lucide-react';
+import { SlidersHorizontal, Check, Settings } from 'lucide-react';
 import { ViewScreen } from '../types';
 import { SHOW_SERIES_FILTER_IN_HEADER } from '../config/flags';
 import { DOCUMENTARIES } from '../data/mockData';
@@ -23,7 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedSeriesFilter,
   onUpdateDocFilter,
 }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, currentUser } = useAuth();
   const [isCriteriaOpen, setIsCriteriaOpen] = useState(false);
   const [minSelectionWarning, setMinSelectionWarning] = useState(false);
 
@@ -220,25 +220,62 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setIsCriteriaOpen(false);
                     onNavigate({ type: 'profile' });
                   }}
-                  aria-label="Portrait"
+                  aria-label={currentUser?.name ? `Portrait — ${currentUser.name}` : 'Portrait'}
                   aria-current={isOwnPortraitActive ? 'page' : undefined}
-                  title="Portrait"
-                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors cursor-pointer active:scale-95 group"
+                  title={currentUser?.email ? `${currentUser.name} (${currentUser.email})` : 'Portrait'}
+                  className={`min-h-[40px] pl-1.5 pr-2.5 py-1 rounded-full border flex items-center gap-2 transition-all cursor-pointer active:scale-95 group ${
+                    isOwnPortraitActive
+                      ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-sm'
+                      : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-[#1C1917]'
+                  }`}
                 >
-                  <div
-                    className={`w-11 h-8 sm:w-12 sm:h-9 shrink-0 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                      isOwnPortraitActive
-                        ? 'bg-[#A2482B] text-white shadow-sm'
-                        : 'bg-transparent text-stone-500 group-hover:text-[#1C1917] group-hover:bg-[#1C1917]/8'
+                  {currentUser?.avatarUrl ? (
+                    <img
+                      src={currentUser.avatarUrl}
+                      alt={currentUser.name}
+                      referrerPolicy="no-referrer"
+                      className={`w-7 h-7 rounded-full object-cover shrink-0 border ${
+                        isOwnPortraitActive ? 'border-white/50' : 'border-stone-300'
+                      }`}
+                    />
+                  ) : (
+                    <div
+                      className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${
+                        isOwnPortraitActive ? 'bg-white/15 text-white' : 'bg-stone-200 text-stone-600'
+                      }`}
+                    >
+                      <ProfileSoloIcon
+                        className="w-4 h-4 shrink-0"
+                        strokeWidth={1.75}
+                        isActive={isOwnPortraitActive}
+                      />
+                    </div>
+                  )}
+                  <span className="text-xs font-semibold max-w-[96px] sm:max-w-[140px] truncate">
+                    {currentUser?.name ? currentUser.name.split(' ')[0] : 'Portrait'}
+                  </span>
+                </button>
+
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    id="nav-settings-button"
+                    onClick={() => {
+                      setIsCriteriaOpen(false);
+                      onNavigate({ type: 'settings', returnTo: 'profile' });
+                    }}
+                    aria-label="Paramètres"
+                    aria-current={currentScreen.type === 'settings' ? 'page' : undefined}
+                    title="Paramètres et compte"
+                    className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 shrink-0 ${
+                      currentScreen.type === 'settings'
+                        ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-sm'
+                        : 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-600 hover:text-[#1C1917]'
                     }`}
                   >
-                    <ProfileSoloIcon
-                      className="w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0"
-                      strokeWidth={1.75}
-                      isActive={isOwnPortraitActive}
-                    />
-                  </div>
-                </button>
+                    <Settings className="w-4 h-4" strokeWidth={1.85} />
+                  </button>
+                )}
               </>
             )}
           </div>

@@ -134,6 +134,429 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
+// Stockage et diffusion des vidéos et couvertures déposées par les utilisateurs (jusqu'à 500 Mo)
+const VIDEO_UPLOADS_DIR = path.resolve(__dirname, '.uploads', 'videos');
+const VIDEO_CHUNKS_DIR = path.resolve(__dirname, '.uploads', 'chunks');
+const IMAGE_UPLOADS_DIR = path.resolve(__dirname, '.uploads', 'images');
+const MAX_VIDEO_UPLOAD_BYTES = 500 * 1024 * 1024;
+const MAX_CHUNK_UPLOAD_BYTES = 16 * 1024 * 1024;
+const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.webm', '.m4v']);
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
+try {
+  fs.mkdirSync(VIDEO_UPLOADS_DIR, { recursive: true });
+  fs.mkdirSync(VIDEO_CHUNKS_DIR, { recursive: true });
+  fs.mkdirSync(IMAGE_UPLOADS_DIR, { recursive: true });
+} catch {
+  // Ignorer les erreurs d'initialisation de dossier
+}
+
+function resolveVideoExtension(rawName?: string, contentType?: string): string {
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(rawName || '');
+    } catch {
+      return rawName || '';
+    }
+  })();
+  const ext = path.extname(decoded).toLowerCase();
+  if (ALLOWED_VIDEO_EXTENSIONS.has(ext)) {
+    return ext;
+  }
+  const mime = (contentType || '').toLowerCase();
+  if (mime.includes('webm')) return '.webm';
+  if (mime.includes('quicktime')) return '.mov';
+  return '.mp4';
+}
+
+function resolveImageExtension(rawName?: string, contentType?: string): string {
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(rawName || '');
+    } catch {
+      return rawName || '';
+    }
+  })();
+  const ext = path.extname(decoded).toLowerCase();
+  if (ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
+    return ext;
+  }
+  const mime = (contentType || '').toLowerCase();
+  if (mime.includes('png')) return '.png';
+  if (mime.includes('webp')) return '.webp';
+  return '.jpg';
+}
+
+app.post('/api/uploads/video/init', async (req: Request, res: Response) => {
+  const { totalSize } = (req.body || {}) as {
+    filename?: string;
+    contentType?: string;
+    totalSize?: number;
+  };
+  if (typeof totalSize === 'number' && totalSize > MAX_VIDEO_UPLOAD_BYTES) {
+    res.status(413).json({ error: 'La vidéo dépasse la taille maximale autorisée (500 Mo).' });
+    return;
+  }
+  const uploadId = `${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}`;
+  try {
+    await fs.promises.mkdir(path.join(VIDEO_CHUNKS_DIR, uploadId), { recursive: true });
+    res.json({ uploadId, chunkSize: 4 * 1024 * 1024 });
+  } catch {
+    res.status(500).json({ error: 'Impossible d’initialiser le transfert vidéo.' });
+  }
+});
+
+app.post('/api/uploads/video/chunk', (req: Request, res: Response) => {
+  const uploadId = typeof req.query.uploadId === 'string' ? req.query.uploadId : '';
+  const indexRaw = typeof req.query.index === 'string' ? req.query.index : '';
+  if (!/^[a-z0-9-]+$/i.test(uploadId) || !/^\d+$/.test(indexRaw)) {
+    res.status(400).json({ error: 'Paramètres de fragment invalides.' });
+    return;
+  }
+  const chunkDir = path.join(VIDEO_CHUNKS_DIR, uploadId);
+  if (!fs.existsSync(chunkDir)) {
+    res.status(404).json({ error: 'Session de transfert introuvable.' });
+    return;
+  }
+
+  const chunkPath = path.join(chunkDir, `${indexRaw}.part`);
+  let receivedBytes = 0;
+  let aborted = false;
+  const writeStream = fs.createWriteStream(chunkPath);
+
+  const cleanupChunk = () => {
+    fs.promises.unlink(chunkPath).catch(() => {});
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    if (aborted) return;
+    receivedBytes += chunk.length;
+    if (receivedBytes > MAX_CHUNK_UPLOAD_BYTES) {
+      aborted = true;
+      writeStream.destroy();
+      cleanupChunk();
+      if (!res.headersSent) {
+        res.status(413).json({ error: 'Fragment vidéo trop volumineux.' });
+      }
+      req.resume();
+      return;
+    }
+    if (!writeStream.write(chunk)) {
+      req.pause();
+    }
+  });
+
+  writeStream.on('drain', () => {
+    if (!aborted) req.resume();
+  });
+
+  req.on('end', () => {
+    if (!aborted) writeStream.end();
+  });
+
+  req.on('error', () => {
+    aborted = true;
+    writeStream.destroy();
+    cleanupChunk();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Erreur lors du transfert du fragment.' });
+    }
+  });
+
+  writeStream.on('error', () => {
+    aborted = true;
+    cleanupChunk();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Erreur d’écriture du fragment.' });
+    }
+  });
+
+  writeStream.on('finish', () => {
+    if (!aborted && !res.headersSent) {
+      res.status(200).json({ ok: true, index: Number(indexRaw), bytes: receivedBytes });
+    }
+  });
+});
+
+app.post('/api/uploads/video/complete', async (req: Request, res: Response) => {
+  const { uploadId, totalChunks, filename: rawName, contentType } = (req.body || {}) as {
+    uploadId?: string;
+    totalChunks?: number;
+    filename?: string;
+    contentType?: string;
+  };
+  if (
+    typeof uploadId !== 'string' ||
+    !/^[a-z0-9-]+$/i.test(uploadId) ||
+    typeof totalChunks !== 'number' ||
+    !Number.isInteger(totalChunks) ||
+    totalChunks < 1 ||
+    totalChunks > 512
+  ) {
+    res.status(400).json({ error: 'Paramètres de finalisation invalides.' });
+    return;
+  }
+
+  const chunkDir = path.join(VIDEO_CHUNKS_DIR, uploadId);
+  if (!fs.existsSync(chunkDir)) {
+    res.status(404).json({ error: 'Session de transfert introuvable.' });
+    return;
+  }
+
+  const ext = resolveVideoExtension(rawName, contentType);
+  const rand = crypto.randomBytes(6).toString('hex');
+  const finalFilename = `vid-${Date.now()}-${rand}${ext}`;
+  const finalPath = path.join(VIDEO_UPLOADS_DIR, finalFilename);
+  const tempPath = `${finalPath}.part`;
+
+  try {
+    let totalSize = 0;
+    const outStream = fs.createWriteStream(tempPath);
+    for (let i = 0; i < totalChunks; i += 1) {
+      const partPath = path.join(chunkDir, `${i}.part`);
+      if (!fs.existsSync(partPath)) {
+        outStream.destroy();
+        await fs.promises.unlink(tempPath).catch(() => {});
+        res.status(400).json({ error: `Fragment manquant (${i}).` });
+        return;
+      }
+      const stat = await fs.promises.stat(partPath);
+      totalSize += stat.size;
+      if (totalSize > MAX_VIDEO_UPLOAD_BYTES) {
+        outStream.destroy();
+        await fs.promises.unlink(tempPath).catch(() => {});
+        res.status(413).json({ error: 'La vidéo dépasse 500 Mo.' });
+        return;
+      }
+      await new Promise<void>((resolve, reject) => {
+        const rs = fs.createReadStream(partPath);
+        rs.on('error', reject);
+        rs.on('end', resolve);
+        rs.pipe(outStream, { end: false });
+      });
+    }
+    await new Promise<void>((resolve, reject) => {
+      outStream.on('error', reject);
+      outStream.on('finish', resolve);
+      outStream.end();
+    });
+    await fs.promises.rename(tempPath, finalPath);
+    await fs.promises.rm(chunkDir, { recursive: true, force: true }).catch(() => {});
+    res.status(201).json({
+      url: `/api/uploads/videos/${finalFilename}`,
+      filename: finalFilename,
+      size: totalSize
+    });
+  } catch {
+    await fs.promises.unlink(tempPath).catch(() => {});
+    res.status(500).json({ error: 'Erreur lors de l’assemblage de la vidéo.' });
+  }
+});
+
+app.post('/api/uploads/video', (req: Request, res: Response) => {
+  const rawNameHeader = typeof req.headers['x-file-name'] === 'string' ? req.headers['x-file-name'] : '';
+  const contentTypeHeader = typeof req.headers['content-type'] === 'string' ? req.headers['content-type'] : '';
+  const ext = resolveVideoExtension(rawNameHeader, contentTypeHeader);
+  const rand = crypto.randomBytes(6).toString('hex');
+  const filename = `vid-${Date.now()}-${rand}${ext}`;
+  const finalPath = path.join(VIDEO_UPLOADS_DIR, filename);
+  const tempPath = `${finalPath}.part`;
+
+  let receivedBytes = 0;
+  let aborted = false;
+  const writeStream = fs.createWriteStream(tempPath);
+
+  const cleanupTemp = () => {
+    fs.promises.unlink(tempPath).catch(() => {});
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    if (aborted) return;
+    receivedBytes += chunk.length;
+    if (receivedBytes > MAX_VIDEO_UPLOAD_BYTES) {
+      aborted = true;
+      writeStream.destroy();
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(413).json({ error: 'La vidéo dépasse la taille maximale autorisée (500 Mo).' });
+      }
+      req.resume();
+      return;
+    }
+    if (!writeStream.write(chunk)) {
+      req.pause();
+    }
+  });
+
+  writeStream.on('drain', () => {
+    if (!aborted) {
+      req.resume();
+    }
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+    writeStream.end();
+  });
+
+  req.on('error', () => {
+    aborted = true;
+    writeStream.destroy();
+    cleanupTemp();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Erreur lors du transfert de la vidéo.' });
+    }
+  });
+
+  writeStream.on('error', () => {
+    aborted = true;
+    cleanupTemp();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Impossible d’enregistrer la vidéo sur le serveur.' });
+    }
+  });
+
+  writeStream.on('finish', async () => {
+    if (aborted) return;
+    if (receivedBytes === 0) {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(400).json({ error: 'Fichier vidéo vide.' });
+      }
+      return;
+    }
+    try {
+      await fs.promises.rename(tempPath, finalPath);
+      res.status(201).json({
+        url: `/api/uploads/videos/${filename}`,
+        filename,
+        size: receivedBytes,
+      });
+    } catch {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Erreur lors de la finalisation de la vidéo.' });
+      }
+    }
+  });
+});
+
+app.get('/api/uploads/videos/:filename', (req: Request, res: Response) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!/^[a-zA-Z0-9_-]+\.(mp4|mov|webm|m4v)$/i.test(safeName)) {
+    res.status(400).json({ error: 'Nom de fichier invalide.' });
+    return;
+  }
+  const filePath = path.join(VIDEO_UPLOADS_DIR, safeName);
+  if (!fs.existsSync(filePath)) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(filePath);
+});
+
+app.post('/api/uploads/image', (req: Request, res: Response) => {
+  const rawNameHeader = typeof req.headers['x-file-name'] === 'string' ? req.headers['x-file-name'] : '';
+  const contentTypeHeader = typeof req.headers['content-type'] === 'string' ? req.headers['content-type'] : '';
+  const ext = resolveImageExtension(rawNameHeader, contentTypeHeader);
+  const rand = crypto.randomBytes(6).toString('hex');
+  const filename = `cov-${Date.now()}-${rand}${ext}`;
+  const finalPath = path.join(IMAGE_UPLOADS_DIR, filename);
+  const tempPath = `${finalPath}.part`;
+
+  let receivedBytes = 0;
+  let aborted = false;
+  const writeStream = fs.createWriteStream(tempPath);
+
+  const cleanupTemp = () => {
+    fs.promises.unlink(tempPath).catch(() => {});
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    if (aborted) return;
+    receivedBytes += chunk.length;
+    if (receivedBytes > MAX_IMAGE_UPLOAD_BYTES) {
+      aborted = true;
+      writeStream.destroy();
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(413).json({ error: 'L’image dépasse 10 Mo.' });
+      }
+      req.resume();
+      return;
+    }
+    if (!writeStream.write(chunk)) {
+      req.pause();
+    }
+  });
+
+  writeStream.on('drain', () => {
+    if (!aborted) req.resume();
+  });
+
+  req.on('end', () => {
+    if (!aborted) writeStream.end();
+  });
+
+  req.on('error', () => {
+    aborted = true;
+    writeStream.destroy();
+    cleanupTemp();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Erreur lors du transfert de l’image.' });
+    }
+  });
+
+  writeStream.on('error', () => {
+    aborted = true;
+    cleanupTemp();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Impossible d’enregistrer l’image.' });
+    }
+  });
+
+  writeStream.on('finish', async () => {
+    if (aborted) return;
+    if (receivedBytes === 0) {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(400).json({ error: 'Fichier image vide.' });
+      }
+      return;
+    }
+    try {
+      await fs.promises.rename(tempPath, finalPath);
+      res.status(201).json({
+        url: `/api/uploads/images/${filename}`,
+        filename,
+        size: receivedBytes
+      });
+    } catch {
+      cleanupTemp();
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Erreur lors de la finalisation de l’image.' });
+      }
+    }
+  });
+});
+
+app.get('/api/uploads/images/:filename', (req: Request, res: Response) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!/^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i.test(safeName)) {
+    res.status(400).json({ error: 'Nom de fichier invalide.' });
+    return;
+  }
+  const filePath = path.join(IMAGE_UPLOADS_DIR, safeName);
+  if (!fs.existsSync(filePath)) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader('Cache-Control', 'public, max-age=604800');
+  res.sendFile(filePath);
+});
+
 // Server-side Text-to-Speech via Gemini TTS (avec cache mémoire + disque et streaming PCM)
 const ttsAudioCache = new Map<string, Buffer>();
 const ttsInFlight = new Map<string, Promise<Buffer>>();

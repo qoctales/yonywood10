@@ -3,10 +3,8 @@ import {
   X,
   MessageSquare,
   CheckCircle2,
-  Video,
   Send,
-  Copy,
-  Settings
+  Copy
 } from 'lucide-react';
 import { useAuth } from '../services/authContext';
 import { ShareIcon } from './ShareIcon';
@@ -219,19 +217,20 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
   // 4 catégories : Parcours de vie, Produits et services, Projets, Besoins
   const [activeCategory, setActiveCategory] = useState<ProfileCategory>(() => mapInitialCategory(initialTab));
-  const { currentUser, usersList } = useAuth();
-  const effectiveOwner = currentUser || usersList.find(u => u.id === 'usr-admin-romeo') || null;
+  const hasManualTabChoiceRef = useRef<boolean>(false);
+  const { currentUser } = useAuth();
+  const effectiveOwner = currentUser || null;
 
-  // Identité du profil affiché (Roméo Nonvide par défaut)
+  // Identité du profil affiché
   const [userName, setUserName] = useState<string>(() => {
     if (targetProtagonist) return targetProtagonist.name;
     if (effectiveOwner) return effectiveOwner.name.split(' ')[0];
-    return 'Roméo';
+    return 'Mon Portrait';
   });
   const [userFullName, setUserFullName] = useState<string>(() => {
     if (targetProtagonist) return targetProtagonist.name;
     if (effectiveOwner) return effectiveOwner.name;
-    return 'Roméo Nonvide';
+    return 'Membre Gbadoo';
   });
   const [userTerritory, setUserTerritory] = useState<string>(() => {
     if (targetProtagonist) return `${targetProtagonist.territory}, ${targetProtagonist.country}`;
@@ -299,8 +298,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   const [inviteMotif, setInviteMotif] = useState<'coprod' | 'savoir_faire' | 'collab' | 'question'>('coprod');
   const [inviteMessage, setInviteMessage] = useState<string>('');
 
-  // Synchronisation avec les vidéos déposées par l'utilisateur
-  const ownerUserId = currentUser?.id || 'usr-admin-romeo';
+  // Synchronisation avec les vidéos déposées par l'utilisateur connecté
+  const ownerUserId = currentUser?.id || '';
   const [submissionsVersion, setSubmissionsVersion] = useState<number>(0);
 
   useEffect(() => {
@@ -323,7 +322,12 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
 
 
-  const isRomeoProfile = !targetProtagonist || targetProtagonist.name.toLowerCase().includes('roméo') || targetProtagonist.name.toLowerCase().includes('romeo') || targetProtagonist.id === 'usr-admin-romeo';
+  const isRomeoVisitor = Boolean(
+    targetProtagonist &&
+      (targetProtagonist.name.toLowerCase().includes('roméo') ||
+        targetProtagonist.name.toLowerCase().includes('romeo') ||
+        targetProtagonist.id === 'usr-admin-romeo')
+  );
 
   const normalizedCategory: DemoProfileCategory = useMemo(() => {
     if (activeCategory === 'parcours' || activeCategory === 'recit') return 'parcours';
@@ -343,7 +347,11 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
   const getBaseItemsForCategory = useMemo(() => {
     return (cat: DemoProfileCategory): VideoSimulationItem[] => {
-      if (isRomeoProfile) {
+      // Sur son propre Portrait (isOwner), n'afficher que ses vraies vidéos Firestore (vide au départ)
+      if (isOwner) {
+        return [];
+      }
+      if (isRomeoVisitor) {
         return ROMEO_SIMULATION_DATA[cat] || [];
       }
 
@@ -533,7 +541,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
       }
       return [];
     };
-  }, [isRomeoProfile, targetProtagonist]);
+  }, [isOwner, isRomeoVisitor, targetProtagonist]);
 
   const baseCategoryItems = useMemo(
     () => getBaseItemsForCategory(normalizedCategory),
@@ -541,7 +549,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   );
 
   const ownerSubmittedItems: VideoSimulationItem[] = useMemo(() => {
-    if (!isOwner || !activeProfileTab) return [];
+    if (!isOwner || !ownerUserId || !activeProfileTab) return [];
     const stored = getUserProfileTabSubmissions(ownerUserId, activeProfileTab);
     return stored.map((sub) => ({
       id: sub.id,
@@ -561,6 +569,28 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   const activeCategoryItems: VideoSimulationItem[] = useMemo(() => {
     return [...ownerSubmittedItems, ...baseCategoryItems];
   }, [ownerSubmittedItems, baseCategoryItems]);
+
+  const hasAnyVideosAcrossTabs = useMemo(() => {
+    const parcoursBase = getBaseItemsForCategory('parcours').length;
+    const projetsBase = getBaseItemsForCategory('projets').length;
+    const parcoursUser =
+      isOwner && ownerUserId ? getUserProfileTabSubmissions(ownerUserId, 'parcours').length : 0;
+    const projetsUser =
+      isOwner && ownerUserId ? getUserProfileTabSubmissions(ownerUserId, 'projets').length : 0;
+    return parcoursBase + parcoursUser + projetsBase + projetsUser > 0;
+  }, [getBaseItemsForCategory, isOwner, ownerUserId, submissionsVersion]);
+
+  // Si l'onglet initial (parcours) est vide mais que l'utilisateur a des vidéos dans Initiative personnelle (ou inversement), basculer automatiquement
+  useEffect(() => {
+    if (!isOwner || !ownerUserId || hasManualTabChoiceRef.current) return;
+    const parcoursCount = getUserProfileTabSubmissions(ownerUserId, 'parcours').length;
+    const projetsCount = getUserProfileTabSubmissions(ownerUserId, 'projets').length;
+    if (normalizedCategory === 'parcours' && parcoursCount === 0 && projetsCount > 0) {
+      setActiveCategory('projets');
+    } else if (normalizedCategory === 'projets' && projetsCount === 0 && parcoursCount > 0) {
+      setActiveCategory('parcours');
+    }
+  }, [isOwner, ownerUserId, normalizedCategory, submissionsVersion]);
 
   const totalItemsInActiveCategory = activeCategoryItems.length;
 
@@ -641,16 +671,16 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   const profileDisplayName = useMemo(() => {
     const raw = targetProtagonist 
       ? targetProtagonist.name 
-      : (userFullName || userName || 'Pascal');
+      : (currentUser?.name || userFullName || userName || 'Portrait');
     return raw.trim().split(' ')[0] || raw;
-  }, [targetProtagonist, userFullName, userName]);
+  }, [targetProtagonist, currentUser, userFullName, userName]);
 
-  // Prénom et nom complets affichés dans l'en-tête de la page portrait (ex: Pascal Cossi)
+  // Prénom et nom complets affichés dans l'en-tête de la page portrait
   const profileFullDisplayName = useMemo(() => {
     if (targetProtagonist?.name) return targetProtagonist.name;
-    if (userFullName) return userFullName;
     if (currentUser?.name) return currentUser.name;
-    return 'Roméo Nonvide';
+    if (userFullName) return userFullName;
+    return 'Membre Gbadoo';
   }, [targetProtagonist, userFullName, currentUser]);
 
   // Pays et drapeau pour la barre noire du portrait
@@ -698,6 +728,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          hasManualTabChoiceRef.current = true;
           setActiveCategory('parcours');
         }}
         className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
@@ -717,6 +748,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            hasManualTabChoiceRef.current = true;
             setActiveCategory('produits');
           }}
           className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
@@ -736,6 +768,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          hasManualTabChoiceRef.current = true;
           setActiveCategory('projets');
         }}
         className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
@@ -783,23 +816,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         <MessageSquare className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
       </button>
 
-      {/* 4 (Propriétaire uniquement). Paramètres */}
-      {isOwner && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onNavigate({ type: 'settings', returnTo: 'profile' });
-          }}
-          className="w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]"
-          title="Paramètres"
-          aria-label="Paramètres"
-        >
-          <Settings className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
-        </button>
-      )}
-
-      {/* 5 (4 en mode visiteur). Générique (toujours au-dessus du partage) */}
+      {/* 4. Générique (toujours au-dessus du partage) */}
       <button
         type="button"
         onClick={(e) => {
@@ -925,20 +942,61 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
 
         {totalItemsInActiveCategory === 0 || !currentSimulationItem ? (
           <div className="flex-1 flex items-center justify-center min-h-0 py-1">
-            <div className="aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[228px] sm:max-w-[270px] md:max-w-[290px] h-[min(410px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white border border-white/25 relative flex flex-col justify-between p-4 sm:p-5 text-center my-auto">
-              <div className="my-auto flex flex-col items-center justify-center space-y-3 px-2">
-                <div className="w-12 h-12 rounded-full bg-[#A2482B]/20 text-[#A2482B] flex items-center justify-center border border-[#A2482B]/40">
-                  <Video className="w-6 h-6 text-[#A2482B]" />
-                </div>
-                <h3 className="font-editorial text-sm sm:text-base font-bold text-white">
-                  Aucune vidéo pour le moment
-                </h3>
-                <p className="text-[11px] sm:text-xs text-stone-300 leading-relaxed max-w-[210px]">
-                  {isOwner
-                    ? "Déposez votre premier récit depuis le Studio ou Mon Studio."
-                    : "Ce profil n'a pas encore publié de vidéo dans cette catégorie."}
+            <div className="aspect-[9/16] w-[min(calc(100vw-64px),calc((100dvh-230px)*9/16))] max-w-[240px] sm:max-w-[270px] md:max-w-[290px] h-[min(430px,calc(100dvh-230px))] sm:h-[min(480px,calc(100dvh-200px))] md:h-[min(520px,calc(100dvh-180px))] mx-auto rounded-2xl sm:rounded-3xl overflow-hidden bg-[#0C0A09] text-white border border-white/25 relative flex items-center justify-center p-4 my-auto shadow-2xl">
+              {isOwner ? (
+                <button
+                  type="button"
+                  id="portrait-empty-deposit-button"
+                  onClick={() => onNavigate({ type: 'submit_story' })}
+                  className="px-5 py-2.5 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center shadow-lg transition-all cursor-pointer active:scale-95"
+                >
+                  <span>Déposer une vidéo</span>
+                </button>
+              ) : (
+                <p className="text-xs text-stone-300 text-center max-w-[200px]">
+                  Aucune vidéo publiée pour le moment.
                 </p>
-              </div>
+              )}
+
+              {(hasAnyVideosAcrossTabs || normalizedCategory !== 'parcours') && (
+                <div className="absolute right-2.5 sm:right-3.5 top-[56%] sm:top-[58%] -translate-y-1/2 z-30 flex flex-col items-center gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      hasManualTabChoiceRef.current = true;
+                      setActiveCategory('parcours');
+                    }}
+                    className={`w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+                      normalizedCategory === 'parcours'
+                        ? 'bg-[#A2482B] border-[#A2482B] text-white shadow-[0_0_12px_rgba(162,72,43,0.6)]'
+                        : 'bg-[#2A1A14]/90 backdrop-blur-sm hover:bg-[#A2482B] border-white/25 hover:border-[#A2482B] text-white/95'
+                    }`}
+                    title="Parcours de vie"
+                    aria-label="Parcours de vie"
+                  >
+                    <ParcoursDeVieIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" strokeWidth={1.75} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      hasManualTabChoiceRef.current = true;
+                      setActiveCategory('projets');
+                    }}
+                    className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+                      normalizedCategory === 'projets'
+                        ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_12px_rgba(156,67,42,0.55)]'
+                        : 'bg-[#2A1A14]/90 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
+                    }`}
+                    title="Initiative personnelle"
+                    aria-label="Initiative personnelle"
+                  >
+                    <ProjetsIcon className="w-4 h-4 text-[#FBF8F4]" strokeWidth={1.85} />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -965,6 +1023,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                       ref={videoRef}
                       key={`profile-video-${item.id}`}
                       src={item.videoUrl}
+                      poster={item.posterUrl}
                       autoPlay
                       loop
                       muted={isMuted}
@@ -980,8 +1039,14 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                     />
                   ) : (
                     <img
-                      src={item.posterUrl}
+                      src={item.posterUrl || userPhoto || '/Posters/Onboardings/mes-videos-hero.jpg'}
                       alt={item.title}
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        target.onerror = null;
+                        target.src = '/Posters/Onboardings/mes-videos-hero.jpg';
+                      }}
                       className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                       loading={isCenter ? 'eager' : 'lazy'}
                       decoding="async"
@@ -1002,7 +1067,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                         </span>
                       </div>
                     }
-                    displayName={profileDisplayName || 'Roméo'}
+                    displayName={profileDisplayName || 'Membre'}
                     videoProgress={isCenter ? videoProgress : 0}
                     isPlaying={isThisPlaying}
                     onTogglePlay={isCenter ? toggleVideoPlayback : () => {}}
@@ -1083,8 +1148,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `Regardez la vidéo « ${currentSimulationItem?.title || ''} » de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `Découvrez le profil de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || 'romeo'}`
+                    ? `Regardez la vidéo « ${currentSimulationItem?.title || ''} » de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `Découvrez le profil de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1102,8 +1167,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
                     : `Découvrez le profil de ${profileDisplayName}`
                 )}&url=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `${window.location.origin}?protagonist=${protagonistId || 'romeo'}`
+                    ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1117,8 +1182,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <a
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `${window.location.origin}?protagonist=${protagonistId || 'romeo'}`
+                    ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1132,8 +1197,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <a
                 href={`https://t.me/share/url?url=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `${window.location.origin}?protagonist=${protagonistId || 'romeo'}`
+                    ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}&text=${encodeURIComponent(
                   shareContentType === 'video'
                     ? `Regardez la vidéo « ${currentSimulationItem?.title || ''} » de ${profileDisplayName}`
@@ -1151,8 +1216,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <a
                 href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `${window.location.origin}?protagonist=${protagonistId || 'romeo'}`
+                    ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1168,8 +1233,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <button
                 onClick={() => {
                   const targetUrl = shareContentType === 'video'
-                    ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `${window.location.origin}?protagonist=${protagonistId || 'romeo'}`;
+                    ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`;
                   navigator.clipboard?.writeText(targetUrl);
                   setIsShareModalOpen(false);
                   setShareToast(
@@ -1306,7 +1371,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         videoId={currentSimulationItem?.id || `portrait-video-${activeCategory}-${currentCategorySafeIndex}`}
         shareUrl={
           typeof window !== 'undefined'
-            ? `${window.location.origin}?protagonist=${protagonistId || 'romeo'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+            ? `${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
             : undefined
         }
         onSaveToList={(saved) => {
@@ -1335,24 +1400,27 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
             ? formatFirstLetterOnly(getBadgeTitleForItem(currentSimulationItem))
             : profileFullDisplayName
         }
-        credits={{
-          casting:
-            currentSimulationItem?.credits?.protagonistes && currentSimulationItem.credits.protagonistes.length > 0
-              ? currentSimulationItem.credits.protagonistes.map((name) => ({ name }))
-              : [
-                  {
-                    name: profileFullDisplayName || profileDisplayName || 'Témoin intervenant',
-                    roleOrCharacter: currentSimulationItem
-                      ? formatFirstLetterOnly(getBadgeTitleForItem(currentSimulationItem))
-                      : undefined,
-                  },
-                ],
-          director: { name: currentSimulationItem?.credits?.realisation?.filter(Boolean).join(', ') || 'Alain Kpatoukpa' },
-          camera: { name: currentSimulationItem?.credits?.cadrage?.filter(Boolean).join(', ') || 'Armel Hounkpatin' },
-          editing: { name: currentSimulationItem?.credits?.montage?.filter(Boolean).join(', ') || 'Sonia Dossou' },
-          sound: { name: currentSimulationItem?.credits?.son?.filter(Boolean).join(', ') || 'Mathieu Houndé' },
-          postProduction: [],
-        }}
+        credits={(() => {
+          const accountOwnerName = profileFullDisplayName || profileDisplayName || 'Titulaire du compte';
+          return {
+            casting:
+              currentSimulationItem?.credits?.protagonistes && currentSimulationItem.credits.protagonistes.length > 0
+                ? currentSimulationItem.credits.protagonistes.map((name) => ({ name }))
+                : [
+                    {
+                      name: accountOwnerName,
+                      roleOrCharacter: currentSimulationItem
+                        ? formatFirstLetterOnly(getBadgeTitleForItem(currentSimulationItem))
+                        : undefined,
+                    },
+                  ],
+            director: { name: currentSimulationItem?.credits?.realisation?.filter(Boolean).join(', ') || accountOwnerName },
+            camera: { name: currentSimulationItem?.credits?.cadrage?.filter(Boolean).join(', ') || accountOwnerName },
+            editing: { name: currentSimulationItem?.credits?.montage?.filter(Boolean).join(', ') || accountOwnerName },
+            sound: { name: currentSimulationItem?.credits?.son?.filter(Boolean).join(', ') || accountOwnerName },
+            postProduction: [],
+          };
+        })()}
       />
 
     </div>

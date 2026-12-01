@@ -3,7 +3,6 @@ import {
   Image as ImageIcon,
   Edit3,
   Trash2,
-  Plus,
   Play,
   Pause,
   Check,
@@ -12,7 +11,8 @@ import {
   Volume2,
   VolumeX,
   ArrowRight,
-  AlertCircle
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 import { UserAccount, UserVideoSubmission } from '../../types';
 import {
@@ -22,13 +22,17 @@ import {
   deleteUserVideoSubmission,
   updateUserVideoTitle,
   updateUserVideoThumbnail,
-  trySaveUserVideoSubmission
+  trySaveUserVideoSubmission,
+  uploadVideoFile,
+  captureVideoThumbnailDataUrl,
+  saveCanvasCoverImage
 } from '../../utils/userVideoService';
-import { TvPlayerIcon, DirectorChairIcon, NavRetourIcon, LegbaDoorIcon } from '../YonywoodBrandIcons';
+import { TvPlayerIcon, DirectorChairIcon, NavRetourIcon } from '../YonywoodBrandIcons';
 import { StageCarousel3D } from '../shared/StageCarousel3D';
 import { StageBreadcrumb } from '../shared/StageBreadcrumb';
 import { CardWidthModal } from '../shared/CardWidthModal';
 import { SequenceCreditsModal } from '../SequenceCreditsModal';
+import { CollaboratorMentionInput, TaggedCollaborator } from '../shared/CollaboratorMentionInput';
 
 interface MyVideosCarouselSectionProps {
   profile: UserAccount;
@@ -113,8 +117,26 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
   const [newTitle, setNewTitle] = useState<string>('');
   const [newSynopsis, setNewSynopsis] = useState<string>('');
   const [newVideoFileName, setNewVideoFileName] = useState<string | null>(null);
-  const [newVideoPreviewUrl, setNewVideoPreviewUrl] = useState<string | null>(null);
+  const [newVideoFile, setNewVideoFile] = useState<File | null>(null);
+  const [newCoverUrl, setNewCoverUrl] = useState<string | null>(null);
+  const [newCoverName, setNewCoverName] = useState<string | null>(null);
+  const [isProcessingNewCover, setIsProcessingNewCover] = useState<boolean>(false);
+  const [isUploadingNewVideo, setIsUploadingNewVideo] = useState<boolean>(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [addError, setAddError] = useState<string | null>(null);
+  const [creditsProtagonistes, setCreditsProtagonistes] = useState<TaggedCollaborator[]>([]);
+  const [creditsRealisation, setCreditsRealisation] = useState<TaggedCollaborator[]>([]);
+  const [creditsCadrage, setCreditsCadrage] = useState<TaggedCollaborator[]>([]);
+  const [creditsMontage, setCreditsMontage] = useState<TaggedCollaborator[]>([]);
+  const [creditsSon, setCreditsSon] = useState<TaggedCollaborator[]>([]);
+
+  const accountOwnerName =
+    profile.name?.trim() ||
+    [profile.individualDetails?.firstName, profile.individualDetails?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim() ||
+    'Titulaire du compte';
 
   // Contrôles du sélecteur de frame vidéo
   const videoPreviewRef = useRef<HTMLVideoElement>(null);
@@ -123,6 +145,7 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
   const [videoDuration, setVideoDuration] = useState<number>(0);
   const [videoTime, setVideoTime] = useState<number>(0);
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [isSavingCover, setIsSavingCover] = useState<boolean>(false);
 
   const anyModalOpen = Boolean(
     coverModalVideo || titleModalVideo || deleteConfirmVideo || addModalOpen
@@ -159,13 +182,15 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
     }
   };
 
-  const handleCaptureFrameAsCover = () => {
-    if (!coverModalVideo) return;
+  const handleCaptureFrameAsCover = async () => {
+    if (!coverModalVideo || isSavingCover) return;
     const el = videoPreviewRef.current;
-    if (!el || !el.videoWidth || !el.videoHeight) {
-      setCaptureError("Chargez la vidéo avant de capturer l'image.");
+    if (!el || el.readyState < 2 || !el.videoWidth || !el.videoHeight) {
+      setCaptureError("Chargez la vidéo ou déplacez le curseur avant de capturer l'image.");
       return;
     }
+    setIsSavingCover(true);
+    setCaptureError(null);
     try {
       const maxWidth = 720;
       const scale = Math.min(1, maxWidth / el.videoWidth);
@@ -180,27 +205,37 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
         return;
       }
       ctx.drawImage(el, 0, 0, w, h);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      updateUserVideoThumbnail(coverModalVideo.id, dataUrl);
+      const savedUrl = await saveCanvasCoverImage(canvas, `cover-${coverModalVideo.id}.jpg`);
+      if (!savedUrl) {
+        setCaptureError("Impossible d'enregistrer cette capture.");
+        return;
+      }
+      const updated = updateUserVideoThumbnail(coverModalVideo.id, savedUrl);
+      if (!updated) {
+        setCaptureError('Mise à jour impossible pour cette image.');
+        return;
+      }
       onRefreshVideos();
       setCoverModalVideo(null);
       onShowToast('Couverture mise à jour.');
     } catch {
       setCaptureError('Capture bloquée pour cette vidéo. Importez une image.');
+    } finally {
+      setIsSavingCover(false);
     }
   };
 
   const handleUploadCoverImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !coverModalVideo) return;
+    if (!file || !coverModalVideo || isSavingCover) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const raw = typeof reader.result === 'string' ? reader.result : '';
-      if (!raw) return;
-      const img = new Image();
-      img.onload = () => {
+    setIsSavingCover(true);
+    setCaptureError(null);
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      try {
         const maxDim = 720;
         const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
         const w = Math.max(1, Math.round((img.width || maxDim) * scale));
@@ -209,33 +244,37 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, w, h);
-          try {
-            const compressed = canvas.toDataURL('image/jpeg', 0.85);
-            updateUserVideoThumbnail(coverModalVideo.id, compressed);
-            onRefreshVideos();
-            setCoverModalVideo(null);
-            onShowToast('Couverture mise à jour.');
-            return;
-          } catch {
-            // fallback raw
-          }
+        if (!ctx) {
+          setCaptureError("Impossible de traiter l'image.");
+          return;
         }
-        updateUserVideoThumbnail(coverModalVideo.id, raw);
+        ctx.drawImage(img, 0, 0, w, h);
+        const savedUrl = await saveCanvasCoverImage(canvas, file.name || `cover-${coverModalVideo.id}.jpg`);
+        if (!savedUrl) {
+          setCaptureError("L'image est trop volumineuse. Essayez un fichier plus léger.");
+          return;
+        }
+        const updated = updateUserVideoThumbnail(coverModalVideo.id, savedUrl);
+        if (!updated) {
+          setCaptureError('Mise à jour impossible pour cette image.');
+          return;
+        }
         onRefreshVideos();
         setCoverModalVideo(null);
         onShowToast('Couverture mise à jour.');
-      };
-      img.onerror = () => {
-        updateUserVideoThumbnail(coverModalVideo.id, raw);
-        onRefreshVideos();
-        setCoverModalVideo(null);
-        onShowToast('Couverture mise à jour.');
-      };
-      img.src = raw;
+      } catch {
+        setCaptureError("Impossible d'enregistrer l'image de couverture.");
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+        setIsSavingCover(false);
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setIsSavingCover(false);
+      setCaptureError("Impossible de lire ce fichier image.");
+    };
+    img.src = objectUrl;
   };
 
   const openTitleModal = (video: UserVideoSubmission) => {
@@ -269,7 +308,17 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
     setNewTitle('');
     setNewSynopsis('');
     setNewVideoFileName(null);
-    setNewVideoPreviewUrl(null);
+    setNewVideoFile(null);
+    setNewCoverUrl(null);
+    setNewCoverName(null);
+    setIsProcessingNewCover(false);
+    setIsUploadingNewVideo(false);
+    setUploadProgress(0);
+    setCreditsProtagonistes([]);
+    setCreditsRealisation([]);
+    setCreditsCadrage([]);
+    setCreditsMontage([]);
+    setCreditsSon([]);
     setAddError(null);
     setAddModalOpen(true);
   };
@@ -280,8 +329,73 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
     setAddStep('form');
   };
 
-  const handleSubmitNewVideo = (e: React.FormEvent) => {
+  const handleSelectNewCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || isProcessingNewCover) return;
+
+    setIsProcessingNewCover(true);
+    setAddError(null);
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setAddError("Impossible de traiter l'image de couverture.");
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const savedUrl = await saveCanvasCoverImage(canvas, file.name || 'cover.jpg');
+        if (!savedUrl) {
+          setAddError("L'image de couverture est trop volumineuse.");
+          return;
+        }
+        setNewCoverUrl(savedUrl);
+        setNewCoverName(file.name);
+      } catch {
+        setAddError("Impossible d'enregistrer l'image de couverture.");
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+        setIsProcessingNewCover(false);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setIsProcessingNewCover(false);
+      setAddError("Impossible de lire ce fichier image.");
+    };
+    img.src = objectUrl;
+  };
+
+  const handleExtractCoverFromNewVideo = async () => {
+    if (!newVideoFile || isProcessingNewCover) return;
+    setIsProcessingNewCover(true);
+    setAddError(null);
+    try {
+      const captured = await captureVideoThumbnailDataUrl(newVideoFile);
+      if (!captured) {
+        setAddError("Impossible d'extraire une image. Importez une photo directement.");
+        return;
+      }
+      setNewCoverUrl(captured);
+      setNewCoverName('Image extraite de la vidéo');
+    } finally {
+      setIsProcessingNewCover(false);
+    }
+  };
+
+  const handleSubmitNewVideo = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingNewVideo || isProcessingNewCover) return;
+
     const cleanTitle =
       newTitle.trim().slice(0, MAX_VIDEO_TITLE_LENGTH) ||
       (newVideoFileName ? newVideoFileName.replace(/\.[^/.]+$/, '').slice(0, MAX_VIDEO_TITLE_LENGTH) : '');
@@ -291,30 +405,83 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
       return;
     }
 
-    const result = trySaveUserVideoSubmission({
-      userId: profile.id,
-      userType: profile.accountType || 'INDIVIDUAL',
-      authorName: profile.name || 'Roméo Nonvide',
-      authorAvatarUrl: profile.avatarUrl || '/assets/duos/paroles-armel.jpg',
-      title: cleanTitle,
-      synopsis:
-        newSynopsis.trim() ||
-        `Vidéo déposée dans « ${PROFILE_TAB_LABELS[selectedCategory]} ».`,
-      universe: selectedCategory,
-      profileTab: selectedCategory,
-      videoUrl: newVideoPreviewUrl || '/sample.mp4',
-      thumbnailUrl: profile.avatarUrl || '/Posters/Onboardings/mes-videos-hero.jpg'
-    });
-
-    if ('error' in result) {
-      setAddError(result.error);
+    if (!newVideoFile) {
+      setAddError('Veuillez sélectionner un fichier vidéo.');
       return;
     }
 
-    onRefreshVideos();
-    setAddModalOpen(false);
-    setCurrentIndex(0);
-    onShowToast(`Vidéo ajoutée dans « ${PROFILE_TAB_LABELS[selectedCategory]} ».`);
+    if (!newCoverUrl) {
+      setAddError('Veuillez ajouter une photo de couverture (obligatoire).');
+      return;
+    }
+
+    setIsUploadingNewVideo(true);
+    setUploadProgress(0);
+    setAddError(null);
+    try {
+      const uploadedUrl = await uploadVideoFile(newVideoFile, (pct) => setUploadProgress(pct));
+
+      const result = trySaveUserVideoSubmission({
+        userId: profile.id,
+        userType: profile.accountType || 'INDIVIDUAL',
+        authorName: accountOwnerName,
+        authorAvatarUrl: profile.avatarUrl || '/assets/duos/paroles-armel.jpg',
+        title: cleanTitle,
+        synopsis:
+          newSynopsis.trim() ||
+          `Vidéo déposée dans « ${PROFILE_TAB_LABELS[selectedCategory]} ».`,
+        universe: selectedCategory,
+        profileTab: selectedCategory,
+        videoUrl: uploadedUrl,
+        thumbnailUrl: newCoverUrl,
+        status: 'APPROVED',
+        credits: {
+          protagonistes:
+            creditsProtagonistes.length > 0
+              ? creditsProtagonistes.map((c) => c.name)
+              : [accountOwnerName],
+          realisation:
+            creditsRealisation.length > 0
+              ? creditsRealisation.map((c) => c.name)
+              : [accountOwnerName],
+          cadrage:
+            creditsCadrage.length > 0
+              ? creditsCadrage.map((c) => c.name)
+              : [accountOwnerName],
+          montage:
+            creditsMontage.length > 0
+              ? creditsMontage.map((c) => c.name)
+              : [accountOwnerName],
+          son:
+            creditsSon.length > 0
+              ? creditsSon.map((c) => c.name)
+              : [accountOwnerName]
+        }
+      });
+
+      if ('error' in result) {
+        setAddError(result.error);
+        return;
+      }
+
+      onRefreshVideos();
+      setAddModalOpen(false);
+      setNewVideoFile(null);
+      setNewVideoFileName(null);
+      setNewCoverUrl(null);
+      setNewCoverName(null);
+      setCreditsProtagonistes([]);
+      setCreditsRealisation([]);
+      setCreditsCadrage([]);
+      setCreditsMontage([]);
+      setCreditsSon([]);
+      setCurrentIndex(0);
+      onShowToast(`Vidéo publiée dans « ${PROFILE_TAB_LABELS[selectedCategory]} ».`);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Impossible d'envoyer la vidéo.");
+    } finally {
+      setIsUploadingNewVideo(false);
+    }
   };
 
   return (
@@ -334,7 +501,7 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
           getKey={(slot) => (slot.kind === 'add' ? slot.id : slot.video.id)}
           circular={carouselSlots.length >= 3}
           dragDisabled={anyModalOpen}
-          showDesktopArrows={true}
+          showDesktopArrows={false}
           prevAriaLabel="Vidéo précédente"
           nextAriaLabel="Vidéo suivante"
           onActiveCardClick={(slot) => {
@@ -350,37 +517,27 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
                     src="/Posters/Onboardings/mes-videos-hero.jpg"
                     alt="Ajouter une vidéo"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none"
+                    className="absolute inset-0 w-full h-full object-cover opacity-50 pointer-events-none"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/24 via-[#0C0A09]/28 to-[#0C0A09]/80 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/24 via-[#0C0A09]/30 to-[#0C0A09]/82 pointer-events-none" />
 
                   <div className="relative z-10 flex items-center justify-between gap-1 w-full">
                     <div className="inline-flex items-center rounded-full px-2.5 py-1 bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md">
                       <span className="font-editorial text-[8.5px] sm:text-[9.5px] md:text-[10.5px] font-semibold text-white leading-tight tracking-wide">
-                        Déposer
+                        Nouvelle vidéo
                       </span>
                     </div>
                   </div>
 
-                  <div className="relative z-10 flex flex-col items-center justify-center text-center my-auto px-2 space-y-2.5">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#A2482B] text-white border border-white/25 shadow-xl flex items-center justify-center">
-                      <Plus className="w-6 h-6 sm:w-7 sm:h-7" />
-                    </div>
+                  <div className="relative z-10 flex flex-col items-center justify-center text-center my-auto px-2 space-y-3">
                     <div className="space-y-1">
                       <p className="font-editorial text-sm sm:text-base font-bold text-white leading-snug">
                         Ajouter une vidéo
                       </p>
-                      <p className="text-[10.5px] sm:text-xs text-white/80 leading-relaxed max-w-[180px]">
+                      <p className="text-[10.5px] sm:text-xs text-white/80 leading-relaxed max-w-[185px]">
                         Choisissez la catégorie et déposez votre récit.
                       </p>
                     </div>
-                  </div>
-
-                  <div
-                    className="relative z-10 w-full flex items-center justify-end pt-2"
-                    onMouseDown={(e) => e.stopPropagation()}
-                    onTouchStart={(e) => e.stopPropagation()}
-                  >
                     <button
                       type="button"
                       onClick={(e) => {
@@ -392,12 +549,13 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
                         }
                         openAddModal();
                       }}
-                      className="px-3 py-1.5 sm:py-2 rounded-xl bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#A2482B] text-white font-medium text-xs shadow-md flex items-center gap-1.5 transition-all cursor-pointer border border-white/20 hover:border-[#A2482B] hover:scale-105 active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white font-semibold text-xs shadow-lg transition-all cursor-pointer active:scale-95"
                     >
-                      <LegbaDoorIcon className="w-3.5 h-3.5 text-white/90" />
-                      <span>Déposer</span>
+                      Déposer
                     </button>
                   </div>
+
+                  <div className="h-4" aria-hidden="true" />
                 </div>
               );
             }
@@ -631,10 +789,9 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
                   ref={videoPreviewRef}
                   src={coverModalVideo.videoUrl || '/sample.mp4'}
                   poster={coverModalVideo.thumbnailUrl || '/Posters/Onboardings/mes-videos-hero.jpg'}
-                  crossOrigin="anonymous"
                   playsInline
                   muted
-                  preload="metadata"
+                  preload="auto"
                   onLoadedMetadata={(e) => {
                     const dur = e.currentTarget.duration;
                     if (Number.isFinite(dur) && dur > 0) {
@@ -686,11 +843,12 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
               <div className="flex flex-col gap-1.5 pt-0.5">
                 <button
                   type="button"
-                  onClick={handleCaptureFrameAsCover}
-                  className="w-full py-2 px-3 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  disabled={isSavingCover}
+                  onClick={() => void handleCaptureFrameAsCover()}
+                  className="w-full py-2 px-3 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] disabled:opacity-65 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Utiliser cette image</span>
+                  {isSavingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{isSavingCover ? 'Enregistrement...' : 'Utiliser cette image'}</span>
                 </button>
 
                 <input
@@ -702,8 +860,9 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
                 />
                 <button
                   type="button"
+                  disabled={isSavingCover}
                   onClick={() => coverImageUploadRef.current?.click()}
-                  className="w-full py-2 px-3 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="w-full py-2 px-3 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 disabled:opacity-65 text-stone-700 text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Importer une image</span>
@@ -899,27 +1058,27 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
               <ArrowRight className="w-3.5 h-3.5 text-[#A2482B] shrink-0" />
             </button>
 
-            <div className="pt-1 border-t border-stone-200/70">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddModalOpen(false);
-                  onOpenStudioSubmit();
-                }}
-                className="w-full p-2.5 rounded-2xl bg-[#1C1917] hover:bg-[#A2482B] text-white text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">Répondre à une série</p>
-                  <p className="text-[10px] text-white/75 truncate">
-                    Passer par le Studio complet
-                  </p>
-                </div>
-                <LegbaDoorIcon className="w-3.5 h-3.5 shrink-0" />
-              </button>
-            </div>
+              <div className="pt-1 border-t border-stone-200/70">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAddModalOpen(false);
+                    onOpenStudioSubmit();
+                  }}
+                  className="w-full p-2.5 rounded-2xl bg-[#1C1917] hover:bg-[#A2482B] text-white text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate">Répondre à une série</p>
+                    <p className="text-[10px] text-white/75 truncate">
+                      Passer par le Studio complet
+                    </p>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmitNewVideo} className="p-3.5 space-y-2.5">
+          <form onSubmit={(e) => void handleSubmitNewVideo(e)} className="p-3.5 space-y-2.5 max-h-[75dvh] overflow-y-auto">
             {addError && (
               <div
                 role="alert"
@@ -958,16 +1117,18 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
               <label className="relative border border-dashed border-stone-300 hover:border-[#A2482B] rounded-xl px-2.5 py-2 bg-white flex items-center justify-between gap-2 cursor-pointer">
                 <input
                   type="file"
-                  accept="video/mp4,video/quicktime,video/webm"
+                  accept="video/mp4,video/quicktime,video/webm,video/x-m4v"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = '';
                     if (file) {
-                      setNewVideoFileName(file.name);
-                      try {
-                        setNewVideoPreviewUrl(URL.createObjectURL(file));
-                      } catch {
-                        setNewVideoPreviewUrl('/sample.mp4');
+                      if (file.size > 500 * 1024 * 1024) {
+                        setAddError('Le fichier dépasse 500 Mo.');
+                        return;
                       }
+                      setNewVideoFile(file);
+                      setNewVideoFileName(file.name);
+                      if (addError) setAddError(null);
                       if (!newTitle.trim()) {
                         setNewTitle(
                           file.name.replace(/\.[^/.]+$/, '').slice(0, MAX_VIDEO_TITLE_LENGTH)
@@ -985,6 +1146,59 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
             </div>
 
             <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-semibold text-stone-700">
+                  Photo de couverture <span className="text-[#A2482B]">*</span>
+                </label>
+                <span className="text-[10px] font-medium text-[#A2482B]">Obligatoire</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="relative border border-dashed border-stone-300 hover:border-[#A2482B] rounded-xl px-2.5 py-2 bg-white flex items-center justify-between gap-2 cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleSelectNewCoverFile}
+                    className="sr-only"
+                  />
+                  <div className="flex items-center gap-2 min-w-0">
+                    {newCoverUrl ? (
+                      <img
+                        src={newCoverUrl}
+                        alt="Couverture sélectionnée"
+                        className="w-8 h-10 rounded-md object-cover border border-stone-200 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-8 h-10 rounded-md bg-stone-100 border border-stone-200 flex items-center justify-center shrink-0">
+                        <ImageIcon className="w-3.5 h-3.5 text-stone-400" />
+                      </div>
+                    )}
+                    <span className="text-[11px] text-stone-600 truncate">
+                      {isProcessingNewCover
+                        ? 'Traitement de la couverture...'
+                        : newCoverName || 'Choisir une image'}
+                    </span>
+                  </div>
+                  {isProcessingNewCover ? (
+                    <Loader2 className="w-3.5 h-3.5 text-[#A2482B] animate-spin shrink-0" />
+                  ) : (
+                    <ImageIcon className="w-3.5 h-3.5 text-[#A2482B] shrink-0" />
+                  )}
+                </label>
+
+                {newVideoFile && !isProcessingNewCover && (
+                  <button
+                    type="button"
+                    onClick={() => void handleExtractCoverFromNewVideo()}
+                    className="text-[10.5px] font-semibold text-[#A2482B] hover:underline cursor-pointer"
+                  >
+                    Ou capturer une image depuis la vidéo
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
               <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                 Synopsis court
               </label>
@@ -997,19 +1211,89 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
               />
             </div>
 
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="pt-2 border-t border-stone-200/80 space-y-2">
+              <div className="space-y-0.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-stone-500">
+                  Crédits &amp; Copyrights
+                </p>
+                <p className="text-[10px] text-stone-500">
+                  Tout rôle laissé vide est attribué à <span className="font-semibold text-stone-700">{accountOwnerName}</span>.
+                </p>
+              </div>
+
+              <CollaboratorMentionInput
+                compact
+                label="Protagoniste"
+                category="protagoniste"
+                tagged={creditsProtagonistes}
+                onAdd={(collab) => setCreditsProtagonistes((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsProtagonistes((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="@ nom du protagoniste..."
+              />
+
+              <CollaboratorMentionInput
+                compact
+                label="Réalisation"
+                category="realisation"
+                tagged={creditsRealisation}
+                onAdd={(collab) => setCreditsRealisation((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsRealisation((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="@ réalisateur..."
+              />
+
+              <CollaboratorMentionInput
+                compact
+                label="Cadrage"
+                category="cadrage"
+                tagged={creditsCadrage}
+                onAdd={(collab) => setCreditsCadrage((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsCadrage((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="@ cadreur..."
+              />
+
+              <CollaboratorMentionInput
+                compact
+                label="Montage"
+                category="montage"
+                tagged={creditsMontage}
+                onAdd={(collab) => setCreditsMontage((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsMontage((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="@ monteur..."
+              />
+
+              <CollaboratorMentionInput
+                compact
+                label="Son"
+                category="son"
+                tagged={creditsSon}
+                onAdd={(collab) => setCreditsSon((prev) => [...prev, collab])}
+                onRemove={(id) => setCreditsSon((prev) => prev.filter((c) => c.id !== id))}
+                placeholder="@ ingénieur son..."
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 pt-2 sticky bottom-0 bg-[#FAF7F2]/95 pb-0.5">
               <button
                 type="button"
+                disabled={isUploadingNewVideo}
                 onClick={() => setAddModalOpen(false)}
-                className="flex-1 py-2 rounded-xl border border-stone-200 bg-white text-stone-700 text-[11px] font-semibold hover:bg-stone-50 cursor-pointer"
+                className="flex-1 py-2 rounded-xl border border-stone-200 bg-white text-stone-700 text-[11px] font-semibold hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
               >
                 Annuler
               </button>
               <button
                 type="submit"
-                className="flex-1 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-[11px] font-bold cursor-pointer"
+                disabled={isUploadingNewVideo}
+                className="flex-1 py-2 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] disabled:opacity-65 disabled:cursor-wait text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                Déposer
+                {isUploadingNewVideo && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {isUploadingNewVideo
+                    ? uploadProgress > 0
+                      ? `Envoi ${uploadProgress}%`
+                      : 'Envoi...'
+                    : 'Déposer'}
+                </span>
               </button>
             </div>
           </form>
@@ -1027,20 +1311,31 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
               ? creditsModalVideo.credits.protagonistes.map((name) => ({ name }))
               : [
                   {
-                    name: `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Témoin intervenant',
+                    name: accountOwnerName,
                     roleOrCharacter: 'Témoignage personnel',
-                    avatarUrl: profile.photoUrl || creditsModalVideo?.thumbnailUrl
+                    avatarUrl: profile.avatarUrl || creditsModalVideo?.thumbnailUrl
                   }
                 ],
           director: {
             name:
               creditsModalVideo?.credits?.realisation?.filter(Boolean).join(', ') ||
-              `${profile.firstName || ''} ${profile.lastName || ''}`.trim() ||
-              'Studio Gbadoo'
+              accountOwnerName
           },
-          camera: { name: creditsModalVideo?.credits?.cadrage?.filter(Boolean).join(', ') || 'Studio Gbadoo' },
-          editing: { name: creditsModalVideo?.credits?.montage?.filter(Boolean).join(', ') || 'Sonia Dossou' },
-          sound: { name: creditsModalVideo?.credits?.son?.filter(Boolean).join(', ') || 'Mathieu Houndé' },
+          camera: {
+            name:
+              creditsModalVideo?.credits?.cadrage?.filter(Boolean).join(', ') ||
+              accountOwnerName
+          },
+          editing: {
+            name:
+              creditsModalVideo?.credits?.montage?.filter(Boolean).join(', ') ||
+              accountOwnerName
+          },
+          sound: {
+            name:
+              creditsModalVideo?.credits?.son?.filter(Boolean).join(', ') ||
+              accountOwnerName
+          },
           postProduction: []
         }}
       />

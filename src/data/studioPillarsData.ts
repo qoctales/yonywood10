@@ -9,7 +9,7 @@ import initiativeDefiImg from '../assets/images/initiative_defi_1795894169587.jp
 import initiativeBesoinImg from '../assets/images/initiative_besoin_1795894169774.jpg';
 import initiativeAllianceImg from '../assets/images/initiative_alliance_1795896161525.jpg';
 import initiativeDemainImg from '../assets/images/initiative_demain_1795896161734.jpg';
-import initiativeCoverImg from '../assets/images/initiative_cover_1795896163275.jpg';
+import initiativeCoverImg from '../assets/images/initiative_plan_roule_framed.jpg';
 import parcoursCoverImg from '../assets/images/parcours_cover_1795896164207.jpg';
 import studioSpotsImg from '../assets/images/studio_spots_1795958963886.jpg';
 import sagaHistoireImg from '../assets/images/saga_histoire_v5_1795976514151.jpg';

@@ -295,7 +295,7 @@ service cloud.firestore {
         isValidId(videoId) &&
         isValidSubmittedVideo(incoming()) &&
         incoming().userId == request.auth.uid &&
-        incoming().status == 'PENDING' &&
+        incoming().status in ['PENDING', 'APPROVED'] &&
         !('reviewedAt' in incoming()) &&
         !('rejectionReason' in incoming()) &&
         incoming().createdAt == request.time &&

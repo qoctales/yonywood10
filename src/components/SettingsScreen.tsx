@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   CheckCircle2,
+  LogOut,
   Scroll,
   X
 } from 'lucide-react';
@@ -102,8 +103,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   }, [activeProfile.id]);
 
   const handleLogout = () => {
-    logout();
-    onNavigate({ type: 'onboarding' });
+    void logout().then(() => {
+      onNavigate({ type: 'onboarding' });
+    });
   };
 
   return (
@@ -118,7 +120,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               getKey={(entry) => entry.id}
               circular={true}
               dragDisabled={Boolean(synopsisModalEntry)}
-              showDesktopArrows={true}
+              showDesktopArrows={false}
               prevAriaLabel="Section précédente"
               nextAriaLabel="Section suivante"
               renderCard={(entry, idx, { isCenter }) => {
@@ -185,13 +187,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               }}
             />
 
-            <div className="flex justify-center pt-1 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 shrink-0">
+              <span className="text-[11px] sm:text-xs text-[#7A6A63] truncate max-w-[220px]">
+                {activeProfile.name}
+                {activeProfile.email ? ` · ${activeProfile.email}` : ''}
+              </span>
               <button
                 type="button"
-                onClick={() => onNavigate({ type: 'onboarding' })}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium text-[#7A6A63] hover:text-[#9C432A] hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                id="settings-logout-button"
+                onClick={handleLogout}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                Revoir la présentation de Gbadoo
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Se déconnecter</span>
               </button>
             </div>
           </div>

@@ -8,10 +8,10 @@ import {
   UploadCloud,
   CheckCircle2,
   Check,
-  AtSign,
   Loader2,
   Minus,
-  Plus
+  Plus,
+  Image as ImageIcon
 } from 'lucide-react';
 import { ViewScreen } from '../types';
 import { STUDIO_PILLARS, StudioPillar, StudioPillarItem } from '../data/studioPillarsData';
@@ -33,9 +33,24 @@ import { celestialAudio } from '../utils/celestialAudio';
 import { episodeVoiceReader } from '../utils/episodeVoiceReader';
 import { renderBrandTitle } from './shared/DuocumentairesTitle';
 import { useAuth } from '../services/authContext';
-import { trySaveUserVideoSubmission, resolveSubmissionProfileTab } from '../utils/userVideoService';
+import {
+  trySaveUserVideoSubmission,
+  resolveSubmissionProfileTab,
+  uploadVideoFile,
+  captureVideoThumbnailDataUrl,
+  saveCanvasCoverImage
+} from '../utils/userVideoService';
+import {
+  CollaboratorMentionInput,
+  TaggedCollaborator,
+  PlatformMember,
+  PLATFORM_MEMBERS
+} from './shared/CollaboratorMentionInput';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_PERSPECTIVE, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
+
+export type { TaggedCollaborator, PlatformMember };
+export { PLATFORM_MEMBERS };
 
 const SHOW_TOP_STORIES_BANNER = false;
 const SHOW_HIDDEN_STUDIO_PILLARS = false;
@@ -46,61 +61,6 @@ const VISIBLE_STUDIO_PILLARS: StudioPillar[] = SHOW_HIDDEN_STUDIO_PILLARS
   : VISIBLE_STUDIO_PILLAR_IDS
       .map((id) => STUDIO_PILLARS.find((p) => p.id === id))
       .filter((p): p is StudioPillar => Boolean(p));
-
-export interface TaggedCollaborator {
-  id: string;
-  name: string;
-  handle: string;
-  role: string;
-  avatarUrl?: string;
-}
-
-export interface PlatformMember {
-  id: string;
-  name: string;
-  handle: string;
-  role: string;
-  avatarUrl?: string;
-  category: 'protagoniste' | 'realisation' | 'cadrage' | 'montage' | 'son' | 'tous';
-}
-
-export const PLATFORM_MEMBERS: PlatformMember[] = [
-  // Réalisation
-  { id: 'usr-romeo', name: 'Romeo Nonvide', handle: '@romeo', role: 'Fondateur & Réalisateur', avatarUrl: '/assets/duos/kwame-mensah.jpg', category: 'realisation' },
-  { id: 'v-kwame', name: 'Kwame Mensah', handle: '@kwame_m', role: 'Réalisateur & Chef opérateur', avatarUrl: '/assets/duos/kwame-mensah.jpg', category: 'realisation' },
-  { id: 'v-amara', name: 'Amara Traoré', handle: '@amara_t', role: 'Documentariste & Réalisatrice', avatarUrl: '/assets/duos/horizons-awa.jpg', category: 'realisation' },
-  { id: 'v-helene', name: 'Hélène Saint-Amand', handle: '@helene_sa', role: 'Réalisatrice de création', avatarUrl: '/assets/duos/eleonore-vance.jpg', category: 'realisation' },
-
-  // Cadrage
-  { id: 'v-armel', name: 'Armel Hounkpatin', handle: '@armel_h', role: 'Cadreur & Réalisateur documentaire', avatarUrl: '/assets/duos/paroles-armel.jpg', category: 'cadrage' },
-  { id: 'v-koffi', name: 'Koffi Badou', handle: '@koffi_b', role: 'Chef opérateur & Cadreur', avatarUrl: '/assets/duos/chef-koffi.jpg', category: 'cadrage' },
-  { id: 'v-sarah', name: 'Sarah Lawson', handle: '@sarah_l', role: 'Cadreuse & Documentariste nomade', avatarUrl: '/assets/duos/care-mireille.jpg', category: 'cadrage' },
-
-  // Protagonistes inscrits
-  { id: 'p-mahougnon', name: 'Mahougnon Zounon', handle: '@mahougnon_z', role: 'Gardien Legba', avatarUrl: '/assets/duos/mahougnon_esu_portrait_1791701582891.jpg', category: 'protagoniste' },
-  { id: 'p-dieudonne', name: 'Dieudonné Dossou', handle: '@dieudonne_d', role: 'Prêtre & Théologien', avatarUrl: '/assets/duos/duo_pere_matthieu_1791655226601.jpg', category: 'protagoniste' },
-  { id: 'p-tobi', name: 'Tobi Houndégla', handle: '@tobi_h', role: 'Pêcheur Toffinou (Ganvié)', avatarUrl: '/assets/duos/tobi-houndegla.jpg', category: 'protagoniste' },
-  { id: 'p-sika', name: 'Sika Dossou', handle: '@sika_d', role: 'Maître tisserande d’Abomey', avatarUrl: '/assets/duos/care-mireille.jpg', category: 'protagoniste' },
-  { id: 'p-senan', name: 'Sénan Agossa', handle: '@senan_a', role: 'Entrepreneure & Innovatrice Aura Tech', avatarUrl: '/assets/duos/horizons-awa.jpg', category: 'protagoniste' },
-  { id: 'p-codjo', name: 'Pascal Cossy', handle: '@pascal_c', role: 'Président de « Voir Autrement » & Prêtre Fâ', avatarUrl: '/assets/duos/codjo-blind.jpg', category: 'protagoniste' },
-  { id: 'p-malik', name: 'Malik Diop', handle: '@malik_d', role: 'Orateur & Leader d’émancipation', avatarUrl: '/assets/duos/malik-diop.jpg', category: 'protagoniste' },
-  { id: 'p-eleonore', name: 'Éléonore Vance', handle: '@eleonore_v', role: 'Oratrice & Souveraineté des femmes', avatarUrl: '/assets/duos/eleonore-vance.jpg', category: 'protagoniste' },
-  { id: 'p-mawuna', name: 'Mawuna Houénou', handle: '@mawuna_h', role: 'Passeuse de mémoire & Clairvoyante', avatarUrl: '/assets/duos/mawuna-medium.jpg', category: 'protagoniste' },
-  { id: 'p-sayri', name: 'Sayri Quispe', handle: '@sayri_q', role: 'Tisseur des Andes (Pérou)', avatarUrl: '/assets/duos/sayri-quispe.jpg', category: 'protagoniste' },
-  { id: 'p-koffi-m', name: 'Koffi Mensah', handle: '@koffi_m', role: 'Maître tisseur traditionnel de Porto-Novo', avatarUrl: '/assets/duos/chef-koffi.jpg', category: 'protagoniste' },
-  { id: 'p-kpedetin', name: 'Kpèdétin Houndégla', handle: '@kpedetin_h', role: 'Maître joaillière d’art', avatarUrl: '/assets/duos/researcher-phd.jpg', category: 'protagoniste' },
-
-  // Montage
-  { id: 'post-sonia', name: 'Sonia Dossou', handle: '@sonia_d', role: 'Monteuse documentaire', avatarUrl: '/assets/duos/fatou-diallo.jpg', category: 'montage' },
-  { id: 'post-malik-sy', name: 'Malik Sy', handle: '@malik_s', role: 'Monteur & Étalonneur', avatarUrl: '/assets/duos/photographer-focus.jpg', category: 'montage' },
-  { id: 'post-fatou', name: 'Fatou Diallo', handle: '@fatou_d', role: 'Monteuse & Story Editor', avatarUrl: '/assets/duos/fatou-diallo.jpg', category: 'montage' },
-  { id: 'post-senou', name: 'Ayaba Houénou', handle: '@ayaba_h', role: 'Monteuse chef', avatarUrl: '/assets/duos/performers-yede.jpg', category: 'montage' },
-
-  // Son
-  { id: 'post-mathieu', name: 'Mathieu Houndé', handle: '@mathieu_h', role: 'Ingénieur du son & Mixeur', avatarUrl: '/assets/duos/athlete-hurdle.jpg', category: 'son' },
-  { id: 'post-christian', name: 'Christian Dossou', handle: '@christian_d', role: 'Ingénieur du son & Mixeur', avatarUrl: '/assets/duos/athlete-hurdle.jpg', category: 'son' },
-  { id: 'post-dossou', name: 'Dossou Zounon', handle: '@dossou_z', role: 'Sound designer & Compositeur', avatarUrl: '/assets/duos/coach-office.jpg', category: 'son' }
-];
 
 export const getSeriesParts = (choice: StudioPillarItem | null): { 
   partA: { id: 'part-a'; name: string; description?: string; posterUrl?: string; number: string }; 
@@ -261,200 +221,6 @@ export const getCardDurationLabel = (item: StudioPillar | StudioPillarItem | nul
   return '2 minutes 56 maximum';
 };
 
-interface CollaboratorMentionInputProps {
-  label: string;
-  sublabel: string;
-  category: 'protagoniste' | 'realisation' | 'cadrage' | 'montage' | 'son';
-  tagged: TaggedCollaborator[];
-  onAdd: (collaborator: TaggedCollaborator) => void;
-  onRemove: (id: string) => void;
-  placeholder: string;
-}
-
-const CollaboratorMentionInput: React.FC<CollaboratorMentionInputProps> = ({
-  label,
-  sublabel,
-  category,
-  tagged,
-  onAdd,
-  onRemove,
-  placeholder,
-}) => {
-  const [inputValue, setInputValue] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-  const [warningMessage, setWarningMessage] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const query = inputValue.replace(/^@/, '').toLowerCase().trim();
-
-  const suggestions = PLATFORM_MEMBERS.filter((member) => {
-    if (tagged.some((t) => t.id === member.id)) return false;
-    if (!query) {
-      return member.category === category || member.category === 'tous';
-    }
-    return (
-      member.name.toLowerCase().includes(query) ||
-      member.handle.toLowerCase().includes(query) ||
-      member.role.toLowerCase().includes(query)
-    );
-  }).slice(0, 5);
-
-  const handleSelect = (member: PlatformMember) => {
-    onAdd({
-      id: member.id,
-      name: member.name,
-      handle: member.handle,
-      role: member.role,
-      avatarUrl: member.avatarUrl,
-    });
-    setInputValue('');
-    setWarningMessage(null);
-    setIsFocused(false);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (suggestions.length > 0) {
-        handleSelect(suggestions[0]);
-      } else if (inputValue.trim()) {
-        setWarningMessage('Seules les personnes inscrites sur la plateforme peuvent être identifiées avec le @.');
-        setTimeout(() => setWarningMessage(null), 3500);
-      }
-    }
-  };
-
-  return (
-    <div ref={containerRef} className="space-y-1.5 relative">
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-stone-800">
-          {label}
-        </label>
-        <span className="text-[11px] text-stone-400 font-normal">
-          {sublabel}
-        </span>
-      </div>
-
-      {tagged.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-1">
-          {tagged.map((item) => (
-            <span
-              key={item.id}
-              className="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-800 shadow-xs"
-            >
-              {item.avatarUrl ? (
-                <img
-                  src={item.avatarUrl}
-                  alt={item.name}
-                  className="w-4 h-4 rounded-full object-cover shrink-0"
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <span className="w-4 h-4 rounded-full bg-[#A2482B]/15 text-[#A2482B] flex items-center justify-center text-[9px] font-bold shrink-0">
-                  {item.name.charAt(0)}
-                </span>
-              )}
-              <span className="font-semibold text-[#A2482B]">{item.handle}</span>
-              <span className="text-stone-600 text-[11px] truncate max-w-[110px]">
-                {item.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => onRemove(item.id)}
-                className="w-3.5 h-3.5 rounded-full hover:bg-stone-200 text-stone-400 hover:text-stone-700 flex items-center justify-center transition-colors cursor-pointer ml-0.5"
-                title="Retirer"
-              >
-                <X className="w-2.5 h-2.5" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-          <AtSign className="w-4 h-4 text-stone-400" />
-        </div>
-        <input
-          type="text"
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            if (warningMessage) setWarningMessage(null);
-          }}
-          onFocus={() => setIsFocused(true)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          className="w-full pl-9 pr-3 py-2 sm:py-2.5 rounded-xl bg-white border border-stone-300 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1.5 focus:ring-[#A2482B] focus:border-[#A2482B] transition-all shadow-xs"
-        />
-      </div>
-
-      {warningMessage && (
-        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-lg">
-          ⚠️ {warningMessage}
-        </p>
-      )}
-
-      {isFocused && suggestions.length > 0 && (
-        <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-white rounded-xl shadow-xl border border-stone-200 py-1 max-h-52 overflow-y-auto">
-          <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-stone-400 border-b border-stone-100">
-            Membres inscrits sur la plateforme
-          </div>
-          {suggestions.map((member) => (
-            <button
-              key={member.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                handleSelect(member);
-              }}
-              className="w-full px-2.5 py-1.5 text-left flex items-center gap-2.5 hover:bg-stone-50 cursor-pointer transition-colors"
-            >
-              {member.avatarUrl ? (
-                <img
-                  src={member.avatarUrl}
-                  alt={member.name}
-                  className="w-6 h-6 rounded-full object-cover shrink-0"
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <span className="w-6 h-6 rounded-full bg-[#A2482B]/15 text-[#A2482B] flex items-center justify-center text-xs font-bold shrink-0">
-                  {member.name.charAt(0)}
-                </span>
-              )}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-semibold text-xs text-stone-900 truncate">
-                    {member.name}
-                  </span>
-                  <span className="text-[11px] font-medium text-[#A2482B]">
-                    {member.handle}
-                  </span>
-                </div>
-                <div className="text-[10px] text-stone-500 truncate">
-                  {member.role}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 interface SubmitStoryScreenProps {
   preselectedDocumentaryId?: string;
   initialPillarId?: string;
@@ -528,6 +294,12 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   const [isUploadScreenActive, setIsUploadScreenActive] = useState(false);
   const [uploadSuccessToast, setUploadSuccessToast] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const [selectedCoverUrl, setSelectedCoverUrl] = useState<string | null>(null);
+  const [selectedCoverName, setSelectedCoverName] = useState<string | null>(null);
+  const [isProcessingCover, setIsProcessingCover] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedPartId, setSelectedPartId] = useState<'part-a' | 'part-b'>('part-a');
   const [selectedFocusRole, setSelectedFocusRole] = useState<string>('');
   const [spotCompanyName, setSpotCompanyName] = useState<string>('');
@@ -538,7 +310,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   const [creditsCadrage, setCreditsCadrage] = useState<TaggedCollaborator[]>([]);
   const [creditsMontage, setCreditsMontage] = useState<TaggedCollaborator[]>([]);
   const [creditsSon, setCreditsSon] = useState<TaggedCollaborator[]>([]);
-  const [duoPreviewVideo, setDuoPreviewVideo] = useState<'upload' | 'expert' | null>(null);
 
   // 8. Toast d'information
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -864,14 +635,12 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     setSpotCompanyName(currentUser?.orgDetails?.legalName || '');
     setSpotCardTitle(item.title || '');
     setSpotSubjectText(item.question || item.subtitle || '');
-    setDuoPreviewVideo(null);
     celestialAudio?.playOrbSelect?.();
   };
 
   // Navigation directe entre les 5 propositions via les vignettes en haut
   const handleSelectPillarThumbnail = (pillar: StudioPillar, idx: number) => {
     setPlayingCardId(null);
-    setDuoPreviewVideo(null);
     if (isLevel0 && !isUploadScreenActive) {
       setSelectedPillarIndex(idx);
     } else {
@@ -971,7 +740,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       } else if (e.key === 'Escape') {
         if (selectedFinalChoice) {
           setSelectedFinalChoice(null);
-          setDuoPreviewVideo(null);
         } else if (isLevel2 && activeRegistrySeries && selectedSeriesSide) {
           stopVoicePlayback();
           setSelectedSeriesSide(null);
@@ -1072,9 +840,75 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
     }, 60);
   };
 
-  const handleSubmitVideo = () => {
-    if (!selectedFileName) {
+  const handleSelectCoverFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || isProcessingCover) return;
+
+    setIsProcessingCover(true);
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          showToast("Impossible de traiter l'image de couverture.");
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const savedUrl = await saveCanvasCoverImage(canvas, file.name || 'cover.jpg');
+        if (!savedUrl) {
+          showToast("L'image de couverture est trop volumineuse.");
+          return;
+        }
+        setSelectedCoverUrl(savedUrl);
+        setSelectedCoverName(file.name);
+      } catch {
+        showToast("Impossible d'enregistrer l'image de couverture.");
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+        setIsProcessingCover(false);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setIsProcessingCover(false);
+      showToast("Impossible de lire ce fichier image.");
+    };
+    img.src = objectUrl;
+  };
+
+  const handleExtractCoverFromVideo = async () => {
+    if (!selectedVideoFile || isProcessingCover) return;
+    setIsProcessingCover(true);
+    try {
+      const captured = await captureVideoThumbnailDataUrl(selectedVideoFile);
+      if (!captured) {
+        showToast("Impossible d'extraire une image. Choisissez une photo.");
+        return;
+      }
+      setSelectedCoverUrl(captured);
+      setSelectedCoverName('Image extraite de la vidéo');
+    } finally {
+      setIsProcessingCover(false);
+    }
+  };
+
+  const handleSubmitVideo = async () => {
+    if (isUploadingVideo || isProcessingCover) return;
+    if (!selectedVideoFile || !selectedFileName) {
       showToast('Veuillez sélectionner un fichier vidéo avant d’envoyer.');
+      return;
+    }
+    if (!selectedCoverUrl) {
+      showToast('Veuillez ajouter une photo de couverture (obligatoire).');
       return;
     }
     const isMirrorTheme = activePillar?.id === 'duos' || (!activePillar && Boolean(selectedFinalChoice?.title.includes('‹ ›') || selectedFinalChoice?.title.includes('< >')));
@@ -1085,7 +919,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
     const isPortraitSubmission = activePillar?.id === 'soi';
     const isSagasSubmission = activePillar?.id === 'sagas' || activePillar?.id === 'spots';
-    const authorName = currentUser?.name || 'Créateur Gbadoo';
+    const authorName = currentUser?.name?.trim() || 'Créateur Gbadoo';
     const authorAvatar = currentUser?.avatarUrl || '/assets/duos/kwame-mensah.jpg';
     const finalSagaCompany = spotCompanyName.trim() || currentUser?.orgDetails?.legalName || authorName;
     const finalSagaTitle = spotCardTitle.trim() || selectedFinalChoice?.title || 'Histoire';
@@ -1116,65 +950,94 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
         ? `Rôle : ${selectedFocusRole}`
         : activePillar?.title || 'Studio';
 
-    // Enregistrement dans le service des vidéos utilisateur avec contrôle de limite par onglet Profil
-    const saveResult = trySaveUserVideoSubmission({
-      userId: currentUser?.id || 'usr-guest',
-      userType: isSagasSubmission ? 'ORGANIZATION' : (currentUser?.accountType || 'INDIVIDUAL'),
-      authorName,
-      authorAvatarUrl: authorAvatar,
-      title: titleClean,
-      synopsis: isSagasSubmission
-        ? (finalSagaSubject || `Saga entreprise : ${finalSagaTitle}`)
-        : isPortraitSubmission
-          ? (selectedFinalChoice?.question || selectedFinalChoice?.subtitle || `Réponse Portrait : ${titleClean}.`)
-          : `Soumission pour ${selectedFinalChoice?.title || 'le Studio'} (${contextSummary}). En attente de validation éditoriale.`,
-      ...(isSagasSubmission
-        ? {
-            companyName: finalSagaCompany,
-            sagaThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
-            sagaSubject: finalSagaSubject,
-            spotThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
-            spotSubject: finalSagaSubject,
-            questionText: finalSagaSubject
-          }
-        : selectedFinalChoice?.question
-          ? { questionText: selectedFinalChoice.question }
-          : {}),
-      universe: isSagasSubmission ? 'sagas' : (selectedFinalChoice?.id || activePillar?.id || 'studio'),
-      ...(resolvedProfileTab ? { profileTab: resolvedProfileTab } : {}),
-      videoUrl: '/sample.mp4',
-      thumbnailUrl: selectedFinalChoice?.posterUrl || '/assets/duos/performers-yede.jpg',
-      partId: selectedPartId,
-      credits: {
-        protagonistes: creditsProtagonistes.map(c => c.name),
-        realisation: creditsRealisation.map(c => c.name),
-        cadrage: creditsCadrage.map(c => c.name),
-        montage: creditsMontage.map(c => c.name),
-        son: creditsSon.map(c => c.name)
+    setIsUploadingVideo(true);
+    setUploadProgress(0);
+    try {
+      const uploadedUrl = await uploadVideoFile(selectedVideoFile, (pct) => setUploadProgress(pct));
+
+      // Publication directe sans vérification préalable
+      const saveResult = trySaveUserVideoSubmission({
+        userId: currentUser?.id || 'usr-guest',
+        userType: isSagasSubmission ? 'ORGANIZATION' : (currentUser?.accountType || 'INDIVIDUAL'),
+        authorName,
+        authorAvatarUrl: authorAvatar,
+        title: titleClean,
+        synopsis: isSagasSubmission
+          ? (finalSagaSubject || `Saga entreprise : ${finalSagaTitle}`)
+          : isPortraitSubmission
+            ? (selectedFinalChoice?.question || selectedFinalChoice?.subtitle || `Réponse Portrait : ${titleClean}.`)
+            : (selectedFinalChoice?.question || selectedFinalChoice?.subtitle || `Récit partagé dans ${selectedFinalChoice?.title || 'le Studio'} (${contextSummary}).`),
+        ...(isSagasSubmission
+          ? {
+              companyName: finalSagaCompany,
+              sagaThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
+              sagaSubject: finalSagaSubject,
+              spotThemeTitle: selectedFinalChoice?.title || finalSagaTitle,
+              spotSubject: finalSagaSubject,
+              questionText: finalSagaSubject
+            }
+          : selectedFinalChoice?.question
+            ? { questionText: selectedFinalChoice.question }
+            : {}),
+        universe: isSagasSubmission ? 'sagas' : (selectedFinalChoice?.id || activePillar?.id || 'studio'),
+        ...(resolvedProfileTab ? { profileTab: resolvedProfileTab } : {}),
+        videoUrl: uploadedUrl,
+        thumbnailUrl: selectedCoverUrl,
+        partId: selectedPartId,
+        status: 'APPROVED',
+        credits: {
+          protagonistes:
+            creditsProtagonistes.length > 0
+              ? creditsProtagonistes.map((c) => c.name)
+              : [authorName],
+          realisation:
+            creditsRealisation.length > 0
+              ? creditsRealisation.map((c) => c.name)
+              : [authorName],
+          cadrage:
+            creditsCadrage.length > 0
+              ? creditsCadrage.map((c) => c.name)
+              : [authorName],
+          montage:
+            creditsMontage.length > 0
+              ? creditsMontage.map((c) => c.name)
+              : [authorName],
+          son:
+            creditsSon.length > 0
+              ? creditsSon.map((c) => c.name)
+              : [authorName]
+        }
+      });
+
+      if ('error' in saveResult) {
+        showToast(saveResult.error);
+        return;
       }
-    });
 
-    if ('error' in saveResult) {
-      showToast(saveResult.error);
-      return;
+      // Remise à zéro et notification
+      setSelectedFileName(null);
+      setSelectedVideoFile(null);
+      setSelectedCoverUrl(null);
+      setSelectedCoverName(null);
+      setSelectedFocusRole('');
+      setSpotCompanyName('');
+      setSpotCardTitle('');
+      setSpotSubjectText('');
+      setCreditsProtagonistes([]);
+      setCreditsRealisation([]);
+      setCreditsCadrage([]);
+      setCreditsMontage([]);
+      setCreditsSon([]);
+      setIsUploadScreenActive(false);
+      setUploadSuccessToast(true);
+      setTimeout(() => {
+        setUploadSuccessToast(false);
+      }, 4500);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Erreur lors de l'envoi de la vidéo.");
+    } finally {
+      setIsUploadingVideo(false);
     }
-
-    // Remise à zéro et notification
-    setSelectedFileName(null);
-    setSelectedFocusRole('');
-    setSpotCompanyName('');
-    setSpotCardTitle('');
-    setSpotSubjectText('');
-    setCreditsProtagonistes([]);
-    setCreditsRealisation([]);
-    setCreditsCadrage([]);
-    setCreditsMontage([]);
-    setCreditsSon([]);
-    setIsUploadScreenActive(false);
-    setUploadSuccessToast(true);
-    setTimeout(() => {
-      setUploadSuccessToast(false);
-    }, 4500);
   };
 
   // =========================================================================
@@ -1453,10 +1316,17 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
             <div className="relative border border-dashed border-stone-300 hover:border-[#A2482B] rounded-2xl px-4 sm:px-5 py-3 sm:py-3.5 bg-stone-50/70 hover:bg-stone-50 transition-all cursor-pointer group flex items-center justify-between gap-3.5 shadow-xs">
               <input 
                 type="file" 
-                accept="video/mp4,video/quicktime,video/webm"
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v"
                 onChange={(e) => {
-                  if (e.target.files && e.target.files[0]) {
-                    setSelectedFileName(e.target.files[0].name);
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) {
+                    if (file.size > 500 * 1024 * 1024) {
+                      showToast('Le fichier dépasse 500 Mo.');
+                      return;
+                    }
+                    setSelectedVideoFile(file);
+                    setSelectedFileName(file.name);
                   }
                 }}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
@@ -1489,8 +1359,70 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               </span>
             </div>
 
+            {/* 2B. PHOTO DE COUVERTURE OBLIGATOIRE */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-stone-800">
+                  Photo de couverture <span className="text-[#A2482B]">*</span>
+                </span>
+                <span className="text-[11px] font-medium text-[#A2482B]">Obligatoire</span>
+              </div>
+
+              <div className="relative border border-dashed border-stone-300 hover:border-[#A2482B] rounded-2xl px-4 sm:px-5 py-3 bg-stone-50/70 hover:bg-stone-50 transition-all cursor-pointer group flex items-center justify-between gap-3.5 shadow-xs">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleSelectCoverFile}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                />
+                <div className="flex items-center gap-3 min-w-0">
+                  {selectedCoverUrl ? (
+                    <img
+                      src={selectedCoverUrl}
+                      alt="Couverture sélectionnée"
+                      className="w-9 h-12 rounded-xl object-cover border border-stone-200 shrink-0 shadow-xs"
+                    />
+                  ) : (
+                    <div className="w-8 h-9 sm:w-9 sm:h-10 rounded-xl bg-[#A2482B]/10 text-[#A2482B] flex items-center justify-center shrink-0">
+                      {isProcessingCover ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-4.5 h-4.5" />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-medium text-stone-800 truncate">
+                      {isProcessingCover
+                        ? 'Traitement de la couverture...'
+                        : selectedCoverName || 'Choisir votre photo de couverture'}
+                    </p>
+                    <p className="text-[11px] text-stone-400 mt-0.5">
+                      {selectedCoverUrl ? 'Image prête pour la publication' : 'JPG, PNG ou WebP'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-[#A2482B] bg-[#A2482B]/10 px-3.5 py-1.5 rounded-xl shrink-0">
+                  {selectedCoverUrl ? 'Changer' : 'Importer'}
+                </span>
+              </div>
+
+              {selectedVideoFile && !isProcessingCover && (
+                <button
+                  type="button"
+                  onClick={() => void handleExtractCoverFromVideo()}
+                  className="text-[11px] font-semibold text-[#A2482B] hover:underline cursor-pointer"
+                >
+                  Ou capturer une image depuis la vidéo sélectionnée
+                </button>
+              )}
+            </div>
+
             {/* 3. CRÉDITS D'ÉQUIPE (PROTAGONISTE, RÉALISATION, CADRAGE, MONTAGE, SON VIA @) */}
             <div className="space-y-2.5 sm:space-y-3 pt-1 sm:pt-2 border-t border-stone-200/80">
+              <p className="text-[11px] text-stone-500">
+                Les rôles laissés vides sont automatiquement attribués à <span className="font-semibold text-stone-700">{currentUser?.name || 'votre compte'}</span>.
+              </p>
 
               {/* 1. Protagoniste */}
               <CollaboratorMentionInput
@@ -1560,11 +1492,22 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleSubmitVideo}
-              className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs sm:text-sm font-semibold cursor-pointer transition-all shadow-md hover:shadow-lg flex items-center gap-2"
+              onClick={() => void handleSubmitVideo()}
+              disabled={isUploadingVideo}
+              className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#A2482B] hover:bg-[#8A3B22] disabled:opacity-65 disabled:cursor-wait text-white text-xs sm:text-sm font-semibold cursor-pointer transition-all shadow-md hover:shadow-lg flex items-center gap-2"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Envoyer ma vidéo</span>
+              {isUploadingVideo ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4" />
+              )}
+              <span>
+                {isUploadingVideo
+                  ? uploadProgress > 0
+                    ? `Publication ${uploadProgress}%...`
+                    : 'Publication en cours...'
+                  : 'Envoyer ma vidéo'}
+              </span>
             </button>
           </div>
         </div>
@@ -1701,7 +1644,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               <button
                 onClick={() => {
                   setSelectedFinalChoice(null);
-                  setDuoPreviewVideo(null);
                 }}
                 className="font-normal text-[#2A1A14]/70 hover:text-[#2A1A14] transition-colors cursor-pointer flex items-center gap-1.5 group py-1 shrink-0"
                 title="Changer de thématique"
@@ -1761,64 +1703,21 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               <div 
                 className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
-                {/* Image selfie vidéo afro-futuriste OU Vidéo si lecture */}
-                {duoPreviewVideo === 'upload' ? (
-                  <video
-                    src="/sample.mp4"
-                    preload="metadata"
-                    autoPlay
-                    loop
-                    playsInline
-                    muted={isMuted}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src="/assets/duos/performers-yede.jpg"
-                    alt="Télécharger sa vidéo"
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
-                  />
-                )}
+                <img
+                  src="/assets/duos/performers-yede.jpg"
+                  alt="Télécharger sa vidéo"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
+                />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
 
-                {/* Haut de carte : Titre à gauche + Lecteur & Mute à droite */}
-                <div className="relative z-10 flex items-center justify-between w-full min-w-0">
-                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
+                {/* Haut de carte : Titre à gauche uniquement */}
+                <div className="relative z-10 flex items-center justify-start w-full min-w-0">
+                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-full truncate">
                     <span className="hidden sm:inline">Télécharger sa vidéo</span>
                     <span className="sm:hidden">Télécharger</span>
                   </span>
-                  
-                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    {/* Icône mute si vidéo active */}
-                    {duoPreviewVideo === 'upload' && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsMuted(prev => !prev);
-                        }}
-                        className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                        title={isMuted ? 'Activer le son' : 'Couper le son'}
-                      >
-                        {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" />}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setDuoPreviewVideo(prev => prev === 'upload' ? null : 'upload')}
-                      className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                      title={duoPreviewVideo === 'upload' ? "Arrêter la vidéo" : "Visionner l'exemple"}
-                    >
-                      {duoPreviewVideo === 'upload' ? (
-                        <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
-                      ) : (
-                        <TvPlayerIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" strokeWidth={1.85} />
-                      )}
-                    </button>
-                  </div>
                 </div>
 
                 {/* Bas de carte : Uniquement le bouton Choisir en bas à droite */}
@@ -1828,7 +1727,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                     resetKey="studio-duo-upload"
                     onActivate={() => {
                       setIsUploadScreenActive(true);
-                      setDuoPreviewVideo(null);
                     }}
                   />
                 </div>
@@ -1838,64 +1736,21 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
               <div 
                 className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
-                {/* Image personne filmée par un pro OU Vidéo si lecture */}
-                {duoPreviewVideo === 'expert' ? (
-                  <video
-                    src="/sample.mp4"
-                    preload="metadata"
-                    autoPlay
-                    loop
-                    playsInline
-                    muted={isMuted}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src="/assets/duos/photographer-focus.jpg"
-                    alt="Choisir un expert"
-                    loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
-                  />
-                )}
+                <img
+                  src="/assets/duos/photographer-focus.jpg"
+                  alt="Choisir un expert"
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
+                />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
 
-                {/* Haut de carte : Titre à gauche + Lecteur & Mute à droite */}
-                <div className="relative z-10 flex items-center justify-between w-full min-w-0">
-                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-[calc(100%-60px)] truncate">
+                {/* Haut de carte : Titre à gauche uniquement */}
+                <div className="relative z-10 flex items-center justify-start w-full min-w-0">
+                  <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-full truncate">
                     <span className="hidden sm:inline">Choisir un expert</span>
                     <span className="sm:hidden">Un expert</span>
                   </span>
-                  
-                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                    {/* Icône mute si vidéo active */}
-                    {duoPreviewVideo === 'expert' && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsMuted(prev => !prev);
-                        }}
-                        className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 text-[#FBF8F4] flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                        title={isMuted ? 'Activer le son' : 'Couper le son'}
-                      >
-                        {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FBF8F4]" />}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setDuoPreviewVideo(prev => prev === 'expert' ? null : 'expert')}
-                      className="w-7.5 h-7.5 sm:w-8.5 sm:h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] text-[#FBF8F4] border border-[#FBF8F4]/25 flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
-                      title={duoPreviewVideo === 'expert' ? "Arrêter la vidéo" : "Visionner l'exemple"}
-                    >
-                      {duoPreviewVideo === 'expert' ? (
-                        <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#FBF8F4] text-[#FBF8F4]" />
-                      ) : (
-                        <TvPlayerIcon className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#FBF8F4]" strokeWidth={1.85} />
-                      )}
-                    </button>
-                  </div>
                 </div>
 
                 {/* Bas de carte : Uniquement le bouton Choisir en bas à droite */}
@@ -2878,7 +2733,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       {uploadSuccessToast && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#1C1917] text-white text-xs font-semibold py-2.5 px-4 rounded-xl shadow-2xl border border-white/20 flex items-center gap-2 animate-in fade-in duration-200">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>Votre vidéo sera vérifiée par le comité de validation avant sa publication officielle.</span>
+          <span>Votre vidéo est publiée directement et visible sur votre Portrait !</span>
         </div>
       )}
 

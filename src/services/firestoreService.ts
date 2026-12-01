@@ -183,7 +183,7 @@ export async function submitVideoToForest(
       questionText: (data.question || '').trim().slice(0, 500),
       videoUrl: (data.videoUrl || '/sample.mp4').trim().slice(0, 2048),
       ...(data.thumbnail ? { thumbnailUrl: data.thumbnail.trim().slice(0, 150000) } : {}),
-      status: 'PENDING',
+      status: 'APPROVED',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });

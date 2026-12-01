@@ -146,7 +146,7 @@ export const SeriesSelectionSection: React.FC<SeriesSelectionSectionProps> = ({
           getKey={(series) => series.id}
           circular={true}
           dragDisabled={Boolean(synopsisSeries)}
-          showDesktopArrows={true}
+          showDesktopArrows={false}
           prevAriaLabel="Série précédente"
           nextAriaLabel="Série suivante"
           renderCard={(series, idx, { isCenter }) => {

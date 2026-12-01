@@ -8,7 +8,6 @@ import {
   ProfileSoloIcon,
   SagasFilmFrameIcon
 } from './YonywoodBrandIcons';
-import { renderBrandTitle } from './shared/DuocumentairesTitle';
 
 interface BottomMenuProps {
   currentScreen: ViewScreen;
@@ -140,7 +139,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
                   ? 'text-[#9C432A] font-semibold' 
                   : 'text-[#7A6A63] group-hover:text-[#1C1917] font-normal'
               }`}>
-                {renderBrandTitle(item.label, 'light')}
+                {item.label}
               </span>
             </button>
           );

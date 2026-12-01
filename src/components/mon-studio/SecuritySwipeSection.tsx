@@ -102,8 +102,8 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
   const [isEditingCard, setIsEditingCard] = useState<boolean>(false);
 
   // Carte 1 : Identité
-  const [name, setName] = useState<string>(profile.name || 'Romeo Nonvide');
-  const [handle, setHandle] = useState<string>(profile.handle || '@romeo');
+  const [name, setName] = useState<string>(profile.name || 'Membre Gbadoo');
+  const [handle, setHandle] = useState<string>(profile.handle || '@membre');
   const [city, setCity] = useState<string>(profile.city || profile.territory || 'Cotonou');
   const [country, setCountry] = useState<string>(profile.country || 'Bénin');
   const [avatarUrl, setAvatarUrl] = useState<string>(
@@ -224,7 +224,7 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
           getKey={(meta) => meta.id}
           circular={true}
           dragDisabled={isEditingCard}
-          showDesktopArrows={true}
+          showDesktopArrows={false}
           prevAriaLabel="Carte précédente"
           nextAriaLabel="Carte suivante"
           cardClassName={(_meta, _idx, isCenter) => {

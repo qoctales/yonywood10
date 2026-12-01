@@ -996,16 +996,16 @@ export const SagasScreen: React.FC<SagasScreenProps> = ({
                     avatarUrl: currentVideo.authorAvatar
                   })),
                   director: {
-                    name: currentVideo.credits?.realisation?.[0] || 'Alain Kpatoukpa'
+                    name: currentVideo.credits?.realisation?.filter(Boolean).join(', ') || currentVideo.authorName || currentEnterprise.companyName
                   },
                   camera: {
-                    name: currentVideo.credits?.cadrage?.[0] || 'Armel Hounkpatin'
+                    name: currentVideo.credits?.cadrage?.filter(Boolean).join(', ') || currentVideo.authorName || currentEnterprise.companyName
                   },
                   editing: {
-                    name: currentVideo.credits?.montage?.[0] || 'Sonia Dossou'
+                    name: currentVideo.credits?.montage?.filter(Boolean).join(', ') || currentVideo.authorName || currentEnterprise.companyName
                   },
                   sound: {
-                    name: currentVideo.credits?.son?.[0] || 'Mathieu Houndé'
+                    name: currentVideo.credits?.son?.filter(Boolean).join(', ') || currentVideo.authorName || currentEnterprise.companyName
                   },
                   postProduction: []
                 }}

@@ -492,14 +492,14 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
           credits || {
             casting: [
               {
-                name: displayName || 'Témoin intervenant',
+                name: displayName || 'Titulaire du compte',
                 roleOrCharacter: roleSubtitle || formatFirstLetterOnly(titleBadge)
               }
             ],
-            director: { name: 'Alain Kpatoukpa' },
-            camera: { name: 'Armel Hounkpatin' },
-            editing: { name: 'Sonia Dossou' },
-            sound: { name: 'Mathieu Houndé' },
+            director: { name: displayName || 'Titulaire du compte' },
+            camera: { name: displayName || 'Titulaire du compte' },
+            editing: { name: displayName || 'Titulaire du compte' },
+            sound: { name: displayName || 'Titulaire du compte' },
             postProduction: []
           }
         }
