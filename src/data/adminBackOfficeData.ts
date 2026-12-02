@@ -815,7 +815,7 @@ export const INITIAL_ADVERTISING_CAMPAIGNS: AdvertisingCampaign[] = [
     id: 'camp-1',
     title: 'Sponsoring Majeur — Transmission Vivante',
     brandName: 'Maison Dixeat & Artisans',
-    brandLogo: '/Logo_Gbadoo.svg',
+    brandLogo: '/YonyWood_logo_final.svg',
     targetThematiqueId: 'th-competences',
     targetThematiqueTitle: 'Compétences & Métiers d\'Art',
     targetSeriesId: 'bambous-irokos',
@@ -924,9 +924,9 @@ export const INITIAL_AUDIT_LOGS: AdminAuditLog[] = [
     authorEmail: 'sophie.morel@culture-invest.fr',
     authorRole: 'Responsable financier',
     module: 'FINANCES',
-    action: 'Validation de versement de dividendes',
+    action: 'Validation d\'attribution en cauris',
     targetId: 'payout-1',
-    targetTitle: 'Versement 1 450 € — Culture Invest',
+    targetTitle: 'Attribution 1 450 cauris — Culture Invest',
     justification: 'Palier d\'audience 90k dépassé sur Builders ‹ › Mi do kpô, ordre de virement SEPA émis.'
   },
   {

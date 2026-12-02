@@ -347,12 +347,12 @@ const POSTER_SLIDES: PosterSlide[] = [
   {
     id: 8,
     bgTheme: 'deep_blue',
-    title: 'COPRODUCTION',
+    title: 'MARCHÉ DES HISTOIRES',
     subtitle: 'LE BÉNIN AU CŒUR DU MONDE',
-    tagline: 'Devenir actionnaire direct des récits',
+    tagline: 'Soutenir ses récits préférés en cauris',
     renderIllustration: () => (
       <div className="w-full flex items-center justify-center py-1">
-        {/* Globe et certificat de part citoyenne */}
+        {/* Globe et emblème citoyen */}
         <div className="relative w-24 h-24 sm:w-26 sm:h-26 flex items-center justify-center">
           <svg viewBox="0 0 100 100" className="w-full h-full">
             <circle cx="50" cy="50" r="38" fill="none" stroke="#FDE047" strokeWidth="1.5" />
@@ -368,14 +368,14 @@ const POSTER_SLIDES: PosterSlide[] = [
     renderDataViz: () => (
       <div className="grid grid-cols-2 gap-1.5 w-full pt-1">
         <div className="bg-white/10 rounded-xl p-1.5 text-center border border-white/10">
-          <span className="text-[7.5px] font-mono text-amber-300 uppercase block">1024 RÉUNIS</span>
-          <span className="text-xs sm:text-sm font-extrabold text-white block">OUVERTURE</span>
-          <span className="text-[7.5px] text-white/70 block">Des parts citoyennes</span>
+          <span className="text-[7.5px] font-mono text-amber-300 uppercase block">1 000 CAURIS</span>
+          <span className="text-xs sm:text-sm font-extrabold text-white block">DÉPART</span>
+          <span className="text-[7.5px] text-white/70 block">Jeu fictif sans valeur réelle</span>
         </div>
         <div className="bg-white/10 rounded-xl p-1.5 text-center border border-white/10">
-          <span className="text-[7.5px] font-mono text-emerald-300 uppercase block">PAR SÉRIE</span>
-          <span className="text-xs sm:text-sm font-extrabold text-[#FDE047] block">256 PARTS</span>
-          <span className="text-[7.5px] text-white/70 block">50 € la part sociale</span>
+          <span className="text-[7.5px] font-mono text-emerald-300 uppercase block">16 SÉRIES</span>
+          <span className="text-xs sm:text-sm font-extrabold text-[#FDE047] block">DUOS & FOCUS</span>
+          <span className="text-[7.5px] text-white/70 block">Cours initial 10 cauris</span>
         </div>
       </div>
     ),

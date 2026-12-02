@@ -5,7 +5,7 @@ import {
   TvPlayerIcon,
   ActionClapperboardIcon,
   BriefcaseIcon,
-  DirectorChairIcon,
+  FilmReelIcon,
   NavRetourIcon
 } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
@@ -280,7 +280,7 @@ export const FocusVideoCard: React.FC<FocusVideoCardProps> = ({
           title="Générique"
           aria-label="Générique"
         >
-          <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} title="Générique" />
+          <FilmReelIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} title="Générique" />
         </button>
 
         <button

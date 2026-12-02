@@ -9,6 +9,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { TvPlayerIcon } from '../YonywoodBrandIcons';
+import { GAME_CONFIG, GAME_DISCLAIMER, MARKET_NAME } from '../../config/gameConfig';
 
 interface ProductionItem {
   id: string;
@@ -130,16 +131,16 @@ export const DemoProductionsSection: React.FC = () => {
               </button>
             </div>
 
-            {/* Bas : Bloc de coproduction semi-transparent */}
+            {/* Bas : Bloc cauris semi-transparent */}
             <div className="relative z-10 bg-[#0C0A09]/75 backdrop-blur-sm rounded-2xl p-3.5 border border-white/20 space-y-2.5">
 
               <div className="flex justify-between items-baseline text-xs">
                 <div>
-                  <span className="font-bold text-sm text-white">{currentProd.sharePrice} €</span>
+                  <span className="font-bold text-sm text-white">{GAME_CONFIG.STARTING_PRICE} cauris</span>
                   <span className="text-[10px] text-stone-300 ml-1">/ part</span>
                 </div>
                 <div className="text-[11px] text-stone-200 font-semibold">
-                  <strong>{currentProd.remainingShares}</strong> / {currentProd.totalShares} parts restantes
+                  <strong>{currentProd.remainingShares}</strong> / {currentProd.totalShares} parts actives
                 </div>
               </div>
 
@@ -153,15 +154,15 @@ export const DemoProductionsSection: React.FC = () => {
 
               <div className="flex justify-between text-[10px] text-stone-300">
                 <span>{currentProd.subscribedShares} parts ({percentSubscribed}%)</span>
-                <span>{currentProd.collectedAmount} € / {currentProd.goalAmount} €</span>
+                <span>{GAME_DISCLAIMER}</span>
               </div>
 
-              {/* Bouton Acquérir */}
+              {/* Bouton Défendre */}
               <button
                 onClick={() => setShowDemoModal(true)}
                 className="w-full py-2 rounded-full bg-white text-stone-900 hover:bg-[#FFE7A3] text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md active:scale-95"
               >
-                <span>Acquérir ({currentProd.sharePrice} €)</span>
+                <span>Découvrir ({GAME_CONFIG.STARTING_PRICE} cauris)</span>
                 <span>→</span>
               </button>
 
@@ -209,7 +210,7 @@ export const DemoProductionsSection: React.FC = () => {
                     {offer.series}
                   </h4>
                   <p className="text-xs text-stone-500">
-                    Cédé par <strong>{offer.seller}</strong> · {offer.shares} parts à {offer.price} €
+                    Cédé par <strong>{offer.seller}</strong> · {offer.shares} parts à {GAME_CONFIG.STARTING_PRICE} cauris
                   </p>
                 </div>
               </div>
@@ -218,14 +219,14 @@ export const DemoProductionsSection: React.FC = () => {
                 onClick={() => setShowDemoModal(true)}
                 className="px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-[#A2482B] hover:text-white text-stone-700 text-xs font-bold transition-colors cursor-pointer"
               >
-                Acheter ({offer.shares * offer.price} €)
+                Simuler ({offer.shares * GAME_CONFIG.STARTING_PRICE} cauris)
               </button>
             </div>
           ))}
         </div>
       )}
 
-      {/* Modale d'explication démo pour l'acquisition de parts */}
+      {/* Modale d'explication du jeu en cauris */}
       {showDemoModal && (
         <div
           onClick={() => setShowDemoModal(false)}
@@ -237,7 +238,7 @@ export const DemoProductionsSection: React.FC = () => {
           >
             <div className="flex justify-between items-start mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-[#A2482B]">
-                Coproduction Démo
+                {MARKET_NAME}
               </span>
               <button
                 onClick={() => setShowDemoModal(false)}
@@ -248,25 +249,25 @@ export const DemoProductionsSection: React.FC = () => {
             </div>
 
             <h4 className="font-editorial text-xl font-bold text-stone-900 mb-2">
-              Comment fonctionne l'achat de parts ?
+              Comment fonctionne {MARKET_NAME} ?
             </h4>
 
             <p className="text-xs text-stone-600 leading-relaxed mb-4">
-              Dans la version connectée, ce bouton permet d'acheter immédiatement une ou plusieurs parts de coproduction (50 € / part) par carte ou portefeuille virtuel.
+              Dans la version connectée, vous utilisez des cauris fictifs (dotation mensuelle offerte) pour soutenir vos séries préférées. {GAME_DISCLAIMER}
             </p>
 
             <div className="space-y-2 text-xs text-stone-700 mb-6 bg-stone-50 p-3.5 rounded-2xl border border-stone-200">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Votre nom est inscrit officiellement au générique de la série.</span>
+                <span>Vous commencez avec {GAME_CONFIG.INITIAL_SIGNUP_CAURIS} cauris et {GAME_CONFIG.MONTHLY_REFILL_CAURIS} cauris chaque mois.</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Vous recevez des rétrocessions sur les revenus publicitaires et de diffusion.</span>
+                <span>Les cours évoluent selon l&apos;engagement réel et la qualité perçue par le public.</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Vous pouvez revendre vos parts sur le marché secondaire à tout moment.</span>
+                <span>Vous pouvez ajuster vos positions après un délai de {GAME_CONFIG.SELL_LOCK_HOURS} h.</span>
               </div>
             </div>
 

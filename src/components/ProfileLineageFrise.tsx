@@ -32,7 +32,7 @@ import { useAuth } from '../services/authContext';
 import { PUBLIC_PROFILES_UPDATED_EVENT } from '../utils/publicProfileService';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { getSeriesCredits } from '../data/seriesTeamData';
-import { ProfileSoloIcon, TvPlayerIcon, DirectorChairIcon } from './YonywoodBrandIcons';
+import { ProfileSoloIcon, TvPlayerIcon, FilmReelIcon } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { SHOW_FOCUS } from '../config/flags';
 import { ViewScreen } from '../types';
@@ -1036,7 +1036,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                 )}
               </button>
 
-              {/* 3. Générique (Fauteuil de réalisateur) sous le profil, au-dessus du partage */}
+              {/* 3. Générique (Bobine de film) sous le profil, au-dessus du partage */}
               <button
                 id={`lineage-btn-credits-${videoModalMember.id}`}
                 onClick={() => setIsCreditsModalOpen(true)}
@@ -1044,7 +1044,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                 title="Générique"
                 aria-label="Générique"
               >
-                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+                <FilmReelIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
               </button>
 
               {/* 4. Bouton Partager */}
@@ -1053,7 +1053,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
                   if (navigator.share) {
                     navigator.share({
                       title: videoModalMember.name,
-                      text: `Découvrez la lignée de ${videoModalMember.name} sur Gbadoo`,
+                      text: `Découvrez la lignée de ${videoModalMember.name} sur Yonywood`,
                       url: window.location.href,
                     }).catch(() => {});
                   } else {
@@ -1251,7 +1251,7 @@ export const ProfileLineageFrise: React.FC<ProfileLineageFriseProps> = ({
               {/* 3. Recherche par Tag (Membre ou Organisation existante) */}
               <div>
                 <label className="block text-xs font-medium text-stone-700 mb-1">
-                  Trouver et taguer un membre ou une organisation sur Gbadoo
+                  Trouver et taguer un membre ou une organisation sur Yonywood
                 </label>
                 <div className="relative">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />

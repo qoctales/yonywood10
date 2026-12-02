@@ -646,8 +646,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return list;
     });
 
-    addAuditLog('PRODUCTEURS', `Validation versement dividendes producteur`, payoutId, prod.producerName, justification);
-    showToast(`Versement validé et ordre SEPA généré pour ${prod.producerName}.`);
+    addAuditLog('PRODUCTEURS', `Validation attribution en cauris`, payoutId, prod.producerName, justification);
+    showToast(`Attribution validée pour ${prod.producerName}.`);
   };
 
   const handleAddProducerPayout = (producerId: string, amount: number, seriesTitle: string, justification: string) => {
@@ -675,8 +675,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return list;
     });
 
-    addAuditLog('PRODUCTEURS', `Émission d'un nouvel ordre de versement de ${amount} €`, newPayout.id, prod.producerName, justification);
-    showToast(`Ordre de versement de ${amount} € créé.`);
+    addAuditLog('PRODUCTEURS', `Émission d'une attribution de ${amount} cauris`, newPayout.id, prod.producerName, justification);
+    showToast(`Ordre d'attribution de ${amount} cauris créé.`);
   };
 
   // HANDLERS COOPTATIONS
@@ -878,7 +878,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
             <div>
               <span className="text-sm font-serif font-black text-stone-900 tracking-tight block">
-                Gbadoo • Back-Office Central & Administration
+                Yonywood • Back-Office Central & Administration
               </span>
               <p className="text-[10px] text-stone-500">
                 Connecté : <span className="text-stone-800 font-semibold">{currentUser?.name || 'Romeo Nonvide'}</span> (Superadministrateur)

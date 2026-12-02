@@ -133,7 +133,7 @@ export const ROMEO_SIMULATION_DATA: Record<DemoProfileCategory, VideoSimulationI
   projets: [
     {
       id: 'projets-1',
-      title: 'L’Atelier Créatif Gbadoo Cotonou',
+      title: 'L’Atelier Créatif Yonywood Cotonou',
       subtitle: 'Studio documentaire & archivage',
       description: 'Aménagement d’un espace indépendant à Cotonou dédié à la réalisation documentaire, à l’archivage numérique et à l’accueil de résidences créatives.',
       posterUrl: '/assets/duos/photographer-focus.jpg',
@@ -211,7 +211,7 @@ export const ROMEO_SIMULATION_DATA: Record<DemoProfileCategory, VideoSimulationI
       id: 'besoins-4',
       title: 'Soutiens & partenaires de la diaspora',
       subtitle: 'Accompagnement au cinéma indépendant',
-      description: 'Recherche de partenaires et passionnés de culture pour accompagner la première saison documentaire Gbadoo.',
+      description: 'Recherche de partenaires et passionnés de culture pour accompagner la première saison documentaire Yonywood.',
       posterUrl: '/assets/duos/tobi-houndegla.jpg',
       videoUrl: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
       duration: '05:00',

@@ -5,6 +5,7 @@ import { ResonanceModal } from './ResonanceModal';
 import { ProfileSoloIcon, TvPlayerIcon } from './YonywoodBrandIcons';
 import { UnifiedVideoCardOverlay } from './UnifiedVideoCardOverlay';
 import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../utils/evaluationService';
+import { useActiveVideoWatch } from '../hooks/useActiveVideoWatch';
 
 interface ProtagonistTeaserModalProps {
   protagonist: Protagonist | null;
@@ -38,34 +39,31 @@ export const ProtagonistTeaserModal: React.FC<ProtagonistTeaserModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  const activeStoryId = protagonist
+    ? storyId || protagonist.stories?.[0]?.id || `story-${protagonist.id}`
+    : undefined;
+
+  const activeWatch = useActiveVideoWatch({
+    videoId: activeStoryId,
+    seriesId: topicId || protagonist?.documentaryId || 'portrait',
+    family: 'PORTRAIT',
+    videoRef,
+    isPlaying
+  });
+
   useEffect(() => {
-    if (!protagonist) return;
-    const activeStoryId = storyId || protagonist.stories?.[0]?.id || `story-${protagonist.id}`;
+    if (!protagonist || !activeStoryId) return;
     setIsResonanceModalOpen(false);
 
     const loadResonance = () => {
       const remote = getStoryEvaluation(activeStoryId);
-      if (remote) {
-        setResonancePct(remote.percentage);
-        return;
-      }
-      try {
-        const stored = localStorage.getItem(`yonywood_resonance_${activeStoryId}`);
-        if (stored) {
-          const val = parseInt(stored, 10);
-          setResonancePct(isNaN(val) ? null : val);
-        } else {
-          setResonancePct(null);
-        }
-      } catch {
-        setResonancePct(null);
-      }
+      setResonancePct(remote ? remote.percentage : null);
     };
 
     loadResonance();
     window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
     return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
-  }, [protagonist, storyId]);
+  }, [protagonist, activeStoryId]);
 
   if (!protagonist) return null;
 
@@ -134,6 +132,13 @@ export const ProtagonistTeaserModal: React.FC<ProtagonistTeaserModalProps> = ({
           onTogglePlay={togglePlay}
           isMuted={isMuted}
           onToggleMute={toggleMute}
+          resonanceScore={resonancePct}
+          canEvaluateVideo={activeWatch.canEvaluate}
+          watchRatio={activeWatch.ratio}
+          onOpenResonance={() => {
+            setIsPlaying(false);
+            setIsResonanceModalOpen(true);
+          }}
           questionText={protagonist.stories?.[0]?.question || "Quelle vision singulière ce parcours apporte-t-il au monde ?"}
           factText={protagonist.teaserPitch || protagonist.bio || "Passeur d'un savoir vivant transmis à sa communauté."}
           onOpenProfile={() => {
@@ -146,14 +151,18 @@ export const ProtagonistTeaserModal: React.FC<ProtagonistTeaserModalProps> = ({
             }
           }}
         >
-          {/* Modale d'évaluation de la résonance */}
+          {/* Modale d'évaluation 4 critères */}
           <ResonanceModal
             isOpen={isResonanceModalOpen}
             onClose={() => setIsResonanceModalOpen(false)}
-            storyId={storyId || protagonist.stories?.[0]?.id || `story-${protagonist.id}`}
-            topicId={topicId || protagonist.documentaryId || 'exploration-generale'}
+            storyId={activeStoryId || `story-${protagonist.id}`}
+            topicId={topicId || protagonist.documentaryId || 'portrait'}
+            seriesId={topicId || protagonist.documentaryId || 'portrait'}
+            family="PORTRAIT"
             personName={protagonist.name}
-            initialPercentage={resonancePct}
+            posterUrl={protagonist.photoUrl}
+            canEvaluate={activeWatch.canEvaluate}
+            watchRatio={activeWatch.ratio}
             onRatingSubmitted={(pct) => setResonancePct(pct)}
           />
         </UnifiedVideoCardOverlay>

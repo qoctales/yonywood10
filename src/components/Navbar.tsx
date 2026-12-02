@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SlidersHorizontal, Check, Settings } from 'lucide-react';
 import { ViewScreen } from '../types';
-import { SHOW_SERIES_FILTER_IN_HEADER } from '../config/flags';
+import { SHOW_SERIES_FILTER_IN_HEADER, REQUIRE_AUTH } from '../config/flags';
 import { DOCUMENTARIES } from '../data/mockData';
 import { SERIES_REGISTRY, resolveCanonicalSeriesId } from '../data/seriesRegistry';
 import { ProfileSoloIcon } from './YonywoodBrandIcons';
@@ -120,11 +120,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         style={{ backgroundColor: '#FFFFFF' }}
       >
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5 flex items-center justify-between relative bg-white">
-          {/* Logo officiel Gbadoo aligné à gauche (dimensions inchangées) */}
+          {/* Logo officiel Yonywood aligné à gauche */}
           <div
             onClick={() => {
               setIsCriteriaOpen(false);
-              if (!isAuthenticated) {
+              if (REQUIRE_AUTH && !isAuthenticated) {
                 onNavigate({ type: 'onboarding' });
                 return;
               }
@@ -135,23 +135,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             }}
             className="flex items-center justify-start cursor-pointer group select-none transition-transform active:scale-[0.99] shrink-0"
             id="nav-logo"
-            title="Gbadoo"
+            title="Yonywood"
           >
             <img
-              src="/Logo_Gbadoo.svg?v=20261130"
-              alt="Gbadoo"
-              width={467}
-              height={142}
+              src="/YonyWood_logo_final.svg?v=20261202"
+              alt="Yonywood"
+              width={404}
+              height={96}
               loading="eager"
               decoding="async"
-              className="gbadoo-header-logo object-contain select-none group-hover:opacity-90 transition-opacity"
+              className="yonywood-header-logo object-contain select-none group-hover:opacity-90 transition-opacity"
             />
           </div>
 
           {/* Actions de droite : Se connecter / Créer un compte pendant l'onboarding non connecté, Fermer si déjà connecté, sinon Portrait */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
             {currentScreen.type === 'onboarding' ? (
-              isAuthenticated ? (
+              isAuthenticated || !REQUIRE_AUTH ? (
                 <button
                   type="button"
                   id="nav-close-onboarding-button"

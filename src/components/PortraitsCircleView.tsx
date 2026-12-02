@@ -909,6 +909,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
               storyId={`stakeholder-${activeStakeholderModal.id}`}
               topicId={curOrg?.companyName || 'lumiere'}
               personName={activeStakeholderModal.name}
+              posterUrl={activeStakeholderModal.photoUrl}
               initialPercentage={resonancePct}
               onRatingSubmitted={(pct) => setResonancePct(pct)}
             />
@@ -1003,6 +1004,7 @@ export const PortraitsCircleView: React.FC<PortraitsCircleViewProps> = ({
               storyId={`company-${activeCompanyModal.id}`}
               topicId={activeCompanyModal.companyName}
               personName={activeCompanyModal.companyName}
+              posterUrl={activeCompanyModal.photoUrl}
               initialPercentage={companyResonancePct}
               onRatingSubmitted={(pct) => setCompanyResonancePct(pct)}
             />

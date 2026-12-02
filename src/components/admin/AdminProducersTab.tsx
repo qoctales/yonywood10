@@ -49,7 +49,7 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
       selectedProducer.id,
       payoutAmount,
       payoutSeries,
-      payoutJustification.trim() || `Ordre de versement de ${payoutAmount} € pour ${selectedProducer.producerName}`
+      payoutJustification.trim() || `Ordre d'attribution de ${payoutAmount} cauris pour ${selectedProducer.producerName}`
     );
 
     setIsPayoutModalOpen(false);
@@ -124,7 +124,7 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                   <div className="mt-2 flex items-center justify-between text-xs pt-2 border-t border-stone-100">
                     <span className="text-stone-400 text-[10px]">{p.country}</span>
                     <span className="font-bold font-mono text-stone-900">
-                      {p.totalReceived.toLocaleString('fr-FR')} € reçus
+                      {p.totalReceived.toLocaleString('fr-FR')} cauris reçus
                     </span>
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                 <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
                   <div className="text-[10px] text-stone-500 uppercase font-semibold">Montant Proposé</div>
                   <div className="text-base font-bold font-mono text-stone-700 mt-1">
-                    {selectedProducer.totalProposed.toLocaleString('fr-FR')} €
+                    {selectedProducer.totalProposed.toLocaleString('fr-FR')} cauris
                   </div>
                   <div className="text-[10px] text-stone-400 mt-0.5">Offre initiale</div>
                 </div>
@@ -176,25 +176,25 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                 <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200">
                   <div className="text-[10px] text-stone-500 uppercase font-semibold">Montant Engagé</div>
                   <div className="text-base font-bold font-mono text-stone-900 mt-1">
-                    {selectedProducer.totalCommitted.toLocaleString('fr-FR')} €
+                    {selectedProducer.totalCommitted.toLocaleString('fr-FR')} cauris
                   </div>
-                  <div className="text-[10px] text-stone-400 mt-0.5">Sous contrat signé</div>
+                  <div className="text-[10px] text-stone-400 mt-0.5">Sous accord validé</div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200">
                   <div className="text-[10px] text-blue-800 uppercase font-semibold">Montant Reçu</div>
                   <div className="text-base font-bold font-mono text-blue-900 mt-1">
-                    {selectedProducer.totalReceived.toLocaleString('fr-FR')} €
+                    {selectedProducer.totalReceived.toLocaleString('fr-FR')} cauris
                   </div>
-                  <div className="text-[10px] text-blue-600 mt-0.5">Encaissé banque</div>
+                  <div className="text-[10px] text-blue-600 mt-0.5">Enregistré</div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-                  <div className="text-[10px] text-emerald-800 uppercase font-semibold">Distribuable</div>
+                  <div className="text-[10px] text-emerald-800 uppercase font-semibold">Attribuable</div>
                   <div className="text-base font-bold font-mono text-emerald-900 mt-1">
-                    {selectedProducer.totalDistributable.toLocaleString('fr-FR')} €
+                    {selectedProducer.totalDistributable.toLocaleString('fr-FR')} cauris
                   </div>
-                  <div className="text-[10px] text-emerald-600 mt-0.5">Éligible retour</div>
+                  <div className="text-[10px] text-emerald-600 mt-0.5">Cauris fictifs</div>
                 </div>
               </div>
 
@@ -217,19 +217,19 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                       <div className="grid grid-cols-4 gap-2 text-xs font-mono">
                         <div>
                           <span className="text-[10px] text-stone-400 block font-sans">Proposé</span>
-                          <span className="text-stone-700">{ser.proposedAmount} €</span>
+                          <span className="text-stone-700">{ser.proposedAmount} cauris</span>
                         </div>
                         <div>
                           <span className="text-[10px] text-stone-400 block font-sans">Engagé</span>
-                          <span className="text-stone-900 font-bold">{ser.committedAmount} €</span>
+                          <span className="text-stone-900 font-bold">{ser.committedAmount} cauris</span>
                         </div>
                         <div>
                           <span className="text-[10px] text-stone-400 block font-sans">Reçu</span>
-                          <span className="text-blue-700 font-bold">{ser.receivedAmount} €</span>
+                          <span className="text-blue-700 font-bold">{ser.receivedAmount} cauris</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-stone-400 block font-sans">Distribuable</span>
-                          <span className="text-emerald-700 font-bold">{ser.distributableShareAmount} €</span>
+                          <span className="text-[10px] text-stone-400 block font-sans">Attribuable</span>
+                          <span className="text-emerald-700 font-bold">{ser.distributableShareAmount} cauris</span>
                         </div>
                       </div>
 
@@ -267,20 +267,20 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                           </td>
                           <td className="p-3 font-semibold text-stone-900">{payout.seriesTitle}</td>
                           <td className="p-3 font-mono font-bold text-emerald-700 text-sm">
-                            +{payout.amount.toLocaleString('fr-FR')} €
+                            +{payout.amount.toLocaleString('fr-FR')} cauris
                           </td>
                           <td className="p-3 font-mono text-[10px] text-stone-500">{payout.bankRef}</td>
                           <td className="p-3 text-right">
                             {payout.status === 'PAYE' ? (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                Payé
+                                Attribué
                               </span>
                             ) : (
                               <button
-                                onClick={() => onApprovePayout(selectedProducer.id, payout.id, `Validation versement ${payout.amount} € pour ${selectedProducer.producerName}`)}
+                                onClick={() => onApprovePayout(selectedProducer.id, payout.id, `Validation attribution ${payout.amount} cauris pour ${selectedProducer.producerName}`)}
                                 className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer transition-colors shadow-xs"
                               >
-                                Valider le versement
+                                Valider
                               </button>
                             )}
                           </td>
@@ -314,7 +314,7 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
             <form onSubmit={handleCreatePayout} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-stone-800 uppercase tracking-wider mb-1">
-                  Montant à verser (€)
+                  Montant à attribuer (cauris)
                 </label>
                 <input 
                   type="number"
@@ -350,7 +350,7 @@ export const AdminProducersTab: React.FC<AdminProducersTabProps> = ({
                   type="text"
                   value={payoutJustification}
                   onChange={e => setPayoutJustification(e.target.value)}
-                  placeholder="Ex: Liquidation trimestrielle des dividendes d'audience"
+                  placeholder="Ex: Attribution trimestrielle en cauris"
                   className="w-full h-9 px-3 rounded-xl bg-stone-50 border border-stone-300 text-xs text-stone-900 outline-hidden"
                   required
                 />

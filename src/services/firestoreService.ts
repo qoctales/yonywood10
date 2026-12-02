@@ -83,81 +83,22 @@ function makeSafeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${rand}`;
 }
 
-export async function recordSharePurchase(data: Omit<SharePurchaseRecord, 'id' | 'createdAt'>): Promise<string> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) {
-    throw new Error('Connexion requise pour enregistrer une participation.');
-  }
-  const id = makeSafeId('share');
-  const safeSeriesId = (data.seriesId || 'series').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 100);
-  try {
-    await setDoc(doc(db, 'share_purchases', id), {
-      seriesId: safeSeriesId,
-      seriesTitle: (data.seriesTitle || 'Série Gbadoo').trim().slice(0, 160),
-      userId: uid,
-      userName: (data.userName || auth.currentUser?.displayName || 'Coproducteur').trim().slice(0, 120),
-      sharesCount: Math.max(1, Math.min(256, Math.round(Number(data.sharesCount) || 1))),
-      pricePerShare: Math.max(0, Number(data.pricePerShare) || 0),
-      totalAmount: Math.max(0, Number(data.totalAmount) || 0),
-      paymentMethod: data.paymentMethod,
-      createdAt: serverTimestamp()
-    });
-    return id;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `share_purchases/${id}`);
-  }
+export async function recordSharePurchase(_data: Omit<SharePurchaseRecord, 'id' | 'createdAt'>): Promise<string> {
+  throw new Error('Les échanges de parts en cauris sont enregistrés exclusivement via le serveur.');
 }
 
-export async function getSeriesRemainingShares(seriesId: string, initialTaken: number = 179): Promise<number> {
+export async function getSeriesRemainingShares(_seriesId: string, initialTaken: number = 179): Promise<number> {
   const maxShares = 256;
-  const uid = auth.currentUser?.uid;
-  if (!uid) return Math.max(0, maxShares - initialTaken);
-
-  try {
-    const q = query(
-      collection(db, 'share_purchases'),
-      where('userId', '==', uid),
-      where('seriesId', '==', seriesId)
-    );
-    const snapshot = await getDocs(q);
-    let bought = initialTaken;
-    snapshot.forEach((d) => {
-      bought += Number(d.data().sharesCount || 0);
-    });
-    return Math.max(0, maxShares - bought);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'share_purchases');
-  }
+  return Math.max(0, maxShares - initialTaken);
 }
 
 export async function getAllSeriesRemainingShares(defaultTakenMap: Record<string, number> = {}): Promise<Record<string, number>> {
   const maxShares = 256;
   const result: Record<string, number> = {};
-  const uid = auth.currentUser?.uid;
-
-  const purchasesBySeries: Record<string, number> = {};
-  if (uid) {
-    try {
-      const q = query(collection(db, 'share_purchases'), where('userId', '==', uid));
-      const snapshot = await getDocs(q);
-      snapshot.forEach((d) => {
-        const data = d.data();
-        const sId = resolveCanonicalSeriesId(data.seriesId) || data.seriesId;
-        if (sId) {
-          purchasesBySeries[sId] = (purchasesBySeries[sId] || 0) + Number(data.sharesCount || 0);
-        }
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'share_purchases');
-    }
-  }
-
   Object.keys(defaultTakenMap).forEach((seriesId) => {
     const baseTaken = defaultTakenMap[seriesId] ?? 179;
-    const bought = purchasesBySeries[seriesId] || 0;
-    result[seriesId] = Math.max(0, maxShares - (baseTaken + bought));
+    result[seriesId] = Math.max(0, maxShares - baseTaken);
   });
-
   return result;
 }
 

@@ -17,6 +17,7 @@ import { recordSharePurchase, getAllSeriesRemainingShares } from '../services/fi
 import { TvPlayerIcon } from './YonywoodBrandIcons';
 import { celestialAudio } from '../utils/celestialAudio';
 import { SERIES_REGISTRY, SERIES_POSTER_FILES } from '../data/seriesRegistry';
+import { GAME_DISCLAIMER, MARKET_NAME } from '../config/gameConfig';
 import type { MarketplaceScreenProps } from './MarketplaceScreen';
 
 interface ProductionPoster {
@@ -428,14 +429,14 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
         ...prev,
         [selectedProduction.id]: Math.max(0, (prev[selectedProduction.id] ?? 256) - purchaseQuantity)
       }));
-      setSuccessToast(`Souscription validée ! ${purchaseQuantity} part(s) acquises pour « ${selectedProduction.title} » (${total} €).`);
+      setSuccessToast(`Position validée ! ${purchaseQuantity} part(s) sur « ${selectedProduction.title} » (${total} cauris).`);
       setSelectedProduction(null);
     } catch {
       setRemainingSharesMap(prev => ({
         ...prev,
         [selectedProduction.id]: Math.max(0, (prev[selectedProduction.id] ?? 256) - purchaseQuantity)
       }));
-      setSuccessToast(`Souscription enregistrée pour « ${selectedProduction.title} » (${total} €).`);
+      setSuccessToast(`Position enregistrée pour « ${selectedProduction.title} » (${total} cauris).`);
       setSelectedProduction(null);
     } finally {
       setIsSubmitting(false);
@@ -445,7 +446,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
 
   const handleBuyPeerOffer = (offer: PeerOffer) => {
     const total = offer.sharesCount * offer.unitPrice;
-    setSuccessToast(`Achat réussi ! Vous avez racheté les ${offer.sharesCount} part(s) de ${offer.sellerName} pour « ${offer.seriesTitle} » (${total} €).`);
+    setSuccessToast(`Échange effectué ! ${offer.sharesCount} part(s) sur « ${offer.seriesTitle} » (${total} cauris).`);
     setPeerOffers(prev => {
       const updated = prev.filter(item => item.id !== offer.id);
       if (marketIndex >= updated.length) {
@@ -773,7 +774,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                       title="Acquérir des parts pour cette série"
                     >
                       <Coins className="w-3.5 h-3.5 text-[#A2482B] group-hover/coprod:text-white transition-colors" />
-                      <span>{prod.sharePrice} €</span>
+                      <span>{prod.sharePrice} cauris</span>
                       <ArrowRight className="w-3 h-3 text-[#A2482B] group-hover/coprod:text-white transition-colors ml-0.5" />
                     </button>
                   </div>
@@ -939,7 +940,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                       <div className="h-7.5 sm:h-8.5 px-2.5 sm:px-3 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#0C0A09]/75 text-white/95 text-[10.5px] sm:text-[11px] font-medium transition-all flex items-center gap-1.5 border border-white/20 shadow-sm w-fit">
                         <span className="font-bold text-white">{offer.sharesCount} part{offer.sharesCount > 1 ? 's' : ''}</span>
                         <span className="text-white/40">•</span>
-                        <span className="font-bold text-[#FFE7A3]">{offer.unitPrice} €</span>
+                        <span className="font-bold text-[#FFE7A3]">{offer.unitPrice} cauris</span>
                         <span className="text-[9.5px] text-white/70">/ part</span>
                       </div>
 
@@ -1025,7 +1026,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B6845]">
-                  Marché
+                  {MARKET_NAME}
                 </span>
                 <h3 className="text-lg font-editorial font-bold text-[#1C1917]">
                   {selectedProduction.title}
@@ -1076,7 +1077,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                           : 'bg-white hover:bg-[#FAF7EF] text-stone-700 border-stone-200'
                       }`}
                     >
-                      {qty} part{qty > 1 ? 's' : ''} ({qty * 50} €)
+                      {qty} part{qty > 1 ? 's' : ''} ({qty * 50} cauris)
                     </button>
                   ))}
                 </div>
@@ -1131,17 +1132,17 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
 
               <div className="p-3 rounded-2xl bg-[#FAF7EF] border border-[#E7E5E4] space-y-1.5 text-xs">
                 <div className="flex justify-between text-[#7A756B]">
-                  <span>Prix unitaire :</span>
-                  <span className="font-bold text-[#1C1917]">50 € / part</span>
+                  <span>Cours unitaire :</span>
+                  <span className="font-bold text-[#1C1917]">50 cauris / part</span>
                 </div>
                 <div className="flex justify-between text-[#7A756B]">
-                  <span>Plafond de série :</span>
-                  <span className="font-medium text-[#1C1917]">256 parts (12 800 €)</span>
+                  <span>Mention :</span>
+                  <span className="font-medium text-[#1C1917]">{GAME_DISCLAIMER}</span>
                 </div>
                 <div className="flex justify-between font-bold text-[#1C1917] pt-1.5 border-t border-[#EAE4D5]">
-                  <span>Total souscription :</span>
+                  <span>Total en cauris :</span>
                   <span className="text-[#1C1917] text-sm font-mono font-bold">
-                    {paymentMethod === 'free_starter' ? '0 € (Offert Test)' : `${purchaseQuantity * 50} €`}
+                    {purchaseQuantity * 50} cauris
                   </span>
                 </div>
               </div>
@@ -1156,9 +1157,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                 <span>
                   {isSubmitting 
                     ? 'Enregistrement sécurisé...' 
-                    : paymentMethod === 'free_starter'
-                      ? 'Valider mon attribution gratuite'
-                      : `Souscrire (${purchaseQuantity * 50} €)`}
+                    : `Valider (${purchaseQuantity * 50} cauris)`}
                 </span>
               </button>
             </form>

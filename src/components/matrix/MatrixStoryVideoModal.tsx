@@ -16,6 +16,7 @@ import { ShareIcon } from '../ShareIcon';
 import { ResonanceModal } from '../ResonanceModal';
 import { UnifiedVideoCardOverlay } from '../UnifiedVideoCardOverlay';
 import { ViewScreen } from '../../types';
+import { useActiveVideoWatch } from '../../hooks/useActiveVideoWatch';
 
 interface MatrixStoryVideoModalProps {
   person: MatrixProfile | null;
@@ -37,6 +38,14 @@ export const MatrixStoryVideoModal: React.FC<MatrixStoryVideoModalProps> = ({
   const [resonancePct, setResonancePct] = useState<number | null>(null);
   const [isQuestionOpen, setIsQuestionOpen] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const activeWatch = useActiveVideoWatch({
+    videoId: person ? `story-${person.id}` : undefined,
+    seriesId: person?.doorId || 'portrait',
+    family: 'PORTRAIT',
+    videoRef,
+    isPlaying
+  });
 
   // Fermeture par touche Échap
   useEffect(() => {
@@ -161,9 +170,14 @@ export const MatrixStoryVideoModal: React.FC<MatrixStoryVideoModalProps> = ({
           onToggleMute={toggleMute}
           isCastingPage={true}
           resonanceScore={resonancePct}
-          onOpenResonance={() => setIsResonanceModalOpen(true)}
-          showCastingScore={true}
-          castingScore={resonancePct || 91}
+          canEvaluateVideo={activeWatch.canEvaluate}
+          watchRatio={activeWatch.ratio}
+          onOpenResonance={() => {
+            setIsPlaying(false);
+            setIsResonanceModalOpen(true);
+          }}
+          showCastingScore={resonancePct !== null}
+          castingScore={resonancePct}
           questionText={storyQuestion || person.invitationStory || "Quelle mémoire choisissons-nous de transmettre aux générations qui viennent ?"}
           factText={person.quote || person.teaserPitch || "Passeur d'un savoir vivant transmis à sa communauté."}
           onOpenProfile={() => {
@@ -182,14 +196,18 @@ export const MatrixStoryVideoModal: React.FC<MatrixStoryVideoModalProps> = ({
           }}
         />
 
-        {/* Modal d'évaluation de la résonance confinée dans la carte vidéo */}
+        {/* Modal d'évaluation 4 critères confinée dans la carte vidéo */}
         <ResonanceModal
           isOpen={isResonanceModalOpen}
           onClose={() => setIsResonanceModalOpen(false)}
           storyId={`story-${person.id}`}
-          topicId={person.doorId || 'exploration-matrice'}
+          topicId={person.doorId || 'portrait'}
+          seriesId={person.doorId || 'portrait'}
+          family="PORTRAIT"
           personName={person.name}
-          initialPercentage={resonancePct}
+          posterUrl={person.photoUrl}
+          canEvaluate={activeWatch.canEvaluate}
+          watchRatio={activeWatch.ratio}
           onRatingSubmitted={(pct) => setResonancePct(pct)}
         />
       </div>

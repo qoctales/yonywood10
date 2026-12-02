@@ -9,7 +9,7 @@ import {
   Volume2, 
   VolumeX 
 } from 'lucide-react';
-import { TvPlayerIcon, ProfileSoloIcon, DirectorChairIcon } from './YonywoodBrandIcons';
+import { TvPlayerIcon, ProfileSoloIcon, FilmReelIcon } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { VideoCardShareModal } from './VideoCardShareModal';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
@@ -41,10 +41,12 @@ export interface UnifiedVideoCardOverlayProps {
   isMuted?: boolean;
   onToggleMute?: () => void;
 
-  // 1. Évaluation (Award - uniquement sur page casting)
+  // 1. Évaluation (Award - cartes vidéo du feed)
   isCastingPage?: boolean;
   resonanceScore?: number | null;
   onOpenResonance?: () => void;
+  canEvaluateVideo?: boolean;
+  watchRatio?: number;
   castingScore?: number | null;
   showCastingScore?: boolean;
 
@@ -67,7 +69,7 @@ export interface UnifiedVideoCardOverlayProps {
   onReportVideo?: () => void;
   onBlockVideo?: () => void;
 
-  // 7. Générique (DirectorChairIcon)
+  // 7. Générique (FilmReelIcon)
   credits?: SequenceCredits;
   creditsTitle?: string;
   creditsSeriesTitle?: string;
@@ -100,6 +102,8 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
   isCastingPage = false,
   resonanceScore,
   onOpenResonance,
+  canEvaluateVideo,
+  watchRatio = 0,
   castingScore,
   showCastingScore = false,
   questionText,
@@ -257,7 +261,7 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
                 title="Générique"
                 aria-label="Générique"
               >
-                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+                <FilmReelIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
               </button>
             )}
           </>
@@ -277,24 +281,31 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
               <BookOpen className="w-4.5 h-4.5" strokeWidth={1.85} />
             </button>
 
-            {/* 2. ÉVALUATION (Award) - UNIQUEMENT SUR LES CARTES VIDÉO DE LA PAGE CASTING */}
-            {(isCastingPage || showCastingScore) && onOpenResonance && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenResonance();
-                }}
-                className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
-                  resonanceScore !== null && resonanceScore !== undefined
-                    ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_10px_rgba(156,67,42,0.5)]'
-                    : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
-                }`}
-                title={resonanceScore !== null && resonanceScore !== undefined ? `Résonance : ${resonanceScore}%` : 'Évaluer la vidéo'}
-              >
-                <Award className="w-4.5 h-4.5 text-[#FBF8F4]" strokeWidth={1.85} />
-              </button>
-            )}
+            {/* 2. ÉVALUATION (Award - 4 curseurs) */}
+            {onOpenResonance && (() => {
+              const isEvaluated = resonanceScore !== null && resonanceScore !== undefined;
+              const titleText = isEvaluated
+                ? `Mon évaluation : ${resonanceScore}/100`
+                : 'Évaluer cette histoire';
+              return (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenResonance();
+                  }}
+                  className={`relative w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
+                    isEvaluated
+                      ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4] shadow-[0_0_10px_rgba(156,67,42,0.5)]'
+                      : 'bg-[#2A1A14]/85 backdrop-blur-sm hover:bg-[#9C432A] border-[#FFE7A3]/60 hover:border-[#9C432A] text-[#FFE7A3]'
+                  }`}
+                  title={titleText}
+                  aria-label={titleText}
+                >
+                  <Award className="w-4.5 h-4.5 text-current" strokeWidth={1.85} />
+                </button>
+              );
+            })()}
 
             {/* 3. LE PROFIL (ProfileSoloIcon) */}
             {onOpenProfile && (
@@ -311,7 +322,7 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
               </button>
             )}
 
-            {/* 4. GÉNÉRIQUE (Fauteuil de réalisateur) sous le profil, au-dessus du partage */}
+            {/* 4. GÉNÉRIQUE (Bobine de film) sous le profil, au-dessus du partage */}
             {!hideCreditsButton && (
               <button
                 type="button"
@@ -327,7 +338,7 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
                 title="Générique"
                 aria-label="Générique"
               >
-                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+                <FilmReelIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
               </button>
             )}
 
@@ -378,17 +389,19 @@ export const UnifiedVideoCardOverlay: React.FC<UnifiedVideoCardOverlayProps> = (
       </div>
 
       {/* =================================================================== */}
-      {/* BAS DROITE : NOTE MOYENNE EN POURCENTAGE (PAGE CASTING)             */}
+      {/* BAS DROITE : NOTE MOYENNE EN POURCENTAGE (SI DISPONIBLE)            */}
       {/* =================================================================== */}
-      {(showCastingScore || castingScore !== undefined) && (
+      {(showCastingScore || (castingScore !== undefined && castingScore !== null)) &&
+        (castingScore ?? resonanceScore) !== null &&
+        (castingScore ?? resonanceScore) !== undefined && (
         <div className="absolute bottom-2.5 sm:bottom-3.5 right-2.5 sm:right-3.5 z-20 pointer-events-auto">
           <div 
             className="px-2 sm:px-2.5 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md flex items-center gap-1 text-white"
-            title="Note moyenne d'évaluation du public"
+            title="Moyenne d'évaluation"
           >
             <Star className="w-3 h-3 text-[#FFE7A3] fill-[#FFE7A3]" />
             <span className="text-[11px] sm:text-xs font-bold text-white tracking-tight">
-              {castingScore ?? resonanceScore ?? 91}%
+              {castingScore ?? resonanceScore}%
             </span>
           </div>
         </div>

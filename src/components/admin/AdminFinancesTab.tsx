@@ -74,42 +74,42 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
             <Wallet className="w-4 h-4 text-[#A2482B]" />
           </div>
           <div className="text-2xl font-bold font-serif text-stone-900">
-            {totalRaised.toLocaleString('fr-FR')} €
+            {totalRaised.toLocaleString('fr-FR')} cauris
           </div>
-          <p className="text-[10px] text-stone-400 mt-1">Fonds de coproduction levés</p>
+          <p className="text-[10px] text-stone-400 mt-1">Volume fictif de cauris</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-white border border-[#A2482B]/30 shadow-xs">
           <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
-            <span>Commission Retenue ({platformFee}%)</span>
+            <span>Part technique ({platformFee}%)</span>
             <TrendingUp className="w-4 h-4 text-[#C89B3C]" />
           </div>
           <div className="text-2xl font-bold font-serif text-[#A2482B]">
-            {totalPlatformRevenue.toLocaleString('fr-FR')} €
+            {totalPlatformRevenue.toLocaleString('fr-FR')} cauris
           </div>
-          <p className="text-[10px] text-stone-400 mt-1">Revenus nets plateforme</p>
+          <p className="text-[10px] text-stone-400 mt-1">Jeu fictif sans valeur réelle</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-white border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
-            <span>Dividendes Versés</span>
+            <span>Cauris Attribués</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold font-serif text-emerald-700">
-            {totalDividendsDistributed.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+            {totalDividendsDistributed.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} cauris
           </div>
-          <p className="text-[10px] text-stone-400 mt-1">Retours distribués aux coproducteurs</p>
+          <p className="text-[10px] text-stone-400 mt-1">Attributions fictives enregistrées</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-white border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
-            <span>Versements en Attente</span>
+            <span>Attributions en Attente</span>
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-bold font-serif text-amber-800">
-            {totalPendingPayouts.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+            {totalPendingPayouts.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} cauris
           </div>
-          <p className="text-[10px] text-stone-400 mt-1">À virer après confirmation d'audience</p>
+          <p className="text-[10px] text-stone-400 mt-1">À valider après contrôle</p>
         </div>
       </div>
 
@@ -185,7 +185,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                   </td>
 
                   <td className="p-3.5">
-                    <div className="font-semibold text-stone-900">{earning.initialInvestment} €</div>
+                    <div className="font-semibold text-stone-900">{earning.initialInvestment} cauris</div>
                     <div className="text-[10px] text-stone-500">{earning.sharesOwned} parts</div>
                   </td>
 
@@ -195,33 +195,33 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                   </td>
 
                   <td className="p-3.5 font-bold text-emerald-700 text-sm">
-                    +{earning.dividendEarned.toFixed(2)} €
+                    +{earning.dividendEarned.toFixed(0)} cauris
                   </td>
 
                   <td className="p-3.5 text-right">
                     {earning.payoutStatus === 'PAID' ? (
                       <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        Payé ({earning.payoutDate ? new Date(earning.payoutDate).toLocaleDateString('fr-FR') : 'Confirmé'})
+                        Attribué ({earning.payoutDate ? new Date(earning.payoutDate).toLocaleDateString('fr-FR') : 'Confirmé'})
                       </span>
                     ) : earning.payoutStatus === 'PROCESSING' ? (
                       <div className="inline-flex items-center gap-1">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                          Virement en cours
+                          Validation en cours
                         </span>
                         <button
-                          onClick={() => onUpdatePayoutStatus(earning.id, 'PAID', `Clôture et confirmation virement ${earning.dividendEarned} € à ${earning.coproducerName}`)}
+                          onClick={() => onUpdatePayoutStatus(earning.id, 'PAID', `Validation attribution ${earning.dividendEarned} cauris à ${earning.coproducerName}`)}
                           className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700 cursor-pointer"
-                          title="Confirmer la réception bancaire"
+                          title="Confirmer l'attribution fictive"
                         >
                           Valider
                         </button>
                       </div>
                     ) : (
                       <button
-                        onClick={() => onUpdatePayoutStatus(earning.id, 'PROCESSING', `Mise en paiement virement ${earning.dividendEarned} € à ${earning.coproducerName}`)}
+                        onClick={() => onUpdatePayoutStatus(earning.id, 'PROCESSING', `Validation attribution ${earning.dividendEarned} cauris à ${earning.coproducerName}`)}
                         className="px-2.5 py-1 rounded-xl bg-[#1C1917] text-white text-[10px] font-bold hover:bg-[#0C0A09] cursor-pointer shadow-xs"
                       >
-                        Lancer le virement
+                        Traiter
                       </button>
                     )}
                   </td>

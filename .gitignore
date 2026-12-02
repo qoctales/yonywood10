@@ -12,4 +12,6 @@ coverage/
 archive/
 .cache/
 .aistudio/
+.data/
+.uploads/
 firebase-applet-config.json

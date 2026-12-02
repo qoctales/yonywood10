@@ -136,9 +136,9 @@ export const VideoCardShareModal: React.FC<VideoCardShareModalProps> = ({
   };
 
   const encodedUrl = encodeURIComponent(currentUrl);
-  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo : ${currentUrl}`)}`;
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Yonywood : ${currentUrl}`)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
-  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Gbadoo :`)}&url=${encodedUrl}`;
+  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Découvrez « ${cleanTitle} » sur Yonywood :`)}&url=${encodedUrl}`;
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
 
   const handleCopyForSocial = (network: string) => {

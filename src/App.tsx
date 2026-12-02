@@ -10,7 +10,8 @@ import { lazyWithRetry } from './utils/lazyWithRetry';
 import { markPlatformOnboardingSeen } from './components/PlatformOnboardingScreen';
 import { useAuth } from './services/authContext';
 import { auth } from './services/firebase';
-import { SHOW_FINANCIAL_SCREENS, SHOW_PORTRAIT_IN_BAR } from './config/flags';
+import { SHOW_FINANCIAL_SCREENS, SHOW_PORTRAIT_IN_BAR, REQUIRE_AUTH } from './config/flags';
+import { MARKET_NAME } from './config/gameConfig';
 import {
   normalizeSelectedSeriesList,
   migratePersistedScreenSeriesId
@@ -28,7 +29,6 @@ const loadTransmissionScreen = () => import('./components/TransmissionScreen').t
 const loadMyForestScreen = () => import('./components/MyForestScreen').then(m => ({ default: m.MyForestScreen }));
 const loadProfileSettingsScreen = () => import('./components/ProfileSettingsScreen').then(m => ({ default: m.ProfileSettingsScreen }));
 const loadSettingsScreen = () => import('./components/SettingsScreen').then(m => ({ default: m.SettingsScreen }));
-const loadPortfolioScreen = () => import('./components/PortfolioScreen').then(m => ({ default: m.PortfolioScreen }));
 const loadTransactionsScreen = () => import('./components/TransactionsScreen').then(m => ({ default: m.TransactionsScreen }));
 const loadMessagingScreen = () => import('./components/MessagingScreen').then(m => ({ default: m.MessagingScreen }));
 const loadMarketplaceScreen = () => import('./components/MarketplaceScreen').then(m => ({ default: m.MarketplaceScreen }));
@@ -41,6 +41,9 @@ const loadNavigationScreen = () => import('./components/NavigationScreen').then(
 const loadFocusScreen = () => import('./components/FocusScreen').then(m => ({ default: m.FocusScreen }));
 const loadSagasScreen = () => import('./components/SagasScreen').then(m => ({ default: m.SagasScreen }));
 const loadParticipateScreen = () => import('./components/ParticipateScreen').then(m => ({ default: m.ParticipateScreen }));
+const loadMarketScreen = () => import('./components/MarketScreen').then(m => ({ default: m.MarketScreen }));
+const loadMyPortfolioView = () => import('./components/game/MyPortfolioView').then(m => ({ default: m.MyPortfolioView }));
+const loadLeaderboardsScreen = () => import('./components/LeaderboardsScreen').then(m => ({ default: m.LeaderboardsScreen }));
 
 const PlatformOnboardingScreen = lazyWithRetry(loadPlatformOnboardingScreen);
 
@@ -53,7 +56,6 @@ const TransmissionScreen = lazyWithRetry(loadTransmissionScreen);
 const MyForestScreen = lazyWithRetry(loadMyForestScreen);
 const ProfileSettingsScreen = lazyWithRetry(loadProfileSettingsScreen);
 const SettingsScreen = lazyWithRetry(loadSettingsScreen);
-const PortfolioScreen = lazyWithRetry(loadPortfolioScreen);
 const TransactionsScreen = lazyWithRetry(loadTransactionsScreen);
 const MessagingScreen = lazyWithRetry(loadMessagingScreen);
 const MarketplaceScreen = lazyWithRetry(loadMarketplaceScreen);
@@ -66,6 +68,22 @@ const NavigationScreen = lazyWithRetry(loadNavigationScreen);
 const FocusScreen = lazyWithRetry(loadFocusScreen);
 const SagasScreen = lazyWithRetry(loadSagasScreen);
 const ParticipateScreen = lazyWithRetry(loadParticipateScreen);
+const MarketScreen = lazyWithRetry(loadMarketScreen);
+const MyPortfolioView = lazyWithRetry(loadMyPortfolioView);
+const LeaderboardsScreen = lazyWithRetry(loadLeaderboardsScreen);
+
+// Capture d'un éventuel lien d'invitation (?ref=<uid>) pour association à l'inscription
+if (typeof window !== 'undefined') {
+  try {
+    const initialParams = new URLSearchParams(window.location.search);
+    const refUid = initialParams.get('ref')?.trim();
+    if (refUid) {
+      window.sessionStorage.setItem('gbadoo_invite_ref', refUid);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 // Résolution et redirection permanente des routes d'adresses internes
 const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: string; redirectTo?: string } => {
@@ -85,25 +103,38 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
   if (path === '/heritage') {
     return { screen: { type: 'home' }, redirectFrom: '/heritage', redirectTo: '/heritages' };
   }
-  if (path === '/portfolio' || path === '/portefeuille' || path === '/transactions' || path === '/commandes' || path === '/contributions') {
+  if (path === '/portfolio' || path === '/portefeuille') {
+    return { screen: { type: 'portfolio' }, redirectFrom: path === '/portfolio' ? '/portfolio' : undefined, redirectTo: path === '/portfolio' ? '/portefeuille' : undefined };
+  }
+  if (path === '/transactions' || path === '/commandes' || path === '/contributions') {
     return { screen: { type: 'profile' }, redirectFrom: path, redirectTo: '/portrait' };
   }
   if (
-    path === '/production' ||
     path === '/marche' ||
     path === '/marché' ||
+    path === '/marche-des-histoires' ||
     path === '/action' ||
     path === '/actions' ||
     path === '/productions' ||
     path === '/coproductions'
   ) {
-    return { screen: { type: 'focus' }, redirectFrom: path, redirectTo: '/focus' };
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const serie = params?.get('serie') || undefined;
+    return { screen: { type: 'market', initialSeriesId: serie }, redirectFrom: path, redirectTo: '/production' };
   }
   if (path === '/profil') {
     return { screen: { type: 'profile' }, redirectFrom: '/profil', redirectTo: '/portrait' };
   }
 
   // Nouvelles adresses officielles
+  if (path === '/production') {
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const serie = params?.get('serie') || undefined;
+    return { screen: { type: 'market', initialSeriesId: serie } };
+  }
+  if (path === '/classements') {
+    return { screen: { type: 'leaderboards' } };
+  }
   if (path === '/focus') {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const topic = params?.get('topic') || params?.get('company') || undefined;
@@ -118,7 +149,9 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
     return { screen: { type: 'duo_feed' } };
   }
   if (path === '/studio') {
-    return { screen: { type: 'submit_story' } };
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const serie = params?.get('serie') || undefined;
+    return { screen: { type: 'submit_story', preselectedDocumentaryId: serie } };
   }
   if (path === '/portrait') {
     return { screen: { type: 'profile' } };
@@ -136,7 +169,7 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
 const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string } => {
   switch (screen.type) {
     case 'onboarding':
-      return { path: '/bienvenue', title: 'Bienvenue — Gbadoo' };
+      return { path: '/bienvenue', title: 'Bienvenue — Yonywood' };
     case 'duo_feed':
     case 'duo_detail':
     case 'landing':
@@ -144,38 +177,48 @@ const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string }
     case 'matrix_view':
     case 'documentaries':
     case 'documentary_detail':
-      return { path: '/dialogue', title: 'Duocumentaires — Gbadoo' };
+      return { path: '/dialogue', title: 'Duocumentaires — Yonywood' };
     case 'focus':
     case 'marketplace':
-      return { path: '/focus', title: 'Focus — Gbadoo' };
+      return { path: '/focus', title: 'Focus — Yonywood' };
+    case 'market':
+      return { path: '/production', title: `${MARKET_NAME} — Yonywood` };
+    case 'leaderboards':
+      return { path: '/classements', title: `Classements — ${MARKET_NAME} — Yonywood` };
     case 'sagas':
     case 'spots':
     case 'enterprise':
-      return { path: '/sagas', title: 'Sagas — Gbadoo' };
+      return { path: '/sagas', title: 'Sagas — Yonywood' };
     case 'submit_story':
     case 'request_videographer':
-      return { path: '/studio', title: 'Studio — Gbadoo' };
+      return { path: '/studio', title: 'Studio — Yonywood' };
+    case 'portfolio':
+      return { path: '/portefeuille', title: `Mon portefeuille — ${MARKET_NAME} — Yonywood` };
     case 'profile':
     case 'settings':
-    case 'portfolio':
     case 'transactions':
     case 'protagonist_profile':
     case 'my_forest':
     case 'messaging':
     case 'editorial_backoffice':
-      return { path: '/portrait', title: 'Portrait — Gbadoo' };
+      return { path: '/portrait', title: 'Portrait — Yonywood' };
     case 'participate':
-      return { path: '/presentation', title: 'Présentation — Gbadoo' };
+      return { path: '/presentation', title: 'Présentation — Yonywood' };
     default:
-      return { path: '/dialogue', title: 'Duocumentaires — Gbadoo' };
+      return { path: '/dialogue', title: 'Duocumentaires — Yonywood' };
   }
 };
 
 export default function App() {
   const { currentUser, authReady, isAuthenticated, updateProfile } = useAuth();
 
-  // Immersion directe : accès bloqué sur l'onboarding tant que l'utilisateur n'est pas connecté
+  // Immersion directe : accès bloqué sur l'onboarding uniquement si REQUIRE_AUTH est actif
   const [currentScreen, setCurrentScreen] = useState<ViewScreen>(() => {
+    if (!REQUIRE_AUTH) {
+      const fromPath = resolveScreenFromPath();
+      if (fromPath.screen) return fromPath.screen;
+      return { type: 'duo_feed' };
+    }
     return { type: 'onboarding' };
   });
   const initialAuthHandledRef = React.useRef(false);
@@ -184,7 +227,7 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
 
-    if (!isAuthenticated) {
+    if (REQUIRE_AUTH && !isAuthenticated) {
       initialAuthHandledRef.current = true;
       setCurrentScreen({ type: 'onboarding' });
       return;
@@ -214,7 +257,7 @@ export default function App() {
               return;
             }
             if (!SHOW_FINANCIAL_SCREENS) {
-              if (parsed.type === 'portfolio' || parsed.type === 'transactions') {
+              if (parsed.type === 'transactions') {
                 setCurrentScreen({ type: 'profile' });
                 return;
               }
@@ -361,6 +404,7 @@ export default function App() {
       void loadProfileSettingsScreen().catch(() => {});
       void loadFocusScreen().catch(() => {});
       void loadSagasScreen().catch(() => {});
+      void loadMarketScreen().catch(() => {});
     };
 
     const win = window as Window & {
@@ -386,10 +430,11 @@ export default function App() {
 
   const PRIMARY_TABS: ViewScreen[] = [
     { type: 'submit_story' },
+    { type: 'focus' },
     { type: 'duo_feed' },
     ...(SHOW_PORTRAIT_IN_BAR ? [{ type: 'profile' } as ViewScreen] : []),
-    { type: 'focus' },
     { type: 'sagas' },
+    { type: 'market' },
   ];
 
   const getPrimaryTabIndex = (screen: ViewScreen): number => {
@@ -417,12 +462,15 @@ export default function App() {
     if (screen.type === 'sagas' || screen.type === 'spots' || screen.type === 'enterprise') {
       return PRIMARY_TABS.findIndex(t => t.type === 'sagas');
     }
+    if (screen.type === 'market' || screen.type === 'leaderboards') {
+      return PRIMARY_TABS.findIndex(t => t.type === 'market');
+    }
     return -1;
   };
 
-  // Verrouillage d'accès : un visiteur non connecté reste sur la présentation d'accueil
+  // Verrouillage d'accès : un visiteur non connecté reste sur la présentation uniquement si REQUIRE_AUTH est actif
   useEffect(() => {
-    if (!isAuthenticated && currentScreen.type !== 'onboarding') {
+    if (REQUIRE_AUTH && !isAuthenticated && currentScreen.type !== 'onboarding') {
       setCurrentScreen({ type: 'onboarding' });
     }
   }, [isAuthenticated, currentScreen.type]);
@@ -434,7 +482,7 @@ export default function App() {
       return;
     }
     if (!SHOW_FINANCIAL_SCREENS) {
-      if (currentScreen.type === 'portfolio' || currentScreen.type === 'transactions') {
+      if (currentScreen.type === 'transactions') {
         setCurrentScreen({ type: 'profile' });
       } else if (
         currentScreen.type === 'profile' &&
@@ -456,6 +504,7 @@ export default function App() {
       currentScreen.type === 'sagas' ||
       currentScreen.type === 'spots' ||
       currentScreen.type === 'enterprise' ||
+      currentScreen.type === 'market' ||
       currentScreen.type === 'marketplace' ||
       currentScreen.type === 'settings' ||
       currentScreen.type === 'profile' ||
@@ -477,6 +526,7 @@ export default function App() {
       currentScreen.type === 'sagas' ||
       currentScreen.type === 'spots' ||
       currentScreen.type === 'enterprise' ||
+      currentScreen.type === 'market' ||
       currentScreen.type === 'marketplace' ||
       currentScreen.type === 'settings' ||
       currentScreen.type === 'profile' ||
@@ -513,6 +563,7 @@ export default function App() {
     currentScreen.type === 'sagas' ||
     currentScreen.type === 'spots' ||
     currentScreen.type === 'enterprise' ||
+    currentScreen.type === 'market' ||
     currentScreen.type === 'marketplace' ||
     currentScreen.type === 'submit_story' ||
     currentScreen.type === 'settings' ||
@@ -524,7 +575,7 @@ export default function App() {
       isDarkScreen ? 'bg-[#1C1917] text-white' : 'bg-white text-[#1C1917]'
     }`}>
       
-      {/* Header universel Gbadoo avec Logo et Nom de marque au centre */}
+      {/* Header universel Yonywood avec Logo et Nom de marque */}
       {!isVideoPlayer && (
         <Navbar 
           currentScreen={currentScreen} 
@@ -587,6 +638,17 @@ export default function App() {
           />
         )}
 
+        {currentScreen.type === 'market' && (
+          <MarketScreen
+            onNavigate={setCurrentScreen}
+            initialSeriesId={currentScreen.initialSeriesId}
+          />
+        )}
+
+        {currentScreen.type === 'leaderboards' && (
+          <LeaderboardsScreen onNavigate={setCurrentScreen} />
+        )}
+
         {currentScreen.type === 'marketplace' && (
           <MarketplaceScreen 
             onNavigate={setCurrentScreen} 
@@ -627,13 +689,8 @@ export default function App() {
           />
         )}
 
-        {SHOW_FINANCIAL_SCREENS && currentScreen.type === 'portfolio' && (
-          <PortfolioScreen 
-            onNavigate={setCurrentScreen}
-            returnToDuoId={currentScreen.returnToDuoId}
-            returnToDuoIndex={currentScreen.returnToDuoIndex}
-            returnToDocId={currentScreen.returnToDocId}
-          />
+        {currentScreen.type === 'portfolio' && (
+          <MyPortfolioView onNavigate={setCurrentScreen} />
         )}
 
         {SHOW_FINANCIAL_SCREENS && currentScreen.type === 'transactions' && (
@@ -772,18 +829,20 @@ export default function App() {
       )}
 
       {/* Modale d'authentification épurée (Connexion / Inscription) */}
-      <AuthModal 
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        initialMode={authMode}
-        onSuccess={() => {
-          setAuthModalOpen(false);
-          if (currentScreen.type === 'onboarding') {
-            markPlatformOnboardingSeen();
-            setCurrentScreen({ type: 'duo_feed' });
-          }
-        }}
-      />
+      {REQUIRE_AUTH && (
+        <AuthModal 
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          initialMode={authMode}
+          onSuccess={() => {
+            setAuthModalOpen(false);
+            if (currentScreen.type === 'onboarding') {
+              markPlatformOnboardingSeen();
+              setCurrentScreen({ type: 'duo_feed' });
+            }
+          }}
+        />
+      )}
 
     </div>
   );

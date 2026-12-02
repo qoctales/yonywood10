@@ -17,6 +17,10 @@ import { episodeVoiceReader } from '../utils/episodeVoiceReader';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
 import { getUserVideoSubmissions, USER_VIDEOS_UPDATED_EVENT } from '../utils/userVideoService';
+import { FourCriteriaEvalPanel } from './game/FourCriteriaEvalPanel';
+import { useActiveVideoWatch } from '../hooks/useActiveVideoWatch';
+import { fetchUserEvaluationsBatch } from '../services/gameApi';
+import { useAuth } from '../services/authContext';
 import spotsEnterpriseCoverImg from '../assets/images/spots_enterprise_cover_1795958963829.jpg';
 import sagaHistoireImg from '../assets/images/saga_histoire_v5_1795976514151.jpg';
 import sagaFondationImg from '../assets/images/saga_fondation_v4_1795967907449.jpg';
@@ -461,11 +465,42 @@ export const SagasScreen: React.FC<SagasScreenProps> = ({
     currentEnterprise.videos[currentVideoIndex % Math.max(1, currentEnterprise.videos.length)] ||
     currentEnterprise.videos[0];
 
+  const { isAuthenticated } = useAuth();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [videoProgress, setVideoProgress] = useState<number>(0);
   const [isTopicModalOpen, setIsTopicModalOpen] = useState<boolean>(false);
+  const [isEvalOpen, setIsEvalOpen] = useState<boolean>(false);
+  const [userEvalScores, setUserEvalScores] = useState<Record<string, number>>({});
+
+  const activeWatch = useActiveVideoWatch({
+    videoId: isEnterpriseOpened ? currentVideo?.id : undefined,
+    seriesId: currentEnterprise.id,
+    family: 'SAGAS',
+    videoRef,
+    isPlaying: isEnterpriseOpened && isPlaying
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated || !isEnterpriseOpened || !currentVideo?.id) return;
+    let cancelled = false;
+    void fetchUserEvaluationsBatch([currentVideo.id])
+      .then((map) => {
+        if (cancelled) return;
+        const entry = map[currentVideo.id];
+        if (entry) {
+          setUserEvalScores((prev) => ({
+            ...prev,
+            [currentVideo.id]: Math.round(entry.meanScore)
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isEnterpriseOpened, currentVideo?.id]);
 
   // Swipe vertical (navigation entre les vidéos liées à l'entreprise)
   const touchStartPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -973,6 +1008,13 @@ export const SagasScreen: React.FC<SagasScreenProps> = ({
                 }}
                 isMuted={isMuted}
                 onToggleMute={() => setIsMuted((prev) => !prev)}
+                resonanceScore={userEvalScores[currentVideo.id] ?? null}
+                canEvaluateVideo={activeWatch.canEvaluate}
+                watchRatio={activeWatch.ratio}
+                onOpenResonance={() => {
+                  setIsPlaying(false);
+                  setIsEvalOpen(true);
+                }}
                 questionText={currentVideo.topicText}
                 onOpenQuestionModal={() => {
                   setIsTopicModalOpen((prev) => !prev);
@@ -1109,6 +1151,24 @@ export const SagasScreen: React.FC<SagasScreenProps> = ({
           </>
         )}
       </CardWidthModal>
+
+      <FourCriteriaEvalPanel
+        isOpen={isEvalOpen}
+        onClose={() => setIsEvalOpen(false)}
+        videoId={currentVideo.id}
+        seriesId={currentEnterprise.id}
+        family="SAGAS"
+        storyTitle={`${currentVideo.authorName} — ${currentEnterprise.companyName}`}
+        posterUrl={currentVideo.posterUrl || currentVideo.authorAvatar}
+        canEvaluate={activeWatch.canEvaluate}
+        watchRatio={activeWatch.ratio}
+        onEvaluated={(res) => {
+          setUserEvalScores((prev) => ({
+            ...prev,
+            [res.videoId]: Math.round(res.meanScore)
+          }));
+        }}
+      />
     </div>
   );
 };

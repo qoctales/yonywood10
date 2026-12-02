@@ -12,3 +12,6 @@ export const SHOW_SERIES_FILTER_IN_HEADER = false;
 
 // Masquage centralisé des flèches latérales des carrousels (sans suppression de code)
 export const SHOW_CAROUSEL_ARROWS = false;
+
+// Connexion Google temporairement retirée pour finaliser la plateforme
+export const REQUIRE_AUTH = false;

@@ -519,7 +519,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
       <VideoCardShareModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        videoTitle={`Vidéaste documentaire Gbadoo — ${currentVideographer.name}`}
+        videoTitle={`Vidéaste documentaire Yonywood — ${currentVideographer.name}`}
         videoId={currentVideographer.id}
       />
 

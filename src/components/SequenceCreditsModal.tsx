@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { SequenceCredits } from '../types';
-import { DirectorChairIcon } from './YonywoodBrandIcons';
+import { FilmReelIcon } from './YonywoodBrandIcons';
 import { CARD_WIDTH_MODAL_CLASS } from './shared/CardWidthModal';
 
 interface SequenceCreditsModalProps {
@@ -107,7 +107,7 @@ export const SequenceCreditsModal: React.FC<SequenceCreditsModalProps> = ({
         {/* En-tête minimal : icône active blanche sur fond terracotta centrée horizontalement */}
         <div className="flex items-center justify-center px-3.5 py-2.5 sm:px-4 sm:py-3 border-b border-[#2A1A14]/10 bg-[#FBF8F4] shrink-0">
           <div className="w-7 h-7 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
-            <DirectorChairIcon isActive={true} className="w-4 h-4 text-white" strokeWidth={1.85} title="Générique" />
+            <FilmReelIcon className="w-4 h-4 text-white" strokeWidth={1.85} title="Générique" />
           </div>
         </div>
 

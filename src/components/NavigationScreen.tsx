@@ -26,7 +26,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({ onNavigate }
   const screensList = [
     {
       id: '01',
-      title: 'Accueil Onboarding Gbadoo (3 Vidéos)',
+      title: 'Accueil Onboarding Yonywood (3 Vidéos)',
       desc: "Page d'entrée avec le logo blanc officiel, inscription/connexion et les 3 vidéos explicatives 9:16 de présentation du projet.",
       target: { type: 'landing' } as ViewScreen,
       icon: TreePine,
@@ -129,7 +129,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({ onNavigate }
     {
       id: '12',
       title: 'Navigation & Architecture',
-      desc: 'Le plan complet de l’expérience, lexique philosophique Gbadoo et synthèse des 3 niveaux d’atmosphère.',
+      desc: 'Le plan complet de l’expérience, lexique philosophique Yonywood et synthèse des 3 niveaux d’atmosphère.',
       target: { type: 'site_map' } as ViewScreen,
       icon: Compass,
       level: 'Vue Synoptique'
@@ -155,7 +155,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({ onNavigate }
         </div>
 
         <h1 className="font-editorial text-4xl sm:text-5xl font-normal text-[#1C1917]">
-          L'Architecture Vivante de Gbadoo
+          L'Architecture Vivante de Yonywood
         </h1>
 
         <p className="text-[#68655D] text-base sm:text-lg max-w-3xl leading-relaxed">
@@ -223,7 +223,7 @@ export const NavigationScreen: React.FC<NavigationScreenProps> = ({ onNavigate }
             Alignement Conceptuel
           </span>
           <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1917] mt-0.5">
-            Le Vocabulaire Sacré de Gbadoo
+            Le Vocabulaire Sacré de Yonywood
           </h2>
         </div>
 

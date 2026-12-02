@@ -213,7 +213,7 @@ export const EditorialBackOfficeScreen: React.FC<EditorialBackOfficeScreenProps>
           <span>Comité Éditorial & Direction des Publications</span>
         </div>
         <h1 className="font-editorial text-2xl sm:text-3xl font-normal text-stone-900">
-          Modération & Validation Éditoriale Gbadoo
+          Modération & Validation Éditoriale Yonywood
         </h1>
         <p className="text-sm text-stone-600 max-w-3xl leading-relaxed">
           Toutes les vidéos soumises par les individus et organisations (entreprises, associations de l’onglet Lumière)

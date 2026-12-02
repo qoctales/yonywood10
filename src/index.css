@@ -320,13 +320,13 @@
   -webkit-overflow-scrolling: auto !important;
 }
 
-/* Logo officiel Gbadoo — Redimensionnement réactif fluide via clamp() */
+/* Logo officiel Yonywood — Redimensionnement réactif fluide via clamp() */
 .gbadoo-header-logo,
 .yonywood-header-logo {
   /* Mobile (< 600px) : ~28 % de la largeur, max 120px */
   width: clamp(98px, 28vw, 120px);
   height: auto;
-  aspect-ratio: 460 / 142;
+  aspect-ratio: 403.8 / 96;
   max-width: 100%;
 }
 
@@ -367,7 +367,7 @@
   transform-origin: center;
 }
 
-/* Bouton validation / forward : double flèche Suivant (#FBF8F4 sur #2A1A14 au repos, #9C432A à la validation) */
+/* Bouton validation : claquette vidéo (#FBF8F4 sur #2A1A14 au repos, #9C432A avec clap descendant à la validation) */
 .legba-arch-btn {
   background-color: rgba(42, 26, 20, 0.78);
   backdrop-filter: blur(4px);
@@ -380,10 +380,41 @@
     transform 0.2s ease;
 }
 
+.legba-clap-arm {
+  transform-origin: 0px 0px;
+  transform: rotate(0deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.legba-clap-arm.clapping {
+  animation: clapperActionSnap 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes clapperActionSnap {
+  0% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-5deg);
+  }
+  58% {
+    transform: rotate(16.2deg);
+  }
+  78% {
+    transform: rotate(12deg);
+  }
+  100% {
+    transform: rotate(16.2deg);
+  }
+}
+
 @media (hover: hover) {
   .legba-arch-btn:hover:not(.on) {
     background-color: #9C432A;
     border-color: rgba(251, 248, 244, 0.85);
+  }
+  .legba-arch-btn:hover:not(.on) .legba-clap-arm {
+    transform: rotate(-4deg);
   }
 }
 
@@ -408,9 +439,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .legba-arch-btn,
-  .legba-arch-btn.on {
+  .legba-arch-btn.on,
+  .legba-clap-arm,
+  .legba-clap-arm.clapping {
     transition: none;
     animation: none;
+  }
+  .legba-clap-arm.clapping {
+    transform: rotate(16.2deg);
   }
 }
 

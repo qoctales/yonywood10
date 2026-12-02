@@ -1,31 +1,24 @@
 import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  type Unsubscribe
-} from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../services/firebase';
+  fetchUserEvaluationsBatch,
+  StoryFamily,
+  submitFourCriteriaEvaluation
+} from '../services/gameApi';
 
 export interface StoryEvaluationRecord {
   id: string;
   userId: string;
   storyId: string;
   topicId?: string;
-  authenticity: number;
-  relevance: number;
+  resonance: number;
   impact: number;
+  authenticity: number;
+  originality: number;
   percentage: number;
 }
 
-export const EVALUATIONS_UPDATED_EVENT = 'yonywood:evaluations-updated';
+export const EVALUATIONS_UPDATED_EVENT = 'gbadoo:evaluations-updated';
 
 let evalsByStoryId = new Map<string, StoryEvaluationRecord>();
-let evalUnsub: Unsubscribe | null = null;
 let activeUid: string | null = null;
 
 function notifyEvaluationsUpdated(): void {
@@ -34,17 +27,7 @@ function notifyEvaluationsUpdated(): void {
   }
 }
 
-function buildSafeEvalId(uid: string, storyId: string): string {
-  const safeUid = uid.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40);
-  const safeStory = storyId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60) || 'story';
-  return `eval-${safeUid}-${safeStory}`;
-}
-
 export function stopEvaluationsSync(): void {
-  if (evalUnsub) {
-    evalUnsub();
-    evalUnsub = null;
-  }
   activeUid = null;
   evalsByStoryId = new Map();
   notifyEvaluationsUpdated();
@@ -55,114 +38,69 @@ export function startEvaluationsSync(uid: string | null): void {
     stopEvaluationsSync();
     return;
   }
-  if (activeUid === uid && evalUnsub) {
-    return;
-  }
-  stopEvaluationsSync();
   activeUid = uid;
-
-  const q = query(collection(db, 'story_evaluations'), where('userId', '==', uid));
-  evalUnsub = onSnapshot(
-    q,
-    (snap) => {
-      const nextMap = new Map<string, StoryEvaluationRecord>();
-      snap.forEach((docSnap) => {
-        const data = docSnap.data() as Record<string, unknown>;
-        const storyId = typeof data.storyId === 'string' ? data.storyId : '';
-        if (!storyId) return;
-        nextMap.set(storyId, {
-          id: docSnap.id,
-          userId: typeof data.userId === 'string' ? data.userId : uid,
-          storyId,
-          topicId: typeof data.topicId === 'string' ? data.topicId : undefined,
-          authenticity: Math.max(0, Math.min(100, Number(data.authenticity ?? 50))),
-          relevance: Math.max(0, Math.min(100, Number(data.relevance ?? 50))),
-          impact: Math.max(0, Math.min(100, Number(data.impact ?? 50))),
-          percentage: Math.max(0, Math.min(100, Number(data.percentage ?? 50))),
-        });
-      });
-      evalsByStoryId = nextMap;
-      notifyEvaluationsUpdated();
-    },
-    (error) => {
-      handleFirestoreError(error, OperationType.LIST, `story_evaluations?userId=${uid}`);
-    }
-  );
 }
 
 export function getStoryEvaluation(storyId: string): StoryEvaluationRecord | undefined {
   return evalsByStoryId.get(storyId);
 }
 
-export async function saveStoryEvaluation(params: {
-  storyId: string;
-  topicId?: string;
-  authenticity: number;
-  relevance: number;
-  impact: number;
-  percentage: number;
-}): Promise<void> {
-  const safeStoryId = params.storyId.trim().slice(0, 128);
-  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
-  const authenticity = clamp(params.authenticity);
-  const relevance = clamp(params.relevance);
-  const impact = clamp(params.impact);
-  const percentage = clamp(params.percentage);
-  const topicId = params.topicId ? params.topicId.trim().slice(0, 100) : 'exploration';
-
+export async function refreshEvaluationsCache(storyIds: string[]): Promise<void> {
+  if (!activeUid || storyIds.length === 0) return;
   try {
-    localStorage.setItem(`yonywood_resonance_${safeStoryId}`, percentage.toString());
-    localStorage.setItem(
-      `yonywood_resonance_detail_${safeStoryId}`,
-      JSON.stringify({ authenticity, relevance, impact })
-    );
-  } catch {
-    // ignore storage quota errors
-  }
-
-  const uid = auth.currentUser?.uid;
-  if (!uid || !safeStoryId) return;
-
-  const existing = evalsByStoryId.get(safeStoryId);
-  const evalId = existing?.id || buildSafeEvalId(uid, safeStoryId);
-
-  const optimistic: StoryEvaluationRecord = {
-    id: evalId,
-    userId: uid,
-    storyId: safeStoryId,
-    topicId,
-    authenticity,
-    relevance,
-    impact,
-    percentage,
-  };
-  evalsByStoryId.set(safeStoryId, optimistic);
-  notifyEvaluationsUpdated();
-
-  try {
-    if (existing) {
-      await updateDoc(doc(db, 'story_evaluations', evalId), {
-        topicId,
-        authenticity,
-        relevance,
-        impact,
-        percentage,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(doc(db, 'story_evaluations', evalId), {
-        userId: uid,
-        storyId: safeStoryId,
-        topicId,
-        authenticity,
-        relevance,
-        impact,
-        percentage,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+    const map = await fetchUserEvaluationsBatch(storyIds);
+    for (const [vid, dto] of Object.entries(map)) {
+      evalsByStoryId.set(vid, {
+        id: `${activeUid}-${vid}`,
+        userId: activeUid,
+        storyId: vid,
+        resonance: dto.resonance,
+        impact: dto.impact,
+        authenticity: dto.authenticity,
+        originality: dto.originality,
+        percentage: Math.round(dto.meanScore)
       });
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `story_evaluations/${evalId}`);
+    notifyEvaluationsUpdated();
+  } catch {
+    // ignore
   }
+}
+
+export async function saveStoryEvaluation(params: {
+  storyId: string;
+  seriesId?: string;
+  family?: StoryFamily;
+  authorUserId?: string;
+  resonance: number;
+  impact: number;
+  authenticity: number;
+  originality: number;
+}): Promise<void> {
+  const safeStoryId = params.storyId.trim().slice(0, 128);
+  if (!safeStoryId) return;
+
+  const submitted = await submitFourCriteriaEvaluation({
+    videoId: safeStoryId,
+    seriesId: params.seriesId || 'portrait',
+    family: params.family || 'PORTRAIT',
+    authorUserId: params.authorUserId,
+    resonance: params.resonance,
+    impact: params.impact,
+    authenticity: params.authenticity,
+    originality: params.originality
+  });
+
+  evalsByStoryId.set(safeStoryId, {
+    id: submitted.evaluationId,
+    userId: activeUid || 'me',
+    storyId: safeStoryId,
+    seriesId: submitted.seriesId,
+    resonance: submitted.resonance,
+    impact: submitted.impact,
+    authenticity: submitted.authenticity,
+    originality: submitted.originality,
+    percentage: Math.round(submitted.meanScore)
+  } as StoryEvaluationRecord & { seriesId?: string });
+  notifyEvaluationsUpdated();
 }

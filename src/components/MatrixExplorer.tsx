@@ -69,6 +69,7 @@ import {
 import { celestialAudio } from '../utils/celestialAudio';
 import { cachePreviewAffiliationPerson } from '../utils/publicProfileService';
 import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../utils/evaluationService';
+import { useActiveVideoWatch } from '../hooks/useActiveVideoWatch';
 import { DimensionIcon } from './DimensionIcon';
 import { 
   DIMENSIONS, 
@@ -195,6 +196,13 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
   const [personResonancePct, setPersonResonancePct] = useState<number | null>(null);
   const [isShareCopied, setIsShareCopied] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const matrixActiveWatch = useActiveVideoWatch({
+    videoId: modalPerson ? `story-${modalPerson.id}` : undefined,
+    seriesId: modalPerson?.doorId || 'portrait',
+    family: 'PORTRAIT',
+    videoRef,
+    isPlaying
+  });
 
   // Tous les profils réels consolidés
   const allMatrixProfiles = useMemo(() => getAllRealProfiles(), []);
@@ -542,28 +550,14 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
     setSwipeTouchEndX(null);
   };
 
-  // Synchronisation de la résonance (Firestore prioritaire, sinon cache local)
+  // Synchronisation de la résonance (serveur uniquement)
   const currentPersonForResonance = modalPerson || (heritageMode === 'swipe' ? currentSwipePerson : null);
   useEffect(() => {
     if (!currentPersonForResonance) return;
     const storyId = `story-${currentPersonForResonance.id}`;
     const loadResonance = () => {
       const remote = getStoryEvaluation(storyId);
-      if (remote) {
-        setPersonResonancePct(remote.percentage);
-        return;
-      }
-      try {
-        const stored = localStorage.getItem(`yonywood_resonance_${storyId}`);
-        if (stored) {
-          const val = parseInt(stored, 10);
-          setPersonResonancePct(isNaN(val) ? null : val);
-        } else {
-          setPersonResonancePct(null);
-        }
-      } catch {
-        setPersonResonancePct(null);
-      }
+      setPersonResonancePct(remote ? remote.percentage : null);
     };
     loadResonance();
     window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
@@ -1978,6 +1972,7 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
                   id={`btn-eval-resonance-${modalPerson.id}`}
                   onClick={(e) => {
                     e.stopPropagation();
+                    setIsPlaying(false);
                     setIsResonanceModalOpen(true);
                   }}
                   className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95 ${
@@ -2048,17 +2043,19 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
                 </h3>
               </div>
 
-              {/* Bas droite : Note globale en pourcentage (Casting) + Bouton Muet */}
+              {/* Bas droite : Note personnelle (si évaluée) + Bouton Muet */}
               <div className="flex items-center gap-2">
-                <div 
-                  className="px-2.5 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md flex items-center gap-1 text-white"
-                  title="Note moyenne d'évaluation du public"
-                >
-                  <Star className="w-3.5 h-3.5 text-[#FFE7A3] fill-[#FFE7A3]" />
-                  <span className="text-xs font-bold text-white tracking-tight">
-                    {personResonancePct !== null ? `${personResonancePct}%` : `${88 + ((modalPerson.id.charCodeAt(0) || 0) % 9)}%`}
-                  </span>
-                </div>
+                {personResonancePct !== null && (
+                  <div 
+                    className="px-2.5 py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 shadow-md flex items-center gap-1 text-white"
+                    title="Mon évaluation"
+                  >
+                    <Star className="w-3.5 h-3.5 text-[#FFE7A3] fill-[#FFE7A3]" />
+                    <span className="text-xs font-bold text-white tracking-tight">
+                      {personResonancePct}%
+                    </span>
+                  </div>
+                )}
 
                 <button
                   onClick={(e) => {
@@ -2077,14 +2074,18 @@ export const MatrixExplorer: React.FC<MatrixExplorerProps> = ({
               </div>
             </div>
 
-            {/* Volet coulissant d'évaluation de la résonance sur la vidéo */}
+            {/* Volet coulissant d'évaluation 4 critères sur la vidéo */}
             <ResonanceModal
               isOpen={isResonanceModalOpen}
               onClose={() => setIsResonanceModalOpen(false)}
               storyId={`story-${modalPerson.id}`}
-              topicId={activeTopicItem?.title || modalPerson.universeTag || 'exploration'}
+              topicId={activeTopicItem?.title || modalPerson.universeTag || 'portrait'}
+              seriesId={modalPerson.doorId || 'portrait'}
+              family="PORTRAIT"
               personName={modalPerson.firstName || modalPerson.name.split(' ')[0]}
-              initialPercentage={personResonancePct}
+              posterUrl={modalPerson.photoUrl}
+              canEvaluate={matrixActiveWatch.canEvaluate}
+              watchRatio={matrixActiveWatch.ratio}
               onRatingSubmitted={(pct) => {
                 setPersonResonancePct(pct);
               }}

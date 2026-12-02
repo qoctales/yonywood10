@@ -8,7 +8,50 @@ import {
   getDocFromServer,
   type Firestore
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { REQUIRE_AUTH } from '../config/flags';
+interface FirebaseAppletConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId: string;
+  firestoreDatabaseId?: string;
+}
+
+const configModules = import.meta.glob<{ default?: FirebaseAppletConfig } & Partial<FirebaseAppletConfig>>(
+  '/firebase-applet-config.json',
+  { eager: true }
+);
+const loadedModule = configModules['/firebase-applet-config.json'];
+const rawJsonConfig: Partial<FirebaseAppletConfig> =
+  loadedModule?.default ?? loadedModule ?? {};
+
+const firebaseConfig: FirebaseAppletConfig = {
+  apiKey: rawJsonConfig.apiKey || import.meta.env.VITE_FIREBASE_API_KEY || 'unconfigured-api-key',
+  authDomain:
+    rawJsonConfig.authDomain ||
+    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+    'unconfigured.firebaseapp.com',
+  projectId:
+    rawJsonConfig.projectId ||
+    import.meta.env.VITE_FIREBASE_PROJECT_ID ||
+    'unconfigured-project',
+  storageBucket:
+    rawJsonConfig.storageBucket || import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId:
+    rawJsonConfig.messagingSenderId ||
+    import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ||
+    '',
+  appId: rawJsonConfig.appId || import.meta.env.VITE_FIREBASE_APP_ID || '1:0:web:unconfigured',
+  firestoreDatabaseId:
+    rawJsonConfig.firestoreDatabaseId || import.meta.env.VITE_FIREBASE_DATABASE_ID || '(default)'
+};
+
+export const isFirebaseConfigured = Boolean(
+  (rawJsonConfig.apiKey || import.meta.env.VITE_FIREBASE_API_KEY) &&
+    (rawJsonConfig.projectId || import.meta.env.VITE_FIREBASE_PROJECT_ID)
+);
 
 try {
   setLogLevel('error');
@@ -99,6 +142,6 @@ async function testConnection(): Promise<void> {
   }
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && REQUIRE_AUTH && isFirebaseConfigured) {
   void testConnection();
 }

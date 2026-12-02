@@ -22,10 +22,9 @@ import { transactionService, TRANSACTIONS_UPDATED_EVENT } from '../utils/transac
 import {
   getUserCoproductions,
   COPRODUCTIONS_UPDATED_EVENT,
-  DEMO_SHARE_UNIT_FCFA,
-  formatFcfa,
   type UserCoproductionEntry
 } from '../utils/coproductionService';
+import { GAME_CONFIG, GAME_DISCLAIMER, MARKET_NAME, formatCauris } from '../config/gameConfig';
 
 interface TransactionsScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -135,8 +134,8 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
   };
 
   const totalSharesCount = coproductions.reduce((sum, item) => sum + item.sharesCount, 0);
-  const totalSharesValueFcfa = coproductions.reduce(
-    (sum, item) => sum + item.sharesCount * (item.unitAmountFcfa || DEMO_SHARE_UNIT_FCFA),
+  const totalSharesValueCauris = coproductions.reduce(
+    (sum, item) => sum + item.sharesCount * (item.unitAmountCauris || GAME_CONFIG.STARTING_PRICE),
     0
   );
 
@@ -399,15 +398,16 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
             {/* Résumé de portefeuille */}
             <div className="bg-[#1C1917] text-white p-4 rounded-2xl flex items-center justify-between shadow-lg">
               <div>
-                <p className="text-xs text-white/75 uppercase tracking-wider font-semibold">Portefeuille Coproductions</p>
+                <p className="text-xs text-white/75 uppercase tracking-wider font-semibold">{MARKET_NAME}</p>
                 <h3 className="font-editorial text-2xl font-bold text-white mt-0.5">
                   {totalSharesCount} {totalSharesCount > 1 ? 'parts actives' : 'part active'}
                 </h3>
+                <p className="text-[10px] text-white/60 mt-1">{GAME_DISCLAIMER}</p>
               </div>
               <div className="text-right">
-                <span className="text-xs text-white/75">Valeur engagée</span>
+                <span className="text-xs text-white/75">Valeur en cauris</span>
                 <p className="font-editorial text-xl font-bold text-[#FFE7A3]">
-                  {formatFcfa(totalSharesValueFcfa)}
+                  {formatCauris(totalSharesValueCauris)}
                 </p>
               </div>
             </div>
@@ -415,23 +415,23 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
             {coproductions.length === 0 ? (
               <div className="p-8 text-center bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
                 <PieChart className="w-10 h-10 text-stone-300 mx-auto" />
-                <p className="text-sm font-semibold text-stone-700">Aucune part de coproduction pour le moment</p>
+                <p className="text-sm font-semibold text-stone-700">Aucune position pour le moment</p>
                 <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                  Soutenez une série depuis le Studio ou explorez le marché pour acquérir vos premières parts.
+                  Explorez {MARKET_NAME} pour positionner vos cauris sur vos séries préférées.
                 </p>
                 <div className="pt-2">
                   <button
-                    onClick={() => onNavigate({ type: 'submit_story' })}
+                    onClick={() => onNavigate({ type: 'marketplace' })}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#A2482B] hover:bg-[#8A3B22] text-white text-xs font-semibold transition-all cursor-pointer"
                   >
-                    <span>Ouvrir le Studio</span>
+                    <span>Ouvrir {MARKET_NAME}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
             ) : (
               coproductions.map((share) => {
-                const unitAmount = share.unitAmountFcfa || DEMO_SHARE_UNIT_FCFA;
+                const unitAmount = share.unitAmountCauris || GAME_CONFIG.STARTING_PRICE;
                 const totalRowAmount = share.sharesCount * unitAmount;
                 return (
                   <div
@@ -451,10 +451,10 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                           {share.seriesTitle}
                         </h4>
                         <p className="text-xs text-stone-500 mt-0.5">
-                          <strong>{share.sharesCount} {share.sharesCount > 1 ? 'parts' : 'part'}</strong> · {formatFcfa(unitAmount)} / part
+                          <strong>{share.sharesCount} {share.sharesCount > 1 ? 'parts' : 'part'}</strong> · {formatCauris(unitAmount)} / part
                         </p>
                         <p className="text-[11px] text-emerald-700 font-medium">
-                          Total engagé : {formatFcfa(totalRowAmount)}
+                          Total : {formatCauris(totalRowAmount)}
                         </p>
                       </div>
                     </div>
@@ -462,7 +462,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                     <button
                       onClick={() => onNavigate({ type: 'profile_coproductions' })}
                       className="h-8 px-3 rounded-full bg-stone-100 hover:bg-[#A2482B] text-stone-700 hover:text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shrink-0"
-                      title="Gérer mes coproductions"
+                      title="Gérer mes positions"
                     >
                       <span>Gérer</span>
                       <ArrowRight className="w-3 h-3" />
@@ -479,7 +479,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-all cursor-pointer"
               >
                 <TrendingUp className="w-4 h-4 text-[#A2482B]" />
-                <span>Explorer d'autres productions sur le marché</span>
+                <span>Explorer {MARKET_NAME}</span>
               </button>
             </div>
           </div>

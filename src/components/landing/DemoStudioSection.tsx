@@ -335,7 +335,7 @@ export const DemoStudioSection: React.FC = () => {
                   Recruter un vidéaste
                 </h5>
                 <p className="text-xs text-stone-600 mt-2 leading-relaxed">
-                  Faites appel à l'un des cinéastes et directeurs de la photographie accrédités Gbadoo sur votre territoire.
+                  Faites appel à l'un des cinéastes et directeurs de la photographie accrédités Yonywood sur votre territoire.
                 </p>
               </div>
 
@@ -373,7 +373,7 @@ export const DemoStudioSection: React.FC = () => {
           >
             <div className="flex justify-between items-start mb-4">
               <span className="text-xs font-bold uppercase tracking-wider text-[#A2482B]">
-                Comprendre le Studio Gbadoo
+                Comprendre le Studio Yonywood
               </span>
               <button
                 onClick={() => setDetailModalMode(null)}
@@ -389,7 +389,7 @@ export const DemoStudioSection: React.FC = () => {
                   Comment fonctionne « J'ai ma vidéo » ?
                 </h4>
                 <p className="text-xs text-stone-600 leading-relaxed mb-3">
-                  Cette option permet à tout témoin, artisan ou narrateur de déposer un fichier vidéo 9:16 déjà capté. Le comité éditorial Gbadoo vérifie la résonance avec la question officielle de la série, étalonne le son et l'intègre au catalogue.
+                  Cette option permet à tout témoin, artisan ou narrateur de déposer un fichier vidéo 9:16 déjà capté. Le comité éditorial Yonywood vérifie la résonance avec la question officielle de la série, étalonne le son et l'intègre au catalogue.
                 </p>
                 <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-700 space-y-1">
                   <div>✓ Format vertical 9:16 privilégié</div>
@@ -403,7 +403,7 @@ export const DemoStudioSection: React.FC = () => {
                   Comment fonctionne « Recruter un vidéaste » ?
                 </h4>
                 <p className="text-xs text-stone-600 leading-relaxed mb-3">
-                  Gbadoo dispose d'un réseau de cinéastes formés au cinéma du réel sur 12 territoires (Bénin, Pérou, Sénégal, France, etc.). Vous pouvez réserver une session de tournage clé-en-main avec caméra professionnelle et son haute fidélité.
+                  Yonywood dispose d'un réseau de cinéastes formés au cinéma du réel sur 12 territoires (Bénin, Pérou, Sénégal, France, etc.). Vous pouvez réserver une session de tournage clé-en-main avec caméra professionnelle et son haute fidélité.
                 </p>
                 <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-700 space-y-1">
                   <div>✓ Tournage in-situ (atelier, lagune, domicile)</div>

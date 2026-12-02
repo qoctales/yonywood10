@@ -11,6 +11,7 @@ import {
   X
 } from 'lucide-react';
 import { UserAccount } from '../../types';
+import { REQUIRE_AUTH } from '../../config/flags';
 import { StageCarousel3D } from '../shared/StageCarousel3D';
 import { StageBreadcrumb } from '../shared/StageBreadcrumb';
 
@@ -122,7 +123,7 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
 
   useEffect(() => {
     if (!isEditingCard) {
-      setName(profile.name || 'Membre Gbadoo');
+      setName(profile.name || 'Membre Yonywood');
       setHandle(profile.handle || '@membre');
       setCity(profile.city || profile.territory || 'Cotonou');
       setCountry(profile.country || 'Bénin');
@@ -134,7 +135,7 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
   }, [profile, isEditingCard]);
 
   const resetFormFromProfile = () => {
-    setName(profile.name || 'Membre Gbadoo');
+    setName(profile.name || 'Membre Yonywood');
     setHandle(profile.handle || '@membre');
     setCity(profile.city || profile.territory || 'Cotonou');
     setCountry(profile.country || 'Bénin');
@@ -167,7 +168,7 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
 
   const handleValidateActiveCard = () => {
     if (cardIndex === 0) {
-      const cleanName = name.trim() || profile.name || 'Membre Gbadoo';
+      const cleanName = name.trim() || profile.name || 'Membre Yonywood';
       const cleanHandle = handle.trim() || '@membre';
       const cleanCity = city.trim();
       const cleanCountry = country.trim();
@@ -457,27 +458,31 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                           />
                         </div>
 
-                        <div className="pt-0.5">
-                          <label className="block text-[10px] font-semibold text-stone-500 mb-0.5">
-                            Sécurité du compte
-                          </label>
-                          <div className="w-full px-2.5 py-2 rounded-xl border border-stone-200/80 bg-stone-50/70 text-[11px] text-stone-600 flex items-center justify-between gap-2">
-                            <span>Authentification sécurisée via Google</span>
-                            <Lock className="w-3.5 h-3.5 text-[#A2482B]/80 shrink-0" />
+                        {REQUIRE_AUTH && (
+                          <div className="pt-0.5">
+                            <label className="block text-[10px] font-semibold text-stone-500 mb-0.5">
+                              Sécurité du compte
+                            </label>
+                            <div className="w-full px-2.5 py-2 rounded-xl border border-stone-200/80 bg-stone-50/70 text-[11px] text-stone-600 flex items-center justify-between gap-2">
+                              <span>Authentification sécurisée via Google</span>
+                              <Lock className="w-3.5 h-3.5 text-[#A2482B]/80 shrink-0" />
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
 
-                      <div className="pt-2 border-t border-stone-100 flex justify-center">
-                        <button
-                          type="button"
-                          onClick={onLogout}
-                          className="text-[11px] font-medium text-stone-400 hover:text-rose-600 inline-flex items-center gap-1.5 py-1 px-2 cursor-pointer transition-colors"
-                        >
-                          <LogOut className="w-3 h-3" />
-                          <span>Se déconnecter</span>
-                        </button>
-                      </div>
+                      {REQUIRE_AUTH && (
+                        <div className="pt-2 border-t border-stone-100 flex justify-center">
+                          <button
+                            type="button"
+                            onClick={onLogout}
+                            className="text-[11px] font-medium text-stone-400 hover:text-rose-600 inline-flex items-center gap-1.5 py-1 px-2 cursor-pointer transition-colors"
+                          >
+                            <LogOut className="w-3 h-3" />
+                            <span>Se déconnecter</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 

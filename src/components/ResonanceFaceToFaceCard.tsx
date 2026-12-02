@@ -1,72 +1,65 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { BookOpen, Award } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Award, BookOpen, Check } from 'lucide-react';
 import { celestialAudio } from '../utils/celestialAudio';
 import { Protagonist } from '../types';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { renderBrandTitle } from './shared/DuocumentairesTitle';
-import {
-  getStoryEvaluation,
-  saveStoryEvaluation,
-  EVALUATIONS_UPDATED_EVENT
-} from '../utils/evaluationService';
+import { EVALUATION_CRITERIA, EvaluationCriterionKey } from '../config/gameConfig';
+import { fetchDuoEvaluationsBatch, submitDuoEvaluation } from '../services/gameApi';
 
 interface ResonanceFaceToFaceCardProps {
   protagonistA: Protagonist;
   protagonistB: Protagonist;
   seriesTitle?: string;
+  seriesId?: string;
   duoQuestion?: string;
   duoId?: string;
   isActive?: boolean;
-  canEvaluate?: boolean;
   onNavigateToSlide?: (slideIndex: 0 | 1 | 2) => void;
   onNavigateToPortrait: (protagonistId: string) => void;
 }
 
-interface CriteriaValues {
-  resonance: number;
-  authenticity: number;
-  impact: number;
+type NullableDuoScores = Record<EvaluationCriterionKey, number | null>;
+
+const INITIAL_DUO_SCORES: NullableDuoScores = {
+  resonance: null,
+  impact: null,
+  authenticity: null,
+  originality: null
+};
+
+const DUO_EVAL_STORAGE_PREFIX = 'yonywood_duo_eval:';
+
+function readCachedDuoScores(duoId: string): NullableDuoScores | null {
+  try {
+    const raw = localStorage.getItem(`${DUO_EVAL_STORAGE_PREFIX}${duoId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<NullableDuoScores>;
+    if (
+      typeof parsed.resonance === 'number' &&
+      typeof parsed.impact === 'number' &&
+      typeof parsed.authenticity === 'number' &&
+      typeof parsed.originality === 'number'
+    ) {
+      return {
+        resonance: parsed.resonance,
+        impact: parsed.impact,
+        authenticity: parsed.authenticity,
+        originality: parsed.originality
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
 }
 
-const CRITERIA_CONFIG = [
-  {
-    id: 'resonance' as const,
-    label: 'Résonance',
-  },
-  {
-    id: 'authenticity' as const,
-    label: 'Authenticité',
-  },
-  {
-    id: 'impact' as const,
-    label: 'Impact',
-  },
-];
-
-// Nettoie la question des guillemets et garantit que le point d'interrogation ne se retrouve jamais seul
-function renderCleanQuestion(rawQuestion?: string) {
-  if (!rawQuestion) return 'Quelle résonance ce dialogue éveille-t-il en vous\u00A0?';
-
-  // Retirer guillemets initiaux et finaux
-  let text = rawQuestion.replace(/^[«"'\s]+|[»"'\s]+$/g, '').trim();
-
-  // Remplacer l'espace éventuel devant le point d'interrogation par un espace insécable
-  text = text.replace(/\s*\?$/, '\u00A0?');
-
-  const words = text.split(' ');
-  if (words.length > 2) {
-    const lastWord = words.pop();
-    const secondLastWord = words.pop();
-    return (
-      <>
-        {words.join(' ')}{' '}
-        <span className="inline-block whitespace-nowrap">
-          {secondLastWord} {lastWord}
-        </span>
-      </>
-    );
+function writeCachedDuoScores(duoId: string, scores: Record<EvaluationCriterionKey, number>): void {
+  try {
+    localStorage.setItem(`${DUO_EVAL_STORAGE_PREFIX}${duoId}`, JSON.stringify(scores));
+  } catch {
+    // ignore storage errors
   }
-  return text;
 }
 
 function getProtagonistDisplayName(protagonist: Protagonist): string {
@@ -88,78 +81,65 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
   protagonistA,
   protagonistB,
   seriesTitle,
+  seriesId,
   duoQuestion,
   duoId = 'default-duo',
   isActive = true,
-  canEvaluate = false,
   onNavigateToSlide,
-  onNavigateToPortrait,
+  onNavigateToPortrait
 }) => {
-  const duoStoryId = `duo-${duoId}`;
-  const saveTimerRef = useRef<number | null>(null);
+  const [activeTab, setActiveTab] = useState<'question' | 'evaluate'>('question');
+  const [scores, setScores] = useState<NullableDuoScores>(() => readCachedDuoScores(duoId) ?? INITIAL_DUO_SCORES);
+  const [hasSubmitted, setHasSubmitted] = useState<boolean>(() => Boolean(readCachedDuoScores(duoId)));
+  const [justSaved, setJustSaved] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [evaluationsCount, setEvaluationsCount] = useState<number>(0);
 
-  const readInitialCriteria = (targetDuoId: string): CriteriaValues => {
-    const remote = getStoryEvaluation(`duo-${targetDuoId}`);
-    if (remote) {
-      return {
-        resonance: remote.relevance,
-        authenticity: remote.authenticity,
-        impact: remote.impact,
-      };
-    }
-    try {
-      const saved = localStorage.getItem(`yonywood_eval_${targetDuoId}`);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (
-          typeof parsed.resonance === 'number' &&
-          typeof parsed.authenticity === 'number' &&
-          typeof parsed.impact === 'number'
-        ) {
-          return parsed;
-        }
-      }
-    } catch {
-      // fallback
-    }
-    return { resonance: 50, authenticity: 50, impact: 50 };
-  };
-
-  // 3 curseurs de critères : 50% par défaut à l'ouverture
-  const [criteria, setCriteria] = useState<CriteriaValues>(() => readInitialCriteria(duoId));
-
+  // Synchroniser quand on change de duo
   useEffect(() => {
-    const syncCriteria = () => {
-      setCriteria(readInitialCriteria(duoId));
-    };
-    syncCriteria();
-    window.addEventListener(EVALUATIONS_UPDATED_EVENT, syncCriteria);
-    return () => {
-      window.removeEventListener(EVALUATIONS_UPDATED_EVENT, syncCriteria);
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-    };
+    const cached = readCachedDuoScores(duoId);
+    setScores(cached ?? INITIAL_DUO_SCORES);
+    setHasSubmitted(Boolean(cached));
+    setJustSaved(false);
+    setEvaluationsCount(0);
   }, [duoId]);
 
-  // Onglet actif : 'question' par défaut
-  const [activeTab, setActiveTab] = useState<'question' | 'evaluation'>('question');
-
   useEffect(() => {
-    if (!canEvaluate && activeTab === 'evaluation') {
-      setActiveTab('question');
-    }
-  }, [canEvaluate, activeTab]);
+    if (!isActive || activeTab !== 'evaluate') return;
+    let cancelled = false;
+    void fetchDuoEvaluationsBatch([duoId])
+      .then((map) => {
+        if (cancelled) return;
+        const entry = map[duoId];
+        if (!entry) return;
+        setEvaluationsCount(entry.evaluationsCount);
+        if (entry.userEvaluation) {
+          const next = {
+            resonance: entry.userEvaluation.resonance,
+            impact: entry.userEvaluation.impact,
+            authenticity: entry.userEvaluation.authenticity,
+            originality: entry.userEvaluation.originality
+          };
+          setScores(next);
+          setHasSubmitted(true);
+          writeCachedDuoScores(duoId, next);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, activeTab, duoId]);
 
   // Question nettoyée et découpée en mots
   const cleanQuestion = useMemo(() => {
-    return (duoQuestion || 'Quelle résonance ce dialogue éveille-t-il en vous\u00A0?').replace(/^[«"'\s]+|[»"'\s]+$/g, '').trim();
+    return (duoQuestion || 'Quelle résonance ce dialogue éveille-t-il en vous\u00A0?')
+      .replace(/^[«"'\s]+|[»"'\s]+$/g, '')
+      .trim();
   }, [duoQuestion]);
 
   const words = useMemo(() => cleanQuestion.split(/\s+/), [cleanQuestion]);
 
-  // Plages de caractères pour chaque mot pour un rendu stable sans saut d'affichage
   const wordRanges = useMemo(() => {
     let searchPos = 0;
     return words.map((word) => {
@@ -171,7 +151,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
     });
   }, [cleanQuestion, words]);
 
-  // Apparition progressive des lettres (défilement progressif du texte qui reste ensuite affiché)
   const [revealedCharCount, setRevealedCharCount] = useState<number>(0);
 
   useEffect(() => {
@@ -181,7 +160,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
     const total = cleanQuestion.length;
     if (total === 0) return;
 
-    // Défilement régulier et fluide des lettres (~25ms par caractère)
     const timer = setInterval(() => {
       setRevealedCharCount((prev) => {
         if (prev >= total) {
@@ -198,57 +176,61 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
   const displayNameA = getProtagonistDisplayName(protagonistA);
   const displayNameB = getProtagonistDisplayName(protagonistB);
 
-  const handleSliderChange = (criterionId: keyof CriteriaValues, value: number) => {
-    setCriteria(prev => {
-      const updated = { ...prev, [criterionId]: value };
-      try {
-        localStorage.setItem(`yonywood_eval_${duoId}`, JSON.stringify(updated));
-      } catch {
-        // ignore
-      }
+  const allPlaced =
+    scores.resonance !== null &&
+    scores.impact !== null &&
+    scores.authenticity !== null &&
+    scores.originality !== null;
 
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-      }
-      saveTimerRef.current = window.setTimeout(() => {
-        const pct = Math.round((updated.authenticity + updated.resonance + updated.impact) / 3);
-        void saveStoryEvaluation({
-          storyId: duoStoryId,
-          topicId: seriesTitle || 'duocumentaires',
-          authenticity: updated.authenticity,
-          relevance: updated.resonance,
-          impact: updated.impact,
-          percentage: pct,
-        }).catch(() => {
-          // Déjà journalisé par handleFirestoreError
-        });
-      }, 400);
+  const handleSliderChange = (key: EvaluationCriterionKey, rawVal: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(rawVal)));
+    setScores((prev) => ({ ...prev, [key]: clamped }));
+    setJustSaved(false);
+  };
 
-      return updated;
+  const handleSaveDuo = async () => {
+    if (!allPlaced || saving) return;
+    setSaving(true);
+    const payload = {
+      duoId,
+      seriesId: seriesId || seriesTitle || 'duo',
+      resonance: scores.resonance!,
+      impact: scores.impact!,
+      authenticity: scores.authenticity!,
+      originality: scores.originality!
+    };
+    writeCachedDuoScores(duoId, {
+      resonance: payload.resonance,
+      impact: payload.impact,
+      authenticity: payload.authenticity,
+      originality: payload.originality
     });
-
-    if (value === 50 || value === 25 || value === 75) {
+    try {
+      const updated = await submitDuoEvaluation(payload);
+      setEvaluationsCount(updated.evaluationsCount);
+    } catch {
+      // Sauvegarde locale déjà effectuée
+    } finally {
       celestialAudio.playOrbSelect();
+      setHasSubmitted(true);
+      setJustSaved(true);
+      setSaving(false);
     }
   };
 
   return (
     <div className="relative w-full h-full max-h-full rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-b from-[#A84A2C] via-[#943F24] to-[#7B321B] text-white p-2.5 sm:p-3 md:p-3.5 flex flex-col justify-between select-none border border-[#C86747]/60 shadow-2xl">
-      
-      {/* Halo lumineux doux et chaud sur le fond terracotta */}
-      <div 
+      {/* Halo lumineux doux */}
+      <div
         className="absolute inset-0 opacity-30 pointer-events-none transition-all duration-300"
         style={{
-          background: 'radial-gradient(circle at 50% 18%, rgba(255, 215, 175, 0.28) 0%, rgba(162, 72, 43, 0) 75%)'
+          background:
+            'radial-gradient(circle at 50% 18%, rgba(255, 215, 175, 0.28) 0%, rgba(162, 72, 43, 0) 75%)'
         }}
       />
 
-      {/* ========================================================================= */}
-      {/* SECTION HAUTE : TITRE & VIGNETTES EN VRAIE PRÉSENCE VISUELLE              */}
-      {/* ========================================================================= */}
+      {/* SECTION HAUTE : TITRE & VIGNETTES A ET B */}
       <div className="relative z-20 flex-1 flex flex-col justify-between min-h-0 pt-0.5 sm:pt-1 pb-1.5 sm:pb-2">
-        
-        {/* 1. Titre de la série centré au sommet */}
         <div className="flex items-center justify-center w-full shrink-0 min-w-0 px-1">
           <div className="bg-[#0C0A09]/72 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 rounded-full border border-white/20 shadow-xs max-w-full">
             <span className="font-editorial text-[8px] sm:text-[10px] font-semibold text-white tracking-wide leading-tight block text-center drop-shadow-xs">
@@ -257,18 +239,18 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
           </div>
         </div>
 
-        {/* 2. Face-à-face centré verticalement : vignettes généreuses et affirmées */}
         <div className="flex-1 flex items-center justify-around w-full px-1 sm:px-2 my-auto min-h-0 pt-0.5 sm:pt-1">
-          
-          {/* Protagoniste A (Gauche) */}
-          <div 
-            onClick={() => onNavigateToSlide ? onNavigateToSlide(0) : onNavigateToPortrait(protagonistA.id)}
+          {/* Protagoniste A */}
+          <div
+            onClick={() =>
+              onNavigateToSlide ? onNavigateToSlide(0) : onNavigateToPortrait(protagonistA.id)
+            }
             className="group flex flex-col items-center cursor-pointer transition-transform active:scale-95"
-            title={`Voir la vidéo de ${displayNameA}`}
+            title={`Voir et évaluer la vidéo de ${displayNameA}`}
           >
             <div className="relative w-19 sm:w-23 md:w-25 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
-              <img 
-                src={protagonistA.photoUrl} 
+              <img
+                src={protagonistA.photoUrl}
                 alt={displayNameA}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover pointer-events-none"
@@ -276,28 +258,28 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 decoding="async"
               />
             </div>
-            {/* Prénom entier abaissé légèrement pour un meilleur équilibre visuel */}
             <span className="mt-2.5 sm:mt-3 text-[11px] sm:text-xs md:text-[12.5px] font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
               {displayNameA}
             </span>
           </div>
 
-          {/* SYMBOLES ‹ › ÉPURÉS */}
           <div className="flex items-center justify-center px-1 shrink-0 pb-4 sm:pb-5">
             <span className="font-editorial text-lg sm:text-xl md:text-2xl text-white/75 tracking-widest pointer-events-none select-none">
               ‹ ›
             </span>
           </div>
 
-          {/* Protagoniste B (Droite) */}
-          <div 
-            onClick={() => onNavigateToSlide ? onNavigateToSlide(2) : onNavigateToPortrait(protagonistB.id)}
+          {/* Protagoniste B */}
+          <div
+            onClick={() =>
+              onNavigateToSlide ? onNavigateToSlide(2) : onNavigateToPortrait(protagonistB.id)
+            }
             className="group flex flex-col items-center cursor-pointer transition-transform active:scale-95"
-            title={`Voir la vidéo de ${displayNameB}`}
+            title={`Voir et évaluer la vidéo de ${displayNameB}`}
           >
             <div className="relative w-19 sm:w-23 md:w-25 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
-              <img 
-                src={protagonistB.photoUrl} 
+              <img
+                src={protagonistB.photoUrl}
                 alt={displayNameB}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover pointer-events-none"
@@ -305,37 +287,26 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 decoding="async"
               />
             </div>
-            {/* Prénom entier abaissé légèrement pour un meilleur équilibre visuel */}
             <span className="mt-2.5 sm:mt-3 text-[11px] sm:text-xs md:text-[12.5px] font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
               {displayNameB}
             </span>
           </div>
-
         </div>
-
       </div>
 
-      {/* ========================================================================= */}
-      {/* SECTION BASSE : BOÎTE BLANCHE AGRANDIE TRÈS LARGEMENT                     */}
-      {/* ========================================================================= */}
+      {/* SECTION BASSE : THÈME OU ÉVALUATION INTERACTIVE DU DUO (4 CURSEURS 0–100 GAUCHE ↔ DROITE) */}
       <div className="relative z-20 w-full shrink-0 pt-0.5 pb-0.5 flex flex-col items-center">
-        
-        {/* Boîte blanche généreuse occupant largement l'espace inférieur */}
-        <div className="w-full h-[215px] sm:h-[245px] md:h-[265px] bg-white text-stone-900 rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 md:p-4 shadow-xl border border-white/40 flex flex-col justify-between overflow-hidden">
-          
-          {/* BARRE DE BASCULE DIRECTE : ICÔNE LIVRE & ICÔNE AWARD (ÉVALUATION) */}
-          <div className="flex items-center justify-between pb-1.5 sm:pb-2 border-b border-stone-100 shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[10.5px] sm:text-xs uppercase tracking-wider font-semibold text-stone-500">
-                {activeTab === 'question' ? 'Thème' : 'Évaluation'}
-              </span>
-            </div>
+        <div className="w-full h-[215px] sm:h-[245px] md:h-[265px] bg-white text-stone-900 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 md:p-4 shadow-xl border border-white/40 flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between pb-1.5 border-b border-stone-100 shrink-0">
+            <span className="text-[10.5px] sm:text-xs uppercase tracking-wider font-semibold text-stone-500">
+              {activeTab === 'question' ? 'Thème' : 'Évaluer le duo'}
+            </span>
 
             <div className="flex items-center gap-1.5 bg-stone-100 p-0.5 sm:p-1 rounded-full border border-stone-200">
-              {/* Icône du Livre (Thème) */}
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   setActiveTab('question');
                   celestialAudio.playOrbSelect();
                 }}
@@ -350,42 +321,29 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
 
-              {/* Icône Award (Évaluation / Résonance) — grisée tant que les 2 vidéos n'ont pas été regardées 5 s */}
               <button
                 type="button"
-                disabled={!canEvaluate}
-                aria-disabled={!canEvaluate}
-                onClick={() => {
-                  if (!canEvaluate) return;
-                  setActiveTab('evaluation');
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveTab('evaluate');
                   celestialAudio.playOrbSelect();
                 }}
-                className={`p-1.5 rounded-full transition-all ${
-                  !canEvaluate
-                    ? 'text-stone-300 opacity-45 cursor-not-allowed'
-                    : activeTab === 'evaluation'
-                      ? 'bg-[#A2482B] text-white shadow-xs cursor-pointer'
-                      : 'text-[#A2482B]/75 hover:text-[#A2482B] cursor-pointer'
+                className={`p-1.5 rounded-full transition-all cursor-pointer ${
+                  activeTab === 'evaluate'
+                    ? 'bg-[#A2482B] text-white shadow-xs'
+                    : 'text-[#A2482B]/75 hover:text-[#A2482B]'
                 }`}
-                title={
-                  canEvaluate
-                    ? "Afficher l'évaluation"
-                    : 'Regardez au moins 5 secondes des deux vidéos pour évaluer'
-                }
-                aria-label="Afficher l'évaluation"
+                title="Évaluer la pertinence du duo"
+                aria-label="Évaluer la pertinence du duo"
               >
                 <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
           </div>
 
-          {/* CONTENU SELON L'ONGLET SÉLECTIONNÉ */}
           {activeTab === 'question' ? (
-            /* =================== VUE QUESTION (AFFICHAGE TEXTE PROGRESSIF) =================== */
-            <div className="flex-1 flex flex-col justify-between pt-1 sm:pt-1.5 pb-0.5 px-1 sm:px-2 animate-in fade-in duration-150 overflow-hidden min-h-0">
-              
-              {/* Zone du texte avec défilement/apparition lettre par lettre qui reste affiché en permanence */}
-              <div 
+            <div className="flex-1 flex flex-col justify-between pt-1 sm:pt-1.5 pb-0.5 px-1 sm:px-2 overflow-hidden min-h-0">
+              <div
                 className="flex-1 flex items-center justify-center text-center px-1 sm:px-2 cursor-pointer select-text my-auto min-h-0"
                 onClick={() => setRevealedCharCount(cleanQuestion.length)}
                 title="Cliquer pour afficher tout le texte immédiatement"
@@ -399,7 +357,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                       {word.split('').map((char, cIdx) => {
                         const charGlobalIndex = start + cIdx;
                         const isCharRevealed = charGlobalIndex < revealedCharCount;
-
                         return (
                           <span
                             key={`c-${cIdx}`}
@@ -415,86 +372,131 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                   ))}
                 </p>
               </div>
-
             </div>
           ) : (
-            /* =================== VUE ÉVALUATION (LIGNES FINES ET POLICES PLUS LÉGÈRES) =================== */
-            <div className="flex-1 flex flex-col justify-between pt-2 pb-1 sm:pt-3 sm:pb-1.5 animate-in fade-in duration-150">
-              {CRITERIA_CONFIG.map((crit) => {
-                const val = criteria[crit.id]; // 0 à 100, 50 = milieu
-                const pctA = 100 - val;
-                const pctB = val;
+            <div
+              className="flex-1 flex flex-col justify-between pt-1.5 pb-0.5 min-h-0 overflow-y-auto no-scrollbar"
+              onTouchStart={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {/* Repères gauche (A) et droite (B) */}
+              <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-semibold shrink-0 px-0.5">
+                <span className="truncate max-w-[44%] text-[#9C432A]">{displayNameA}</span>
+                {evaluationsCount > 0 && (
+                  <span className="text-[9px] font-normal text-stone-400">
+                    {evaluationsCount} avis
+                  </span>
+                )}
+                <span className="truncate max-w-[44%] text-right text-[#2A1A14]">{displayNameB}</span>
+              </div>
 
-                return (
-                  <div key={crit.id} className="space-y-1 sm:space-y-1.5">
-                    {/* Ligne d'en-tête du critère : police plus fine et plus subtile que les prénoms */}
-                    <div className="flex items-center justify-between leading-none">
-                      <span className="font-ui text-[10px] sm:text-[10.5px] text-stone-400 font-normal tabular-nums">
-                        {pctA}%
-                      </span>
-                      
-                      <span className="font-ui text-[10.5px] sm:text-[11px] text-stone-500 tracking-wide font-normal">
-                        {crit.label}
-                      </span>
+              {/* 4 curseurs fins et épurés gauche ↔ droite entre A et B */}
+              <div className="space-y-1.5 sm:space-y-2 my-auto py-0.5">
+                {EVALUATION_CRITERIA.map((criterion) => {
+                  const val = scores[criterion.key];
+                  const isPlaced = val !== null;
+                  const fillLeftPct = isPlaced ? Math.min(50, val) : 50;
+                  const fillWidthPct = isPlaced ? Math.abs(val - 50) : 0;
+                  const favorsLeft = isPlaced && val < 50;
 
-                      <span className="font-ui text-[10px] sm:text-[10.5px] text-stone-400 font-normal tabular-nums">
-                        {pctB}%
-                      </span>
-                    </div>
-
-                    {/* Ligne d'évaluation épurée et beaucoup plus fine */}
-                    <div className="relative flex items-center py-1 sm:py-1.5">
-                      {/* Rail gris clair fin (2.5px) */}
-                      <div className="absolute inset-x-0 h-[2.5px] rounded-full overflow-hidden bg-stone-200/80 pointer-events-none">
-                        {/* Remplissage terracotta fluide vers la gauche */}
-                        {val < 50 && (
-                          <div 
-                            className="absolute top-0 bottom-0 bg-[#A2482B] transition-all duration-75"
-                            style={{
-                              left: `${val}%`,
-                              width: `${50 - val}%`
-                            }}
-                          />
-                        )}
-                        {/* Remplissage terracotta fluide vers la droite */}
-                        {val > 50 && (
-                          <div 
-                            className="absolute top-0 bottom-0 bg-[#A2482B] transition-all duration-75"
-                            style={{
-                              left: '50%',
-                              width: `${val - 50}%`
-                            }}
-                          />
-                        )}
+                  return (
+                    <div key={criterion.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-[9.5px] sm:text-[10px] leading-none tabular-nums">
+                        <span className="min-w-[28px] font-semibold text-[#9C432A]">
+                          {isPlaced ? `${100 - val}%` : ''}
+                        </span>
+                        <span className="text-stone-600 font-medium">{criterion.label}</span>
+                        <span className="min-w-[28px] text-right font-semibold text-[#2A1A14]">
+                          {isPlaced ? `${val}%` : ''}
+                        </span>
                       </div>
 
-                      {/* Input Range transparent interactif */}
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={val}
-                        onChange={(e) => handleSliderChange(crit.id, parseInt(e.target.value, 10))}
-                        className="relative z-20 w-full h-4 opacity-0 cursor-pointer"
-                        aria-label={`Curseur de ${crit.label}`}
-                      />
+                      <div className="relative h-3 flex items-center">
+                        <div className="w-full h-[2px] rounded-full bg-stone-200/90 relative">
+                          <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-[1.5px] h-1.5 bg-stone-300 rounded-full" />
+                          {isPlaced && fillWidthPct > 0 && (
+                            <div
+                              className={`absolute top-0 bottom-0 rounded-full transition-all duration-75 ${
+                                favorsLeft ? 'bg-[#9C432A]' : 'bg-[#2A1A14]'
+                              }`}
+                              style={{
+                                left: `${fillLeftPct}%`,
+                                width: `${fillWidthPct}%`
+                              }}
+                            />
+                          )}
+                        </div>
 
-                      {/* Curseur unique en couleur terracotta (#A2482B) avec cerclage blanc net */}
-                      <div 
-                        className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#A2482B] border-2 border-white shadow-xs pointer-events-none transition-all duration-75 z-10"
-                        style={{ left: `calc(${val}% - 7px)` }}
-                      />
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={isPlaced ? val : 50}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const pct = Math.round(
+                              ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100
+                            );
+                            handleSliderChange(criterion.key, pct);
+                          }}
+                          onChange={(e) =>
+                            handleSliderChange(criterion.key, parseInt(e.target.value, 10))
+                          }
+                          aria-label={`${criterion.label} entre ${displayNameA} et ${displayNameB}`}
+                          className="absolute inset-0 w-full h-4 opacity-0 cursor-pointer z-10"
+                        />
+
+                        <div
+                          className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border-[1.5px] border-white shadow-xs pointer-events-none transition-transform ${
+                            isPlaced
+                              ? favorsLeft
+                                ? 'bg-[#9C432A]'
+                                : 'bg-[#2A1A14]'
+                              : 'bg-stone-300'
+                          }`}
+                          style={{ left: `calc(${isPlaced ? val : 50}% - 5px)` }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+              {/* Bouton de validation fin et centré */}
+              <div className="flex justify-center pt-0.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={!allPlaced || saving}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleSaveDuo();
+                  }}
+                  className={`px-5 py-1 rounded-full text-[10.5px] font-semibold tracking-wide transition inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    justSaved
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-[#9C432A] hover:bg-[#2A1A14] text-white'
+                  }`}
+                >
+                  {justSaved ? (
+                    <>
+                      <Check className="w-3 h-3" />
+                      <span>Validé</span>
+                    </>
+                  ) : saving ? (
+                    <span>Envoi...</span>
+                  ) : hasSubmitted ? (
+                    <span>Mettre à jour</span>
+                  ) : (
+                    <span>Valider</span>
+                  )}
+                </button>
+              </div>
             </div>
           )}
-
         </div>
-
       </div>
-
     </div>
   );
 };

@@ -192,7 +192,7 @@ export const VideoPlayerScreen: React.FC<VideoPlayerScreenProps> = ({
 
             <div className="space-y-4 text-xs">
               <p className="text-white/60 leading-relaxed italic">
-                Chaque histoire de Gbadoo est traitée comme un film à part entière, avec une direction de regard, une signature sonore et une mémoire d'équipe.
+                Chaque histoire de Yonywood est traitée comme un film à part entière, avec une direction de regard, une signature sonore et une mémoire d'équipe.
               </p>
 
               {story.credits.map((c, i) => (

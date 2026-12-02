@@ -16,11 +16,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 class YonywoodApiService {
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T | null> {
     try {
-      const uid = auth.currentUser?.uid;
+      const token = auth.currentUser ? await auth.currentUser.getIdToken() : null;
       const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         headers: {
           'Content-Type': 'application/json',
-          ...(uid ? { Authorization: `Bearer ${uid}` } : {})
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         ...options,
       });

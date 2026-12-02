@@ -1,10 +1,12 @@
 import React from 'react';
 import { ViewScreen } from '../types';
 import { SHOW_PORTRAIT_IN_BAR } from '../config/flags';
+import { MARKET_NAME } from '../config/gameConfig';
 import { 
   CameraLensFocusIcon,
   DuocumentairesTvIcon,
-  ActionClapperboardIcon,
+  StudioCameraIcon,
+  DirectorChairIcon,
   ProfileSoloIcon,
   SagasFilmFrameIcon
 } from './YonywoodBrandIcons';
@@ -20,6 +22,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
   const isFocusActive = currentScreen.type === 'focus';
   const isSagasActive = currentScreen.type === 'sagas' || currentScreen.type === 'spots' || currentScreen.type === 'enterprise';
   const isDialogueActive = currentScreen.type === 'duo_feed' || currentScreen.type === 'duo_detail' || currentScreen.type === 'landing' || currentScreen.type === 'home';
+  const isMarketActive = currentScreen.type === 'market' || currentScreen.type === 'leaderboards';
   const isPortraitActive = 
     currentScreen.type === 'profile' || 
     currentScreen.type === 'settings' || 
@@ -35,12 +38,12 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
     return null;
   }
 
-  // Rubriques principales de la barre : Studio · Duocumentaires · Focus · Sagas (Portrait est dans le header)
+  // Rubriques principales de la barre : Studio · Focus · Duocumentaires · Sagas · Productions
   const allMenuItems = [
     {
       id: 'studio',
       label: 'Studio',
-      icon: ActionClapperboardIcon, // Clap cinéma
+      icon: StudioCameraIcon,
       isActive: isStudioActive,
       onClick: () => onNavigate({ type: 'submit_story' }),
       screenId: 'menu-item-studio',
@@ -48,32 +51,32 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       strokeWidth: 1.85
     },
     {
+      id: 'focus',
+      label: 'Focus',
+      icon: CameraLensFocusIcon,
+      isActive: isFocusActive,
+      onClick: () => onNavigate({ type: 'focus' }),
+      screenId: 'menu-item-focus',
+      iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
+      strokeWidth: 1.85
+    },
+    {
       id: 'dialogue',
       label: 'Duocumentaires',
-      icon: DuocumentairesTvIcon, // Télé double carré avec pupilles et pieds courts
+      icon: DuocumentairesTvIcon,
       isActive: isDialogueActive,
       onClick: () => onNavigate({ type: 'duo_feed' }),
       screenId: 'menu-item-dialogue',
-      iconClassName: 'w-[25px] h-[25px] sm:w-[27px] sm:h-[27px] shrink-0',
+      iconClassName: 'w-[24px] h-[24px] sm:w-[26px] sm:h-[26px] shrink-0',
       strokeWidth: 1.5
     },
     {
       id: 'portrait',
       label: 'Portrait',
-      icon: ProfileSoloIcon, // Tête télé vintage
+      icon: ProfileSoloIcon,
       isActive: isPortraitActive,
       onClick: () => onNavigate({ type: 'profile' }),
       screenId: 'menu-item-portrait',
-      iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
-      strokeWidth: 1.85
-    },
-    {
-      id: 'focus',
-      label: 'Focus',
-      icon: CameraLensFocusIcon, // Viseur optique
-      isActive: isFocusActive,
-      onClick: () => onNavigate({ type: 'focus' }),
-      screenId: 'menu-item-focus',
       iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
       strokeWidth: 1.85
     },
@@ -86,6 +89,16 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       screenId: 'menu-item-sagas',
       iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
       strokeWidth: 1.7
+    },
+    {
+      id: 'market',
+      label: MARKET_NAME,
+      icon: DirectorChairIcon,
+      isActive: isMarketActive,
+      onClick: () => onNavigate({ type: 'market' }),
+      screenId: 'menu-item-market',
+      iconClassName: 'w-5 h-5 sm:w-[22px] sm:h-[22px] shrink-0',
+      strokeWidth: 1.85
     }
   ];
 
@@ -99,7 +112,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
       <nav 
         id="yonywood-main-menu"
         aria-label="Navigation principale"
-        className="pointer-events-auto max-w-[440px] sm:max-w-[500px] mx-auto bg-white border border-stone-200/90 rounded-full shadow-2xl shadow-[#2A1A14]/10 px-1.5 sm:px-3 py-1 sm:py-1.5 flex items-center justify-between gap-0.5"
+        className="pointer-events-auto max-w-[540px] sm:max-w-[600px] mx-auto bg-white border border-stone-200/90 rounded-full shadow-2xl shadow-[#2A1A14]/10 px-1.5 sm:px-3 py-1 sm:py-1.5 flex items-center justify-between gap-0.5"
         style={{ backgroundColor: '#FFFFFF' }}
       >
         {menuItems.map((item) => {
@@ -133,8 +146,8 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
                 />
               </div>
 
-              {/* Libellé textuel en noms communs uniformes, toujours affiché en entier sans troncature */}
-              <span className={`text-[8.5px] min-[380px]:text-[9.5px] sm:text-[10.5px] leading-tight tracking-[0.015em] mt-0.5 sm:mt-1 transition-colors duration-200 whitespace-nowrap text-center ${
+              {/* Libellé textuel complet sans troncature */}
+              <span className={`text-[8px] min-[420px]:text-[9px] sm:text-[10px] leading-[1.1] tracking-[0.01em] mt-0.5 sm:mt-1 transition-colors duration-200 text-center max-w-full ${
                 item.isActive 
                   ? 'text-[#9C432A] font-semibold' 
                   : 'text-[#7A6A63] group-hover:text-[#1C1917] font-normal'

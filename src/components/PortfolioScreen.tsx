@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ViewScreen, UserProductionShare } from '../types';
 import { CoproductionIrisIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
+import { GAME_DISCLAIMER, MARKET_NAME } from '../config/gameConfig';
 import { SERIES_POSTER_FILES } from '../data/seriesRegistry';
 
 export interface PortfolioTransactionItem {
@@ -296,7 +297,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
       salePrice: customSalePrice
     } : p));
     setIsQuickSellOpen(false);
-    showToast(`${sellSharesCount} part(s) proposée(s) à la vente à ${customSalePrice} €.`);
+    showToast(`${sellSharesCount} part(s) proposée(s) à la cession à ${customSalePrice} cauris.`);
   };
 
   // Métriques de la série courante
@@ -476,11 +477,12 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
               <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-stone-100">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#A2482B] block">
-                    Marché actif
+                    {MARKET_NAME}
                   </span>
                   <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-stone-900 leading-tight">
                     {currentProd?.seriesTitle}
                   </h2>
+                  <p className="text-[10px] text-stone-500 mt-0.5">{GAME_DISCLAIMER}</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   {currentProd?.status}
@@ -518,12 +520,12 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="font-mono text-xl sm:text-2xl font-bold text-stone-900">
-                      {startUnitPrice} €
+                      {startUnitPrice} cauris
                     </span>
                     <span className="text-[11px] text-stone-400">/ part</span>
                   </div>
                   <span className="text-[11px] text-stone-500 block">
-                    Total investi : <strong className="text-stone-700 font-mono">{currentProd?.sharesCount * startUnitPrice} €</strong>
+                    Total initial : <strong className="text-stone-700 font-mono">{currentProd?.sharesCount * startUnitPrice} cauris</strong>
                   </span>
                 </div>
 
@@ -534,31 +536,31 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="font-mono text-xl sm:text-2xl font-bold text-stone-900">
-                      {currentUnitPrice} €
+                      {currentUnitPrice} cauris
                     </span>
                     <span className="text-[11px] text-stone-400">/ part</span>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1 font-mono">
                     <TrendingUp className="w-3.5 h-3.5" />
-                    +{gainPerShare} € (+{gainPercent}%)
+                    +{gainPerShare} cauris (+{gainPercent}%)
                   </span>
                 </div>
               </div>
 
-              {/* 4. TENDANCE & PRIX CONSEILLÉ */}
+              {/* 4. TENDANCE & COURS INDICATIF */}
               <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200/70 flex items-center justify-between">
                 <div>
                   <span className="text-[10.5px] uppercase font-bold tracking-wider text-stone-500 block">
-                    Tendance du marché
+                    Tendance
                   </span>
                   <span className="text-xs sm:text-sm font-semibold text-stone-800 block mt-0.5">
                     Progression régulière
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] text-stone-400 block">Prix conseillé</span>
+                  <span className="text-[10px] text-stone-400 block">Cours indicatif</span>
                   <span className="font-mono font-bold text-sm text-[#A2482B]">
-                    {currentProd?.recommendedPrice} €
+                    {currentProd?.recommendedPrice} cauris
                   </span>
                 </div>
               </div>
@@ -567,7 +569,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
               <div className="p-3 rounded-2xl bg-stone-100/70 border border-stone-200 flex items-center justify-between">
                 <div>
                   <span className="text-[10.5px] uppercase font-bold tracking-wider text-stone-500 block">
-                    Votre portefeuille
+                    Mon portefeuille
                   </span>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="font-mono text-xl sm:text-2xl font-black text-stone-900">
@@ -581,7 +583,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <div className="text-right px-3 py-1 rounded-xl bg-amber-100/60 border border-amber-300/50">
                     <span className="text-[10px] text-amber-800 font-bold block uppercase">En vente</span>
                     <span className="font-mono font-bold text-xs text-amber-900">
-                      {currentProd?.sharesOnSale} part(s) à {currentProd?.salePrice} €
+                      {currentProd?.sharesOnSale} part(s) à {currentProd?.salePrice} cauris
                     </span>
                   </div>
                 ) : (
@@ -721,28 +723,28 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 <div className="text-center py-1">
                   <div className="flex items-baseline justify-center gap-1.5">
                     <span className="font-mono text-3xl sm:text-4xl font-black text-emerald-700">
-                      +{activeTx.netGain} €
+                      +{activeTx.netGain} cauris
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-emerald-600 font-mono">
                       (+{txGainPercent}%)
                     </span>
                   </div>
                   <span className="text-[11px] text-emerald-700/80 block mt-1">
-                    Directement reversé dans votre coffre
+                    {GAME_DISCLAIMER}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-200/50 text-xs">
                   <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100">
-                    <span className="text-[10px] text-stone-500 block">Prix d'achat :</span>
-                    <span className="font-mono font-bold text-stone-800">{activeTx.totalBought} €</span>
-                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.boughtPriceUnit} € / part</span>
+                    <span className="text-[10px] text-stone-500 block">Position initiale :</span>
+                    <span className="font-mono font-bold text-stone-800">{activeTx.totalBought} cauris</span>
+                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.boughtPriceUnit} cauris / part</span>
                   </div>
 
                   <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100">
-                    <span className="text-[10px] text-stone-500 block">Prix de cession :</span>
-                    <span className="font-mono font-bold text-emerald-700">{activeTx.totalSold} €</span>
-                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.soldPriceUnit} € / part</span>
+                    <span className="text-[10px] text-stone-500 block">Valeur de cession :</span>
+                    <span className="font-mono font-bold text-emerald-700">{activeTx.totalSold} cauris</span>
+                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.soldPriceUnit} cauris / part</span>
                   </div>
                 </div>
               </div>
@@ -808,8 +810,8 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
             {/* Prix de vente unitaire */}
             <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-stone-700 font-bold text-xs">Prix par part :</span>
-                <span className="text-[11px] text-stone-500">Conseillé : {currentProd.recommendedPrice} €</span>
+                <span className="text-stone-700 font-bold text-xs">Cours (cauris) :</span>
+                <span className="text-[11px] text-stone-500">Indicatif : {currentProd.recommendedPrice} cauris</span>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -819,12 +821,12 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   onChange={(e) => setCustomSalePrice(Number(e.target.value))}
                   className="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono font-bold bg-white text-stone-900 focus:outline-none focus:border-[#A2482B]"
                 />
-                <span className="font-bold text-sm text-stone-600">€</span>
+                <span className="font-bold text-sm text-stone-600">cauris</span>
               </div>
               <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1">
-                <span>Total si vendu :</span>
+                <span>Total estimé :</span>
                 <span className="font-mono font-bold text-stone-900 text-sm">
-                  {sellSharesCount * customSalePrice} €
+                  {sellSharesCount * customSalePrice} cauris
                 </span>
               </div>
             </div>

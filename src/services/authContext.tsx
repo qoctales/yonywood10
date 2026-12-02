@@ -16,10 +16,12 @@ import {
   db,
   googleProvider,
   handleFirestoreError,
+  isFirebaseConfigured,
   OperationType
 } from './firebase';
 import { startUserVideosSync, stopUserVideosSync } from '../utils/userVideoService';
-import { startCoproductionsSync, stopCoproductionsSync } from '../utils/coproductionService';
+import { fetchGameMe, getPreviewUserId } from './gameApi';
+import { REQUIRE_AUTH } from '../config/flags';
 import { startPublicProfilesSync, stopPublicProfilesSync } from '../utils/publicProfileService';
 import { startMessagingSync, stopMessagingSync } from '../utils/messagingService';
 import { startEvaluationsSync, stopEvaluationsSync } from '../utils/evaluationService';
@@ -37,7 +39,7 @@ export const DEFAULT_ADMIN_USER: UserAccount = {
   accountType: 'INDIVIDUAL',
   handle: '@romeo',
   avatarUrl: '/assets/duos/paroles-armel.jpg',
-  bio: 'Réalisateur & Fondateur Gbadoo à Cotonou.',
+  bio: 'Réalisateur & Fondateur Yonywood à Cotonou.',
   city: 'Cotonou',
   territory: 'Cotonou',
   country: 'Bénin',
@@ -117,7 +119,7 @@ function toIsoDate(value: unknown): string {
 }
 
 function mapFirestoreUser(uid: string, raw: Record<string, unknown>): UserAccount {
-  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Membre Gbadoo';
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : 'Membre Yonywood';
   const accountType = raw.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
   const role: UserRole =
     raw.role === 'ADMIN' || raw.role === 'CREATOR' || raw.role === 'USER'
@@ -165,7 +167,7 @@ function buildInitialProfileDocs(
     draft?.name?.trim() ||
     firebaseUser.displayName?.trim() ||
     email.split('@')[0] ||
-    'Membre Gbadoo'
+    'Membre Yonywood'
   ).slice(0, 120);
 
   const accountType = draft?.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'INDIVIDUAL';
@@ -227,13 +229,68 @@ function buildInitialProfileDocs(
   return { privateDoc, publicDoc };
 }
 
+const PREVIEW_PROFILE_STORAGE_KEY = 'gbadoo_preview_profile';
+
+function loadGuestPreviewUser(): UserAccount {
+  const previewUid = getPreviewUserId();
+  const baseUser: UserAccount = {
+    id: previewUid,
+    email: '',
+    name: 'Producteur Invité',
+    role: 'USER',
+    accountType: 'INDIVIDUAL',
+    handle: '@invite',
+    avatarUrl: '/assets/duos/paroles-armel.jpg',
+    territory: 'Cotonou',
+    country: 'Bénin',
+    messagePermission: 'all',
+    createdAt: new Date().toISOString().split('T')[0],
+    individualDetails: {
+      firstName: 'Producteur',
+      lastName: 'Invité',
+      profession: 'Producteur & Conteur'
+    }
+  };
+  if (typeof window === 'undefined') return baseUser;
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_PROFILE_STORAGE_KEY);
+    if (!raw) return baseUser;
+    const parsed = JSON.parse(raw) as Partial<UserAccount>;
+    return {
+      ...baseUser,
+      ...parsed,
+      id: previewUid
+    };
+  } catch {
+    return baseUser;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() =>
+    REQUIRE_AUTH ? null : loadGuestPreviewUser()
+  );
+  const [authReady, setAuthReady] = useState<boolean>(() => !REQUIRE_AUTH);
   const pendingDraftRef = useRef<RegisterPayload | undefined>(undefined);
   const profileUnsubRef = useRef<Unsubscribe | null>(null);
 
   useEffect(() => {
+    if (!REQUIRE_AUTH) {
+      const guest = loadGuestPreviewUser();
+      setCurrentUser(guest);
+      setAuthReady(true);
+      try {
+        const refUid =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('gbadoo_invite_ref') || undefined
+            : undefined;
+        void fetchGameMe(refUid).catch(() => {});
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
     const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
       if (profileUnsubRef.current) {
         profileUnsubRef.current();
@@ -242,7 +299,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!firebaseUser) {
         stopUserVideosSync();
-        stopCoproductionsSync();
         stopPublicProfilesSync();
         stopMessagingSync();
         stopEvaluationsSync();
@@ -289,7 +345,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       startUserVideosSync(firebaseUser.uid, firebaseUser.email, firebaseUser.emailVerified);
-      startCoproductionsSync(firebaseUser.uid);
+      try {
+        const refUid =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('gbadoo_invite_ref') || undefined
+            : undefined;
+        void fetchGameMe(refUid).catch(() => {});
+      } catch {
+        // ignore
+      }
       startPublicProfilesSync(firebaseUser.uid);
       startMessagingSync(firebaseUser.uid);
       startEvaluationsSync(firebaseUser.uid);
@@ -305,7 +369,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profileUnsubRef.current = null;
       }
       stopUserVideosSync();
-      stopCoproductionsSync();
       stopPublicProfilesSync();
       stopMessagingSync();
       stopEvaluationsSync();
@@ -318,6 +381,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithGoogle = async (
     draft?: RegisterPayload
   ): Promise<{ success: boolean; message?: string }> => {
+    if (!isFirebaseConfigured) {
+      return {
+        success: false,
+        message: 'Configuration Firebase absente. Rechargez l’application après la configuration.'
+      };
+    }
     pendingDraftRef.current = draft;
     try {
       await signInWithPopup(auth, googleProvider);
@@ -325,6 +394,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: unknown) {
       pendingDraftRef.current = undefined;
       const code = (error as { code?: string })?.code;
+      console.error('[Auth] Google Sign-In error:', code || error);
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return { success: false, message: 'Connexion Google annulée.' };
       }
@@ -332,6 +402,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return {
           success: false,
           message: 'La fenêtre de connexion Google a été bloquée par votre navigateur.'
+        };
+      }
+      if (code === 'auth/unauthorized-domain') {
+        return {
+          success: false,
+          message: 'Ce domaine n’est pas encore autorisé dans Firebase Authentication.'
+        };
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return {
+          success: false,
+          message: 'La connexion Google n’est pas activée sur ce projet Firebase.'
+        };
+      }
+      if (code === 'auth/network-request-failed') {
+        return {
+          success: false,
+          message: 'Erreur réseau lors de la connexion Google. Vérifiez votre connexion.'
         };
       }
       return {
@@ -353,6 +441,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateProfile = async (data: Partial<UserAccount>): Promise<void> => {
+    if (!REQUIRE_AUTH) {
+      setCurrentUser((prev) => {
+        const next = { ...(prev || loadGuestPreviewUser()), ...data };
+        try {
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(PREVIEW_PROFILE_STORAGE_KEY, JSON.stringify(next));
+          }
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      return;
+    }
+
     const uid = auth.currentUser?.uid;
     if (!uid) return;
 
@@ -441,8 +544,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async (): Promise<void> => {
+    if (!REQUIRE_AUTH) {
+      return;
+    }
     stopUserVideosSync();
-    stopCoproductionsSync();
     stopPublicProfilesSync();
     stopMessagingSync();
     stopEvaluationsSync();

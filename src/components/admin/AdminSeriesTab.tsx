@@ -302,32 +302,32 @@ export const AdminSeriesTab: React.FC<AdminSeriesTabProps> = ({
 
               <div className="space-y-3">
                 <div className="p-3 rounded-2xl bg-stone-50 border border-stone-100">
-                  <div className="text-[10px] text-stone-500">Total levé par coproduction</div>
+                  <div className="text-[10px] text-stone-500">Volume fictif engagé</div>
                   <div className="text-xl font-bold font-mono text-stone-900">
-                    {currentEnvelope?.totalRaised.toLocaleString('fr-FR')} €
+                    {currentEnvelope?.totalRaised.toLocaleString('fr-FR')} cauris
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
-                    <div className="text-[10px] text-emerald-800">Distribuable</div>
+                    <div className="text-[10px] text-emerald-800">Volume actif</div>
                     <div className="text-sm font-bold font-mono text-emerald-900">
-                      {currentEnvelope?.distributableEnvelope.toLocaleString('fr-FR')} €
+                      {currentEnvelope?.distributableEnvelope.toLocaleString('fr-FR')} cauris
                     </div>
                   </div>
 
                   <div className="p-3 rounded-2xl bg-stone-100 border border-stone-200">
-                    <div className="text-[10px] text-stone-600">Réserve risques</div>
+                    <div className="text-[10px] text-stone-600">Réserve de jeu</div>
                     <div className="text-sm font-bold font-mono text-stone-800">
-                      {currentEnvelope?.reserveBalance.toLocaleString('fr-FR')} €
+                      {currentEnvelope?.reserveBalance.toLocaleString('fr-FR')} cauris
                     </div>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-100">
-                  <div className="text-[10px] text-blue-800">Déjà versé aux ayants droit</div>
+                  <div className="text-[10px] text-blue-800">Cauris attribués</div>
                   <div className="text-sm font-bold font-mono text-blue-900">
-                    {currentEnvelope?.distributedAmount.toLocaleString('fr-FR')} €
+                    {currentEnvelope?.distributedAmount.toLocaleString('fr-FR')} cauris
                   </div>
                 </div>
               </div>
@@ -365,7 +365,7 @@ export const AdminSeriesTab: React.FC<AdminSeriesTabProps> = ({
                 </div>
 
                 <p className="text-[10px] text-stone-400 mt-3 italic">
-                  Note d'intégrité : Les modifications futures sont versionnées et n'altèrent jamais rétroactivement les dividendes déjà liquidés.
+                  Note d'intégrité : Les modifications futures sont versionnées et n'altèrent jamais rétroactivement les attributions déjà enregistrées.
                 </p>
               </div>
             </div>

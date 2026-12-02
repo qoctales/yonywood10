@@ -56,7 +56,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
     try {
       await submitCooptation({
         seriesId: selectedSeriesId,
-        seriesTitle: currentSeries?.title || 'Série Gbadoo',
+        seriesTitle: currentSeries?.title || 'Série Yonywood',
         referentName: currentUser.name,
         referentAvatar: currentUser.avatarUrl,
         recommendedPersonName: candidateName.trim(),
@@ -123,7 +123,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
                   Connexion requise pour coopter
                 </h4>
                 <p className="text-xs text-white/75 max-w-sm mx-auto leading-relaxed">
-                  Connectez-vous à votre compte Gbadoo pour enregistrer officiellement votre recommandation et activer votre filiation de 2 %.
+                  Connectez-vous à votre compte Yonywood pour enregistrer officiellement votre recommandation et activer votre filiation de 2 %.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2 pt-2">
@@ -154,7 +154,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
                   Recommandation enregistrée
                 </h4>
                 <p className="text-xs text-white/80 max-w-sm mx-auto leading-relaxed">
-                  Votre proposition d'intégrer <strong className="text-white">{candidateName}</strong> à la série <strong className="text-[#FFE7A3]">{currentSeries?.title || 'Gbadoo'}</strong> a été transmise aux responsables éditoriaux.
+                  Votre proposition d'intégrer <strong className="text-white">{candidateName}</strong> à la série <strong className="text-[#FFE7A3]">{currentSeries?.title || 'Yonywood'}</strong> a été transmise aux responsables éditoriaux.
                 </p>
               </div>
 
@@ -164,7 +164,7 @@ export const CooptationModal: React.FC<CooptationModalProps> = ({
                   <span>Règle de filiation économique :</span>
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  Dès validation par l'équipe Gbadoo, vous bénéficierez d'une commission de filiation de 2 % sur toutes les transactions admissibles générées par ce membre dans cette série.
+                  Dès validation par l'équipe Yonywood, vous bénéficierez d'une commission de filiation de 2 % sur toutes les transactions admissibles générées par ce membre dans cette série.
                 </p>
               </div>
 

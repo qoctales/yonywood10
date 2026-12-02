@@ -40,7 +40,7 @@ const REPORT_REASONS = [
   {
     id: 'other',
     label: 'Autre préoccupation',
-    desc: 'Tout autre motif sérieux méritant un examen par l’équipe de veille Gbadoo.'
+    desc: 'Tout autre motif sérieux méritant un examen par l’équipe de veille Yonywood.'
   }
 ];
 
@@ -73,7 +73,7 @@ export const VideoReportModal: React.FC<VideoReportModalProps> = ({
         reason: selectedReason,
         reasonLabel: selectedReasonObj?.label || selectedReason,
         details: details.trim(),
-        reportedBy: currentUser?.name || 'Membre Gbadoo'
+        reportedBy: currentUser?.name || 'Membre Yonywood'
       });
       setSubmittedSuccess(true);
       setTimeout(() => {

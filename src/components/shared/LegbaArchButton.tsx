@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { NavSuivantIcon } from '../YonywoodBrandIcons';
+import { AnimatedClapperValidateIcon } from '../YonywoodBrandIcons';
 
 export function playLegbaKnock(): void {
   // Son désactivé
@@ -119,7 +119,12 @@ export const LegbaArchButton: React.FC<LegbaArchButtonProps> = ({
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {isOn ? 'Choix validé' : ''}
       </span>
-      <NavSuivantIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={2.1} title="Valider" />
+      <AnimatedClapperValidateIcon
+        className="w-5 h-5 text-[#FBF8F4]"
+        strokeWidth={1.85}
+        isClapping={isOn}
+        title="Valider"
+      />
     </button>
   );
 };

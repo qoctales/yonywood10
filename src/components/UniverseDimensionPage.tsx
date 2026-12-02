@@ -162,7 +162,7 @@ export const UniverseDimensionPage: React.FC<UniverseDimensionPageProps> = ({
     {
       id: 'prod-3',
       title: 'Hors-Série : Les Voix de l’Eau et du Feu',
-      seriesTitle: 'Constellation Gbadoo',
+      seriesTitle: 'Constellation Yonywood',
       role: 'Contribution patrimoniale',
       episodeQuestion: '« Ce que les aïeux murmurent dans la matière »',
       summary: 'Table ronde et performance immersive enregistrée lors de la rencontre de Porto-Novo avec les maîtres teinturiers et les apprentis de la lagune.',
@@ -281,7 +281,7 @@ export const UniverseDimensionPage: React.FC<UniverseDimensionPageProps> = ({
       id: 'parc-3',
       year: '2018 — Présent',
       title: 'Chapitre 3 : La liberté créative et l’accueil de la relève',
-      location: 'International & Gbadoo',
+      location: 'International & Yonywood',
       role: 'Fondateur d’atelier & Mentor',
       quote: '« On ne garde un savoir que lorsqu’on le donne à quelqu’un qui ira plus loin que nous. »',
       description: 'Comment l’entrée sur la plateforme et la rencontre avec son alter ego ont déclenché l’ouverture de l’Atelier Solidaire pour la jeunesse déscolarisée.',

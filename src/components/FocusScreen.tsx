@@ -17,6 +17,10 @@ import { celestialAudio } from '../utils/celestialAudio';
 import { episodeVoiceReader } from '../utils/episodeVoiceReader';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
+import { FourCriteriaEvalPanel } from './game/FourCriteriaEvalPanel';
+import { useActiveVideoWatch } from '../hooks/useActiveVideoWatch';
+import { fetchUserEvaluationsBatch } from '../services/gameApi';
+import { useAuth } from '../services/authContext';
 
 interface FocusScreenProps {
   onNavigate?: (screen: ViewScreen) => void;
@@ -61,11 +65,42 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
     currentFocus.videos[currentVideoIndex % Math.max(1, currentFocus.videos.length)] ||
     currentFocus.videos[0];
 
+  const { isAuthenticated } = useAuth();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [videoProgress, setVideoProgress] = useState<number>(0);
   const [isQuestionOpen, setIsQuestionOpen] = useState<boolean>(false);
+  const [isEvalOpen, setIsEvalOpen] = useState<boolean>(false);
+  const [userEvalScores, setUserEvalScores] = useState<Record<string, number>>({});
+
+  const activeWatch = useActiveVideoWatch({
+    videoId: isTopicOpened ? currentVideo?.id : undefined,
+    seriesId: currentFocus.id,
+    family: 'FOCUS',
+    videoRef,
+    isPlaying: isTopicOpened && isPlaying
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated || !isTopicOpened || !currentVideo?.id) return;
+    let cancelled = false;
+    void fetchUserEvaluationsBatch([currentVideo.id])
+      .then((map) => {
+        if (cancelled) return;
+        const entry = map[currentVideo.id];
+        if (entry) {
+          setUserEvalScores((prev) => ({
+            ...prev,
+            [currentVideo.id]: Math.round(entry.meanScore)
+          }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isTopicOpened, currentVideo?.id]);
 
   // Swipe vertical (navigation entre vidéos dans un Focus, identique à Duocumentaires)
   const touchStartPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -549,6 +584,13 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
                 }}
                 isMuted={isMuted}
                 onToggleMute={() => setIsMuted((prev) => !prev)}
+                resonanceScore={userEvalScores[currentVideo.id] ?? null}
+                canEvaluateVideo={activeWatch.canEvaluate}
+                watchRatio={activeWatch.ratio}
+                onOpenResonance={() => {
+                  setIsPlaying(false);
+                  setIsEvalOpen(true);
+                }}
                 questionText={activeFocusQuestion?.question || currentFocus.question}
                 onOpenQuestionModal={() => {
                   setIsQuestionOpen((prev) => !prev);
@@ -688,6 +730,24 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
           </>
         )}
       </CardWidthModal>
+
+      <FourCriteriaEvalPanel
+        isOpen={isEvalOpen}
+        onClose={() => setIsEvalOpen(false)}
+        videoId={currentVideo.id}
+        seriesId={currentFocus.id}
+        family="FOCUS"
+        storyTitle={`${currentVideo.authorName} — ${currentFocus.titre}`}
+        posterUrl={currentVideo.posterUrl || currentVideo.authorAvatar || currentFocus.posterUrl}
+        canEvaluate={activeWatch.canEvaluate}
+        watchRatio={activeWatch.ratio}
+        onEvaluated={(res) => {
+          setUserEvalScores((prev) => ({
+            ...prev,
+            [res.videoId]: Math.round(res.meanScore)
+          }));
+        }}
+      />
     </div>
   );
 };

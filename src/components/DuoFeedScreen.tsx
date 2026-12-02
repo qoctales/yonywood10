@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
+  Award,
   X, 
   Film,
   Volume2,
@@ -14,33 +15,27 @@ import { ResonanceFaceToFaceCard } from './ResonanceFaceToFaceCard';
 import { VideoCardShareModal } from './VideoCardShareModal';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
 import { StoriesStudioCoverflow } from './StoriesStudioCoverflow';
+import { FourCriteriaEvalPanel } from './game/FourCriteriaEvalPanel';
+import { useActiveVideoWatch } from '../hooks/useActiveVideoWatch';
+import { fetchUserEvaluationsBatch } from '../services/gameApi';
+import { useAuth } from '../services/authContext';
 import {
   ProfileSoloIcon,
   TvPlayerIcon,
   RoundedSwipeArrowsIcon,
-  DirectorChairIcon,
+  FilmReelIcon,
   NavRetourIcon,
   NavSuivantIcon
 } from './YonywoodBrandIcons';
 import { ShareIcon } from './ShareIcon';
 import { getBlockedVideoIds } from '../utils/blockedContent';
-import {
-  getDuoWatchProgress,
-  updateDuoWatchProgress,
-  USER_PREFERENCES_UPDATED_EVENT,
-  type DuoWatchProgressMap
-} from '../utils/userPreferencesService';
+import { USER_PREFERENCES_UPDATED_EVENT } from '../utils/userPreferencesService';
 import { formatFirstLetterOnly } from '../utils/textFormatters';
 import { resolveCanonicalSeriesId, resolveSeriesById, isHiddenLegacySeriesId } from '../data/seriesRegistry';
 import { STAGE_CARD_DIMENSIONS_CLASS, STAGE_PERSPECTIVE, STAGE_CENTER_TRANSLATE_Z } from '../config/cardLayout';
 import { SHOW_CAROUSEL_ARROWS } from '../config/flags';
 
 const SHOW_TOP_STORIES_BANNER = false;
-const MIN_EVAL_WATCH_SECONDS = 5;
-
-function loadDuoWatchProgress(): DuoWatchProgressMap {
-  return getDuoWatchProgress();
-}
 
 interface DuoFeedScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -76,15 +71,14 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  const { isAuthenticated } = useAuth();
+
   // Modales
   const [showQuestionModal, setShowQuestionModal] = useState(false);
   const [isCreditsModalOpen, setIsCreditsModalOpen] = useState(false);
   const [shareModalItem, setShareModalItem] = useState<{ title: string; id: string } | null>(null);
-
-  // Suivi du temps de visionnage réel par vidéo (A et B) pour autoriser l'évaluation (>= 60 s chacune)
-  const [watchProgressByDuo, setWatchProgressByDuo] = useState<DuoWatchProgressMap>(() => loadDuoWatchProgress());
-  const watchProgressRef = useRef<DuoWatchProgressMap>(watchProgressByDuo);
-  watchProgressRef.current = watchProgressByDuo;
+  const [evalTarget, setEvalTarget] = useState<{ videoId: string; title: string; posterUrl?: string } | null>(null);
+  const [userEvalScores, setUserEvalScores] = useState<Record<string, number>>({});
 
   // Vidéos bloquées
   const [blockedIds, setBlockedIds] = useState<string[]>(() => getBlockedVideoIds());
@@ -116,12 +110,6 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
     const handleBlocked = () => setBlockedIds(getBlockedVideoIds());
     const handlePrefsUpdated = () => {
       setBlockedIds(getBlockedVideoIds());
-      const remoteProgress = getDuoWatchProgress();
-      setWatchProgressByDuo((prev) => {
-        const merged = { ...prev, ...remoteProgress };
-        watchProgressRef.current = merged;
-        return merged;
-      });
     };
     window.addEventListener('yonywood_video_blocked', handleBlocked);
     window.addEventListener(USER_PREFERENCES_UPDATED_EVENT, handlePrefsUpdated);
@@ -330,8 +318,49 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isStoryViewerOpen, showQuestionModal, shareModalItem]);
 
-  // Synchronisation du curseur de progression et cumul du temps regardé réel (A et B)
-  const activeDuoId = currentItem?.type === 'duo' ? currentItem.data.id : undefined;
+  // Synchronisation du curseur de progression et suivi serveur de visionnage actif (80 % sur A puis B)
+  const activeDuoData = currentItem?.type === 'duo' ? currentItem.data : undefined;
+  const activeSideVideoId =
+    activeDuoData && slideIndex === 0
+      ? activeDuoData.protagonistA?.id
+      : activeDuoData && slideIndex === 2
+        ? activeDuoData.protagonistB?.id
+        : undefined;
+  const activeSeriesCanonicalId = activeDuoData
+    ? resolveCanonicalSeriesId(activeDuoData.documentaryId) || activeDuoData.documentaryId
+    : undefined;
+
+  const activeWatch = useActiveVideoWatch({
+    videoId: activeSideVideoId,
+    seriesId: activeSeriesCanonicalId,
+    family: 'DUO',
+    videoRef,
+    isPlaying: isPlaying && (slideIndex === 0 || slideIndex === 2)
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated || !activeDuoData) return;
+    const ids = [activeDuoData.protagonistA?.id, activeDuoData.protagonistB?.id].filter(
+      (id): id is string => Boolean(id)
+    );
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void fetchUserEvaluationsBatch(ids)
+      .then((map) => {
+        if (cancelled) return;
+        setUserEvalScores((prev) => {
+          const next = { ...prev };
+          for (const [vid, dto] of Object.entries(map)) {
+            next[vid] = Math.round(dto.meanScore);
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, activeDuoData?.id]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -339,52 +368,18 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
       return;
     }
 
-    let lastTickMs = Date.now();
-    let lastSavedMs = Date.now();
-
     const interval = setInterval(() => {
-      const now = Date.now();
       const vid = videoRef.current;
-
       if (vid && vid.duration) {
         const pct = (vid.currentTime / vid.duration) * 100;
         setVideoProgress(pct);
       }
-
-      const isActivelyPlaying =
-        Boolean(vid) &&
-        !vid!.paused &&
-        !vid!.ended &&
-        vid!.readyState >= 2;
-
-      if (activeDuoId && (slideIndex === 0 || slideIndex === 2) && isActivelyPlaying) {
-        const deltaSec = Math.min(0.5, Math.max(0, (now - lastTickMs) / 1000));
-        if (deltaSec > 0) {
-          const sideKey = slideIndex === 0 ? 'a' : 'b';
-          setWatchProgressByDuo((prev) => {
-            const current = prev[activeDuoId] || { a: 0, b: 0 };
-            const updatedEntry = {
-              ...current,
-              [sideKey]: current[sideKey] + deltaSec,
-            };
-            const next = { ...prev, [activeDuoId]: updatedEntry };
-            watchProgressRef.current = next;
-            if (now - lastSavedMs >= 5000) {
-              lastSavedMs = now;
-              updateDuoWatchProgress(next, true);
-            }
-            return next;
-          });
-        }
-      }
-      lastTickMs = now;
     }, 200);
 
     return () => {
       clearInterval(interval);
-      updateDuoWatchProgress(watchProgressRef.current, true);
     };
-  }, [isPlaying, activeDuoId, slideIndex]);
+  }, [isPlaying, activeDuoData?.id, slideIndex]);
 
   // Touch Swipe avec retour visuel immédiat (drag)
   const handleCardTouchStart = (e: React.TouchEvent) => {
@@ -728,35 +723,26 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                     }`}
                   >
                     {idx === 1 ? (
-                      /* VOLET 2 : LA CARTE D'ÉVALUATION ET DE RÉSONANCE AU CENTRE DU TRIPTYQUE */
-                      (() => {
-                        const duoWatch = watchProgressByDuo[currentDuo.id] || { a: 0, b: 0 };
-                        const canEvaluate =
-                          duoWatch.a >= MIN_EVAL_WATCH_SECONDS &&
-                          duoWatch.b >= MIN_EVAL_WATCH_SECONDS;
-
-                        return (
-                          <ResonanceFaceToFaceCard
-                            protagonistA={pA}
-                            protagonistB={pB}
-                            seriesTitle={rawSeriesTitle}
-                            duoQuestion={duoQuestion}
-                            duoId={currentDuo.id}
-                            isActive={isCenter}
-                            canEvaluate={canEvaluate}
-                            onNavigateToSlide={goToSlide}
-                            onNavigateToPortrait={(id) =>
-                              onNavigate({
-                                type: 'profile',
-                                protagonistId: id,
-                                returnToDuoId: currentDuo.id,
-                                returnToDuoIndex: safeIndex,
-                                returnToDocId: currentDuo.documentaryId,
-                              })
-                            }
-                          />
-                        );
-                      })()
+                      /* VOLET 2 : CARTE CENTRALE THÈME & MOYENNES DU PUBLIC EN LECTURE SEULE */
+                      <ResonanceFaceToFaceCard
+                        protagonistA={pA}
+                        protagonistB={pB}
+                        seriesTitle={rawSeriesTitle}
+                        seriesId={canonicalDocId || currentDuo.documentaryId}
+                        duoQuestion={duoQuestion}
+                        duoId={currentDuo.id}
+                        isActive={isCenter}
+                        onNavigateToSlide={goToSlide}
+                        onNavigateToPortrait={(id) =>
+                          onNavigate({
+                            type: 'profile',
+                            protagonistId: id,
+                            returnToDuoId: currentDuo.id,
+                            returnToDuoIndex: safeIndex,
+                            returnToDocId: currentDuo.documentaryId,
+                          })
+                        }
+                      />
                     ) : (
                       /* VOLET 1 (idx === 0, A) OU VOLET 3 (idx === 2, B) : CARTES VIDÉO DES PROTAGONISTES */
                       (() => {
@@ -823,7 +809,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                               <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A09]/80 via-transparent to-[#0C0A09]/26 pointer-events-none" />
                             </div>
 
-                            {/* COLONNE D'ACTIONS LATÉRALE DROITE (MUTE, PROTAGONISTE MIROIR, PORTRAIT, GÉNÉRIQUE, PARTAGE) */}
+                            {/* COLONNE D'ACTIONS LATÉRALE DROITE (MUTE, PROTAGONISTE MIROIR, ÉVALUER, PORTRAIT, GÉNÉRIQUE, PARTAGE) */}
                             <div className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2.5 pointer-events-auto">
                               {/* 1. Mute toggle si vidéo en lecture */}
                               {isThisVideoPlaying && (
@@ -865,6 +851,38 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                 />
                               </button>
 
+                              {/* 2b. Évaluer cette vidéo (A puis B séparément) */}
+                              {(() => {
+                                const isEvaluated = userEvalScores[protagonist.id] !== undefined;
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setIsPlaying(false);
+                                      setEvalTarget({
+                                        videoId: protagonist.id,
+                                        title: `${pFirstName} — ${rawSeriesTitle}`,
+                                        posterUrl: protagonist.photoUrl
+                                      });
+                                    }}
+                                    className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95 ${
+                                      isEvaluated
+                                        ? 'bg-[#9C432A] border-[#9C432A] text-[#FBF8F4]'
+                                        : 'bg-[#2A1A14]/85 backdrop-blur-sm border-[#FFE7A3]/60 text-[#FFE7A3] hover:bg-[#9C432A] hover:text-white'
+                                    }`}
+                                    title={
+                                      isEvaluated
+                                        ? `Mon évaluation : ${userEvalScores[protagonist.id]}/100`
+                                        : `Évaluer cette histoire (${pFirstName})`
+                                    }
+                                    aria-label={`Évaluer ${pFirstName}`}
+                                  >
+                                    <Award className="w-4.5 h-4.5 text-current" strokeWidth={1.85} />
+                                  </button>
+                                );
+                              })()}
+
                               {/* 3. Icône Portrait Solo */}
                               <button
                                 type="button"
@@ -884,7 +902,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                 <ProfileSoloIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} />
                               </button>
 
-                              {/* 4. Générique (Fauteuil de réalisateur) sous le profil, au-dessus du partage */}
+                              {/* 4. Générique (Bobine de film) sous le profil, au-dessus du partage */}
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -895,7 +913,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
                                 title="Générique"
                                 aria-label="Générique"
                               >
-                                <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} title="Générique" />
+                                <FilmReelIcon className="w-5 h-5 text-[#FBF8F4] group-hover:scale-110 transition-transform" strokeWidth={1.85} title="Générique" />
                               </button>
 
                               {/* 5. Icône Partage */}
@@ -1025,6 +1043,27 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
           onClose={() => setShareModalItem(null)}
           videoTitle={shareModalItem.title}
           videoId={shareModalItem.id}
+        />
+      )}
+
+      {/* Évaluation séparée à 4 curseurs (vidéo A puis vidéo B) */}
+      {evalTarget && currentDuo && (
+        <FourCriteriaEvalPanel
+          isOpen={Boolean(evalTarget)}
+          onClose={() => setEvalTarget(null)}
+          videoId={evalTarget.videoId}
+          seriesId={canonicalDocId || currentDuo.documentaryId}
+          family="DUO"
+          storyTitle={evalTarget.title}
+          posterUrl={evalTarget.posterUrl}
+          canEvaluate={Boolean(activeWatch.progressByVideo[evalTarget.videoId]?.canEvaluate)}
+          watchRatio={activeWatch.progressByVideo[evalTarget.videoId]?.ratio ?? 0}
+          onEvaluated={(res) => {
+            setUserEvalScores((prev) => ({
+              ...prev,
+              [res.videoId]: Math.round(res.meanScore)
+            }));
+          }}
         />
       )}
 

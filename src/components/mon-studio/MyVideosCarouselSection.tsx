@@ -12,7 +12,8 @@ import {
   VolumeX,
   ArrowRight,
   AlertCircle,
-  Loader2
+  Loader2,
+  BarChart3
 } from 'lucide-react';
 import { UserAccount, UserVideoSubmission } from '../../types';
 import {
@@ -27,12 +28,14 @@ import {
   captureVideoThumbnailDataUrl,
   saveCanvasCoverImage
 } from '../../utils/userVideoService';
-import { TvPlayerIcon, DirectorChairIcon, NavRetourIcon } from '../YonywoodBrandIcons';
+import { TvPlayerIcon, FilmReelIcon, NavRetourIcon } from '../YonywoodBrandIcons';
 import { StageCarousel3D } from '../shared/StageCarousel3D';
 import { StageBreadcrumb } from '../shared/StageBreadcrumb';
 import { CardWidthModal } from '../shared/CardWidthModal';
 import { SequenceCreditsModal } from '../SequenceCreditsModal';
 import { CollaboratorMentionInput, TaggedCollaborator } from '../shared/CollaboratorMentionInput';
+import { StoryStatsPanel } from '../game/StoryStatsPanel';
+import { registerValidatedStoryServer } from '../../services/gameApi';
 
 interface MyVideosCarouselSectionProps {
   profile: UserAccount;
@@ -109,6 +112,7 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
   const [titleDraft, setTitleDraft] = useState<string>('');
   const [deleteConfirmVideo, setDeleteConfirmVideo] = useState<UserVideoSubmission | null>(null);
   const [creditsModalVideo, setCreditsModalVideo] = useState<UserVideoSubmission | null>(null);
+  const [statsModalVideo, setStatsModalVideo] = useState<UserVideoSubmission | null>(null);
 
   // Modale d'ajout rapide avec étape de rattachement de catégorie
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -148,7 +152,7 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
   const [isSavingCover, setIsSavingCover] = useState<boolean>(false);
 
   const anyModalOpen = Boolean(
-    coverModalVideo || titleModalVideo || deleteConfirmVideo || addModalOpen
+    coverModalVideo || titleModalVideo || deleteConfirmVideo || addModalOpen || statsModalVideo
   );
 
   const openCoverModal = (video: UserVideoSubmission) => {
@@ -464,6 +468,18 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
         return;
       }
 
+      if (profile.id && !profile.id.startsWith('usr-guest')) {
+        void registerValidatedStoryServer({
+          videoId: result.submission.id,
+          seriesId: selectedCategory,
+          family: 'PORTRAIT',
+          authorUserId: profile.id,
+          title: result.submission.title,
+          collaboratorsConsented: true,
+          isValidated: true
+        }).catch(() => {});
+      }
+
       onRefreshVideos();
       setAddModalOpen(false);
       setNewVideoFile(null);
@@ -672,13 +688,34 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
                         setCurrentIndex(idx);
                         return;
                       }
+                      setStatsModalVideo(video);
+                    }}
+                    className="group/action relative w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
+                    title="Statistiques"
+                    aria-label="Statistiques privées"
+                  >
+                    <BarChart3 className="w-4 h-4 text-[#E8C97A]" strokeWidth={1.9} />
+                    <span className="pointer-events-none opacity-0 translate-x-1 group-hover/action:opacity-100 group-hover/action:translate-x-0 group-focus-visible/action:opacity-100 group-focus-visible/action:translate-x-0 transition-all duration-150 absolute right-full mr-2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#2A1A14]/90 backdrop-blur-sm border border-[#FBF8F4]/20 text-[10px] font-medium tracking-wide text-[#FBF8F4] shadow-lg">
+                      Statistiques
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (!isCenter) {
+                        setCurrentIndex(idx);
+                        return;
+                      }
                       setCreditsModalVideo(video);
                     }}
                     className="group/action relative w-8.5 h-8.5 rounded-xl bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95"
                     title="Générique"
                     aria-label="Générique"
                   >
-                    <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+                    <FilmReelIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
                     <span className="pointer-events-none opacity-0 translate-x-1 group-hover/action:opacity-100 group-hover/action:translate-x-0 group-focus-visible/action:opacity-100 group-focus-visible/action:translate-x-0 transition-all duration-150 absolute right-full mr-2 whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#2A1A14]/90 backdrop-blur-sm border border-[#FBF8F4]/20 text-[10px] font-medium tracking-wide text-[#FBF8F4] shadow-lg">
                       Générique
                     </span>
@@ -1338,6 +1375,13 @@ export const MyVideosCarouselSection: React.FC<MyVideosCarouselSectionProps> = (
           },
           postProduction: []
         }}
+      />
+
+      <StoryStatsPanel
+        isOpen={Boolean(statsModalVideo)}
+        videoId={statsModalVideo?.id || null}
+        videoTitle={statsModalVideo?.title}
+        onClose={() => setStatsModalVideo(null)}
       />
     </div>
   );

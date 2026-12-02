@@ -587,8 +587,9 @@ export const DirectorChairIcon: React.FC<StudioChairIconProps> = ({
   className = 'w-5 h-5',
   strokeWidth = 1.85,
   isActive,
-  title = 'Générique'
+  title = 'Productions'
 }) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
   return (
     <svg 
       viewBox="0 0 24 24" 
@@ -601,8 +602,16 @@ export const DirectorChairIcon: React.FC<StudioChairIconProps> = ({
       aria-hidden="true"
     >
       <title>{title}</title>
-      {/* Dossier supérieur plein en traits arrondis (grille 24px, trait >= 1.75) */}
-      <rect x="5" y="3.5" width="14" height="4.5" rx="1.2" fill="currentColor" />
+      {/* Dossier supérieur en traits arrondis : contour uniquement en mode inactif, plein blanc en mode actif */}
+      <rect
+        x="5"
+        y="3.5"
+        width="14"
+        height="4.5"
+        rx="1.2"
+        fill={isActive === true ? 'currentColor' : 'none'}
+        stroke={accentColor}
+      />
       {/* Structure et piétement ciseau en X */}
       <path d="M 6.5 8 L 6.5 14 M 17.5 8 L 17.5 14 M 4.5 14 L 19.5 14 M 7 14 L 17.5 21 M 17 14 L 6.5 21" />
     </svg>
@@ -688,44 +697,124 @@ export const ActionClapperboardIcon: React.FC<ActionClapperProps> = ({
   );
 };
 
+/**
+ * StudioCameraIcon:
+ * Symbole officiel « Studio » de la barre de navigation :
+ * Caméra cinéma épurée à boîtier arrondi doté de deux traits verticaux intérieurs
+ * et d'un objectif trapézoïdal vers la droite. En mode actif, la caméra s'incline
+ * vers le haut et son objectif s'illumine en blanc sur la capsule terracotta.
+ */
+export const StudioCameraIcon: React.FC<ActionClapperProps> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.85,
+  isActive,
+  title = 'Studio'
+}) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <g transform={isActive === true ? 'rotate(-10 12 12)' : undefined}>
+        {/* Boîtier principal de la caméra */}
+        <rect x="2.75" y="5.75" width="12.5" height="12.5" rx="2.4" />
+        {/* Deux traits verticaux intérieurs */}
+        <line x1="7.2" y1="9.4" x2="7.2" y2="14.6" stroke={accentColor} />
+        <line x1="10.8" y1="9.4" x2="10.8" y2="14.6" stroke={accentColor} />
+        {/* Objectif trapézoïdal droit (plein en mode actif, contour au repos) */}
+        <path
+          d="M 15.25 9.6 L 20.6 7.1 A 0.75 0.75 0 0 1 21.6 7.8 V 16.2 A 0.75 0.75 0 0 1 20.6 16.9 L 15.25 14.4 Z"
+          fill={isActive === true ? 'currentColor' : 'none'}
+        />
+      </g>
+    </svg>
+  );
+};
+
+/**
+ * AnimatedClapperValidateIcon:
+ * Claquette de validation pour les cartes vidéo reprenant la silhouette carrée d'origine :
+ * bras supérieur entrouvert au repos qui claque vers le bas (« Action ! ») lors de la validation.
+ */
+export const AnimatedClapperValidateIcon: React.FC<IconProps & { isClapping?: boolean; title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.85,
+  isClapping = false,
+  title = 'Valider'
+}) => {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      {/* Bras de claquette supérieur articulé autour de la charnière (3, 11) */}
+      <g transform="translate(3 11)">
+        <g className={`legba-clap-arm ${isClapping ? 'clapping' : ''}`}>
+          <path d="M 17.2 -5 L 0 0 L -0.9 -2.4 A 2.2 2.2 0 0 1 0.4 -5.2 L 14.1 -10.2 A 2.2 2.2 0 0 1 16.9 -8.9 L 17.2 -8 Z" />
+          <path d="M 3.3 -5.7 L 6.4 -1.8" />
+          <path d="M 9.5 -7.6 L 12.6 -3.6" />
+        </g>
+      </g>
+      {/* Boîtier inférieur carré de la claquette */}
+      <path d="M 3 11 H 21 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 Z" />
+    </svg>
+  );
+};
+
 export const ActionClapperIcon = ActionClapperboardIcon;
 
 /**
  * FilmReelIcon:
- * Symbole « Héritage » : Bobine de film épurée et d'une clarté immédiate,
- * avec un grand cercle précis, son moyeu central, 4 perforations circulaires équilibrées
- * et bien visibles en petite taille (nord, est, sud, ouest), et une traîne horizontale
- * nette à la base symbolisant l'amorce de pellicule déroulée.
+ * Symbole « Générique / Bobine de film » épuré : trait fin, cercle extérieur,
+ * anneau central ajouré, 4 rayons cardinaux simples et amorce de pellicule en base.
  */
-export const FilmReelIcon: React.FC<IconProps> = ({ 
+export const FilmReelIcon: React.FC<IconProps & { title?: string }> = ({ 
   className = 'w-5 h-5',
-  strokeWidth = 1.75 
+  strokeWidth = 1.25,
+  title
 }) => {
+  const fineStroke = Math.min(Number(strokeWidth) || 1.25, 1.3);
   return (
     <svg 
       viewBox="0 0 24 24" 
       fill="none" 
       stroke="currentColor" 
-      strokeWidth={strokeWidth} 
+      strokeWidth={fineStroke} 
       strokeLinecap="round" 
       strokeLinejoin="round" 
       className={className}
       aria-hidden="true"
     >
-      {/* Grand cercle de la bobine de film (diamètre généreux pour lisibilité parfaite) */}
-      <circle cx="11" cy="10.5" r="8.5" />
+      {title && <title>{title}</title>}
+      {/* Cercle extérieur fin de la bobine */}
+      <circle cx="11.2" cy="11.5" r="7.8" />
       
-      {/* Moyeu / axe central */}
-      <circle cx="11" cy="10.5" r="1.5" fill="currentColor" stroke="none" />
+      {/* Anneau central creux */}
+      <circle cx="11.2" cy="11.5" r="2.2" />
       
-      {/* 4 perforations bien proportionnées et contrastées (4 points cardinaux) */}
-      <circle cx="11" cy="5.7" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="15.8" cy="10.5" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="11" cy="15.3" r="1.5" fill="currentColor" stroke="none" />
-      <circle cx="6.2" cy="10.5" r="1.5" fill="currentColor" stroke="none" />
+      {/* 4 rayons cardinaux simples (N, E, S, O) */}
+      <line x1="11.2" y1="7.2" x2="11.2" y2="5.6" />
+      <line x1="15.5" y1="11.5" x2="17.1" y2="11.5" />
+      <line x1="11.2" y1="15.8" x2="11.2" y2="17.4" />
+      <line x1="6.9" y1="11.5" x2="5.3" y2="11.5" />
       
-      {/* Traîne de pellicule horizontale et nette à la base */}
-      <line x1="10" y1="19" x2="21.5" y2="19" />
+      {/* Amorce horizontale tangente au bas de la bobine */}
+      <line x1="11.2" y1="19.3" x2="20.8" y2="19.3" />
     </svg>
   );
 };
@@ -1435,19 +1524,96 @@ export const SagasFilmFrameIcon: React.FC<IconProps & { isActive?: boolean; titl
       aria-hidden="true"
     >
       <title>{title}</title>
-      {/* Cadre extérieur de la pellicule */}
-      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.2" />
-      {/* Deux rails verticaux latéraux délimitant les deux fenêtres centrales */}
-      <line x1="7.4" y1="2.75" x2="7.4" y2="21.25" />
-      <line x1="16.6" y1="2.75" x2="16.6" y2="21.25" />
-      {/* Séparation médiane formant les deux compartiments verticaux */}
-      <line x1="7.4" y1="12" x2="16.6" y2="12" stroke={accentColor} />
-      {/* Traverses des perforations sur le rail gauche */}
-      <line x1="2.75" y1="8.8" x2="7.4" y2="8.8" />
-      <line x1="2.75" y1="15.2" x2="7.4" y2="15.2" />
-      {/* Traverses des perforations sur le rail droit */}
-      <line x1="16.6" y1="8.8" x2="21.25" y2="8.8" />
-      <line x1="16.6" y1="15.2" x2="21.25" y2="15.2" />
+      <g transform="rotate(90 12 12)">
+        {/* Cadre extérieur de la pellicule */}
+        <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="3.2" />
+        {/* Deux rails verticaux latéraux délimitant les deux fenêtres centrales */}
+        <line x1="7.4" y1="2.75" x2="7.4" y2="21.25" />
+        <line x1="16.6" y1="2.75" x2="16.6" y2="21.25" />
+        {/* Séparation médiane formant les deux compartiments */}
+        <line x1="7.4" y1="12" x2="16.6" y2="12" stroke={accentColor} />
+        {/* Traverses des perforations sur le rail gauche */}
+        <line x1="2.75" y1="8.8" x2="7.4" y2="8.8" />
+        <line x1="2.75" y1="15.2" x2="7.4" y2="15.2" />
+        {/* Traverses des perforations sur le rail droit */}
+        <line x1="16.6" y1="8.8" x2="21.25" y2="8.8" />
+        <line x1="16.6" y1="15.2" x2="21.25" y2="15.2" />
+      </g>
+    </svg>
+  );
+};
+
+/**
+ * MarcheHistoiresCowrieIcon:
+ * Icône officielle du 5e onglet « Marché des histoires » :
+ * Un coquillage cauri stylisé (symbole de valeur culturelle dans le jeu)
+ * traversé par sa fente caractéristique et une courbe ascendante discrète.
+ */
+export const MarcheHistoiresCowrieIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.75,
+  isActive,
+  title = 'Marché des histoires',
+}) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      {/* Coquille ovale du cauri */}
+      <ellipse cx="12" cy="12" rx="7.2" ry="9.2" />
+      {/* Fente centrale sinueuse du cauri en accent terracotta au repos */}
+      <path d="M 12 4.8 C 11.1 8.5, 12.9 15.5, 12 19.2" stroke={accentColor} />
+      {/* Petites stries transversales caractéristiques du cauri */}
+      <line x1="9.2" y1="9" x2="10.8" y2="9" stroke={accentColor} />
+      <line x1="9.0" y1="12" x2="10.7" y2="12" stroke={accentColor} />
+      <line x1="9.2" y1="15" x2="10.8" y2="15" stroke={accentColor} />
+      <line x1="13.2" y1="9" x2="14.8" y2="9" stroke={accentColor} />
+      <line x1="13.3" y1="12" x2="15.0" y2="12" stroke={accentColor} />
+      <line x1="13.2" y1="15" x2="14.8" y2="15" stroke={accentColor} />
+    </svg>
+  );
+};
+
+/**
+ * ProductionFilmReelIcon:
+ * Icône officielle du 5e onglet « Production » : bobine de cinéma épurée,
+ * cohérente avec ActionClapperboardIcon et SagasFilmFrameIcon.
+ */
+export const ProductionFilmReelIcon: React.FC<IconProps & { isActive?: boolean; title?: string }> = ({
+  className = 'w-5 h-5',
+  strokeWidth = 1.75,
+  isActive,
+  title = 'Production',
+}) => {
+  const accentColor = isActive === false ? '#9C432A' : 'currentColor';
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${isActive === true ? 'text-white' : ''} ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <title>{title}</title>
+      <circle cx="11" cy="10.5" r="8.25" />
+      <circle cx="11" cy="10.5" r="1.5" fill={accentColor} stroke="none" />
+      <circle cx="11" cy="5.8" r="1.45" fill={accentColor} stroke="none" />
+      <circle cx="15.7" cy="10.5" r="1.45" fill={accentColor} stroke="none" />
+      <circle cx="11" cy="15.2" r="1.45" fill={accentColor} stroke="none" />
+      <circle cx="6.3" cy="10.5" r="1.45" fill={accentColor} stroke="none" />
+      <line x1="10" y1="18.75" x2="21.5" y2="18.75" />
     </svg>
   );
 };

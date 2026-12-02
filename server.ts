@@ -10,6 +10,14 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { register as registerTsx } from 'tsx/esm/api';
 import { GoogleGenAI } from '@google/genai';
+import { openGameDatabase } from './server/gameDb';
+import { createGameRouter } from './server/gameRouter';
+import { runMonthlyRefills } from './server/gameAccountService';
+import { tickAllSeriesPrices } from './server/gamePricing';
+import { settleMatureEvaluations } from './server/gameEvaluationsService';
+import { recordDailyPortfolioSnapshots } from './server/gameLeaderboardsService';
+import { GAME_CONFIG } from './src/config/gameConfig';
+import { REQUIRE_AUTH } from './src/config/flags';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -129,6 +137,32 @@ app.use(express.urlencoded({ extended: true }));
 // =============================================
 // API ROUTES
 // =============================================
+
+const gameDb = openGameDatabase();
+const gameRouter = createGameRouter({ db: gameDb, allowGuestFallback: !REQUIRE_AUTH });
+app.use('/api/game', gameRouter);
+
+try {
+  runMonthlyRefills(gameDb, new Date());
+  settleMatureEvaluations(gameDb, new Date());
+  tickAllSeriesPrices(gameDb, new Date());
+  recordDailyPortfolioSnapshots(gameDb, new Date());
+} catch (err) {
+  console.warn('[Gbadoo] Erreur tâche périodique au démarrage:', err);
+}
+
+const gameCronTimer = setInterval(() => {
+  const now = new Date();
+  try {
+    runMonthlyRefills(gameDb, now);
+    settleMatureEvaluations(gameDb, now);
+    tickAllSeriesPrices(gameDb, now);
+    recordDailyPortfolioSnapshots(gameDb, now);
+  } catch (err) {
+    console.warn('[Gbadoo] Erreur tâche horaire planifiée:', err);
+  }
+}, GAME_CONFIG.PRICE_CRON_INTERVAL_MS);
+gameCronTimer.unref();
 
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -1350,83 +1384,17 @@ app.get('/api/explorer/topics/:category', async (req: Request, res: Response, ne
   }
 });
 
-// Coproduction
-app.post('/api/coproduction/pledge', (req: Request, res: Response) => {
-  const { seriesId, sharesCount, amount } = req.body;
-  const pledge = {
-    id: `pledge-${Date.now()}`,
-    seriesId,
-    sharesCount: Number(sharesCount) || 1,
-    amount: Number(amount) || 10,
-    createdAt: new Date().toISOString(),
-    status: 'confirmed',
-  };
-  inMemoryPledges.push(pledge);
-  res.status(201).json({ message: 'Coproduction confirmée avec succès', pledge });
+// Anciennes routes coproduction désactivées : utiliser /api/game/* (Marché des histoires en cauris fictifs)
+app.post('/api/coproduction/pledge', (_req: Request, res: Response) => {
+  res.status(410).json({ error: 'Flux remplacé par le Marché des histoires en cauris (/api/game/orders).' });
 });
 
 app.get('/api/coproduction/portfolio', (_req: Request, res: Response) => {
-  const totalShares = inMemoryPledges.reduce((sum, p) => sum + p.sharesCount, 0);
-  const totalAmount = inMemoryPledges.reduce((sum, p) => sum + p.amount, 0);
-  res.json({
-    pledges: inMemoryPledges,
-    summary: {
-      totalShares,
-      totalAmount,
-      seriesCount: new Set(inMemoryPledges.map((p) => p.seriesId)).size,
-    },
-  });
+  res.status(410).json({ error: 'Flux remplacé par /api/game/me et /api/game/portfolio.' });
 });
 
-app.get('/api/coproduction/simulation', async (req: Request, res: Response, next) => {
-  try {
-    await ensureDataLoaded();
-    const { seriesId, sharesCount = '10' } = req.query;
-    const shares = parseInt(sharesCount as string, 10) || 10;
-    const PRICE_PER_SHARE = 10;
-    const investedAmount = shares * PRICE_PER_SHARE;
-
-    const scenarios = [
-      {
-        label: 'Scénario conservateur',
-        viewerCount: 100000,
-        revenuePerViewer: 0.05,
-        projectedRevenue: 5000,
-        yourShare: (shares / 1000) * 5000,
-        roi: (((shares / 1000) * 5000 - investedAmount) / investedAmount) * 100,
-      },
-      {
-        label: 'Scénario modéré',
-        viewerCount: 500000,
-        revenuePerViewer: 0.08,
-        projectedRevenue: 40000,
-        yourShare: (shares / 1000) * 40000,
-        roi: (((shares / 1000) * 40000 - investedAmount) / investedAmount) * 100,
-      },
-      {
-        label: 'Scénario optimiste',
-        viewerCount: 2000000,
-        revenuePerViewer: 0.12,
-        projectedRevenue: 240000,
-        yourShare: (shares / 1000) * 240000,
-        roi: (((shares / 1000) * 240000 - investedAmount) / investedAmount) * 100,
-      },
-    ];
-
-    const resolvedSeriesId =
-      typeof seriesId === 'string' ? resolveCanonicalSeriesIdFn(seriesId) || seriesId : undefined;
-    const series = resolvedSeriesId ? DOCUMENTARIES.find((d) => d.id === resolvedSeriesId) : undefined;
-
-    res.json({
-      sharesCount: shares,
-      pricePerShare: PRICE_PER_SHARE,
-      investedAmount,
-      series: series ? { id: series.id, title: series.title } : null,
-      scenarios,
-    });
-  } catch (err) {
-    next(err);
-  }
+app.get('/api/coproduction/simulation', (_req: Request, res: Response) => {
+  res.status(410).json({ error: 'Simulation financière supprimée : jeu en cauris fictifs sans valeur réelle.' });
 });
 
 // Messaging

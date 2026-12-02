@@ -19,6 +19,7 @@ import { UnifiedVideoCardOverlay } from '../UnifiedVideoCardOverlay';
 import { ViewScreen } from '../../types';
 import { SHOW_CAROUSEL_ARROWS } from '../../config/flags';
 import { getStoryEvaluation, EVALUATIONS_UPDATED_EVENT } from '../../utils/evaluationService';
+import { useActiveVideoWatch } from '../../hooks/useActiveVideoWatch';
 
 interface DirectSwipePersonViewProps {
   profiles: MatrixProfile[];
@@ -51,6 +52,15 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
   const safeProfiles = profiles.length > 0 ? profiles : [];
   const currentPerson = safeProfiles[currentIndex] || null;
 
+  const activeStoryId = currentPerson ? `story-${currentPerson.id}` : undefined;
+  const activeWatch = useActiveVideoWatch({
+    videoId: activeStoryId,
+    seriesId: currentPerson?.doorId || 'portrait',
+    family: 'PORTRAIT',
+    videoRef,
+    isPlaying
+  });
+
   // Réinitialiser la lecture et les popups lors du changement de personne
   useEffect(() => {
     setIsPlaying(false);
@@ -60,30 +70,15 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
     setIsResonanceModalOpen(false);
     setSwipeOffset(0);
 
-    if (!currentPerson) return;
-    const storyId = `story-${currentPerson.id}`;
+    if (!activeStoryId) return;
     const loadResonance = () => {
-      const remote = getStoryEvaluation(storyId);
-      if (remote) {
-        setResonancePct(remote.percentage);
-        return;
-      }
-      try {
-        const stored = localStorage.getItem(`yonywood_resonance_${storyId}`);
-        if (stored) {
-          const val = parseInt(stored, 10);
-          setResonancePct(isNaN(val) ? null : val);
-        } else {
-          setResonancePct(null);
-        }
-      } catch {
-        setResonancePct(null);
-      }
+      const remote = getStoryEvaluation(activeStoryId);
+      setResonancePct(remote ? remote.percentage : null);
     };
     loadResonance();
     window.addEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
     return () => window.removeEventListener(EVALUATIONS_UPDATED_EVENT, loadResonance);
-  }, [currentIndex, currentPerson]);
+  }, [currentIndex, activeStoryId]);
 
   // Synchronisation du son
   useEffect(() => {
@@ -306,9 +301,14 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
             onToggleMute={toggleMute}
             isCastingPage={true}
             resonanceScore={resonancePct}
-            onOpenResonance={() => setIsResonanceModalOpen(true)}
-            showCastingScore={true}
-            castingScore={resonancePct || 91}
+            canEvaluateVideo={activeWatch.canEvaluate}
+            watchRatio={activeWatch.ratio}
+            onOpenResonance={() => {
+              setIsPlaying(false);
+              setIsResonanceModalOpen(true);
+            }}
+            showCastingScore={resonancePct !== null}
+            castingScore={resonancePct}
             questionText={currentPerson.question || currentPerson.centralQuestion || currentPerson.invitationStory || "Quelle mémoire choisissons-nous de transmettre aux générations qui viennent ?"}
             factText={currentPerson.quote || currentPerson.teaserPitch || "Passeur d'un savoir vivant transmis à sa communauté."}
             onOpenProfile={() => {
@@ -323,14 +323,18 @@ export const DirectSwipePersonView: React.FC<DirectSwipePersonViewProps> = ({
             }}
           />
 
-          {/* Modal d'évaluation de la résonance confinée dans la carte vidéo */}
+          {/* Modal d'évaluation 4 critères confinée dans la carte vidéo */}
           <ResonanceModal
             isOpen={isResonanceModalOpen}
             onClose={() => setIsResonanceModalOpen(false)}
             storyId={`story-${currentPerson.id}`}
-            topicId={currentPerson.doorId || 'exploration-matrice'}
+            topicId={currentPerson.doorId || 'portrait'}
+            seriesId={currentPerson.doorId || 'portrait'}
+            family="PORTRAIT"
             personName={currentPerson.name}
-            initialPercentage={resonancePct}
+            posterUrl={currentPerson.photoUrl}
+            canEvaluate={activeWatch.canEvaluate}
+            watchRatio={activeWatch.ratio}
             onRatingSubmitted={(pct) => setResonancePct(pct)}
           />
         </div>

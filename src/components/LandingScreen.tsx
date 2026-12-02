@@ -13,7 +13,7 @@ import {
   PortraitsViseurIcon,
   ProfileSoloIcon,
   LumiereSunDotsIcon,
-  ActionClapperboardIcon
+  StudioCameraIcon
 } from './YonywoodBrandIcons';
 import { DemoStudioSection } from './landing/DemoStudioSection';
 import { DemoHeritagesSection } from './landing/DemoHeritagesSection';
@@ -45,12 +45,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
   };
 
   const navItems: { id: DemoTabId; label: string; icon: any; screenId: string }[] = [
-    { id: 'studio', label: 'Studio', icon: ActionClapperboardIcon, screenId: 'menu-demo-studio' },
+    { id: 'studio', label: 'Studio', icon: StudioCameraIcon, screenId: 'menu-demo-studio' },
     { id: 'duos', label: 'Miroir', icon: DuocumentairesTvIcon, screenId: 'menu-demo-duo' },
     { id: 'heritages', label: 'Casting', icon: Film, screenId: 'menu-demo-heritage' },
     { id: 'entreprise', label: 'Lumière', icon: LumiereSunDotsIcon, screenId: 'menu-demo-lumiere' },
     { id: 'profil', label: 'Portrait', icon: ProfileSoloIcon, screenId: 'menu-demo-portrait' },
-    { id: 'productions', label: 'Coproductions', icon: ActionClapperboardIcon, screenId: 'menu-demo-production' },
+    { id: 'productions', label: 'Coproductions', icon: StudioCameraIcon, screenId: 'menu-demo-production' },
   ];
 
   return (
@@ -70,13 +70,13 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
       <header className="sticky top-0 z-40 w-full bg-white/95 border-b border-stone-200">
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
           
-          {/* Gauche : Logo officiel Gbadoo */}
+          {/* Gauche : Logo officiel Yonywood */}
           <div className="flex items-center gap-3">
             <img 
-              src="/Logo_Gbadoo.svg?v=20261130" 
-              alt="Gbadoo" 
-              width={467}
-              height={142}
+              src="/YonyWood_logo_final.svg?v=20261202" 
+              alt="Yonywood" 
+              width={404}
+              height={96}
               className="h-[18px] sm:h-[22px] md:h-6 w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
               onClick={() => setActiveDemoTab('studio')}
             loading="eager"
@@ -98,7 +98,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate({ type: 'participate' })}
                 className="px-3.5 sm:px-4.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold text-white bg-[#A2482B] hover:bg-[#8A3B22] shadow-xs hover:shadow-sm transition-all cursor-pointer flex items-center justify-center active:scale-95 whitespace-nowrap hover:scale-105"
               >
-                <span>Co-construire Gbadoo</span>
+                <span>Co-construire Yonywood</span>
               </button>
             )}
           </div>

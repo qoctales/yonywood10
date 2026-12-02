@@ -14,7 +14,7 @@ import {
   ProduitsServicesIcon,
   ProjetsIcon,
   BesoinsHandsIcon,
-  DirectorChairIcon,
+  FilmReelIcon,
   NavRetourIcon
 } from './YonywoodBrandIcons';
 import { SequenceCreditsModal } from './SequenceCreditsModal';
@@ -171,12 +171,12 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         id: matchedPublicProfile.id,
         slug: matchedPublicProfile.id,
         name: matchedPublicProfile.name,
-        role: matchedPublicProfile.accountType === 'ORGANIZATION' ? 'Organisation membre' : 'Membre Gbadoo',
+        role: matchedPublicProfile.accountType === 'ORGANIZATION' ? 'Organisation membre' : 'Membre Yonywood',
         territory: matchedPublicProfile.territory || 'Cotonou',
         country: matchedPublicProfile.country || 'Bénin',
         photoUrl: matchedPublicProfile.avatarUrl || '/assets/duos/paroles-armel.jpg',
         teaserVideoUrl: '/sample.mp4',
-        bio: `Membre de la communauté Gbadoo à ${matchedPublicProfile.territory || 'Cotonou'}.`,
+        bio: `Membre de la communauté Yonywood à ${matchedPublicProfile.territory || 'Cotonou'}.`,
         stories: [],
         isFirestoreMember: true
       } as unknown as Protagonist & { isFirestoreMember?: boolean };
@@ -236,7 +236,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
           photoUrl: p.photoUrl,
           teaserVideoUrl: p.teaserVideoUrl || '/sample.mp4',
           quote: p.teaserPitch,
-          bio: p.teaserPitch ? p.teaserPitch.replace(/«|»/g, '').trim() : `Passeur de savoirs et créateur dans la transmission ${p.universeTag || 'Gbadoo'}.`,
+          bio: p.teaserPitch ? p.teaserPitch.replace(/«|»/g, '').trim() : `Passeur de savoirs et créateur dans la transmission ${p.universeTag || 'Yonywood'}.`,
           universeTag: p.universeTag,
           documentaryId: 'yonywood-explorer',
           stories: []
@@ -284,7 +284,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
   const [userFullName, setUserFullName] = useState<string>(() => {
     if (targetProtagonist) return targetProtagonist.name;
     if (effectiveOwner) return effectiveOwner.name;
-    return 'Membre Gbadoo';
+    return 'Membre Yonywood';
   });
   const [userTerritory, setUserTerritory] = useState<string>(() => {
     if (targetProtagonist) return `${targetProtagonist.territory}, ${targetProtagonist.country}`;
@@ -931,7 +931,7 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
         title="Générique"
         aria-label="Générique"
       >
-        <DirectorChairIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
+        <FilmReelIcon className="w-5 h-5 text-[#FBF8F4]" strokeWidth={1.85} title="Générique" />
       </button>
 
       {/* 6 (5 en mode visiteur). Partage */}
@@ -1276,8 +1276,8 @@ export const ProfileSettingsScreen: React.FC<ProfileSettingsScreenProps> = ({
               <a
                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
                   shareContentType === 'video'
-                    ? `Regardez la vidéo « ${currentSimulationItem?.title || ''} » de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
-                    : `Découvrez le profil de ${profileDisplayName} sur Gbadoo : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
+                    ? `Regardez la vidéo « ${currentSimulationItem?.title || ''} » de ${profileDisplayName} sur Yonywood : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}&category=${normalizedCategory}&video=${currentSimulationItem?.id || ''}`
+                    : `Découvrez le profil de ${profileDisplayName} sur Yonywood : ${window.location.origin}?protagonist=${protagonistId || currentUser?.id || 'me'}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

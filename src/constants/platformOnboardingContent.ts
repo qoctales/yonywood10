@@ -4,7 +4,7 @@ import duosHeroImg from '../assets/images/hero_card3_duos_1796047879237.jpg';
 import focusHeroImg from '../assets/images/hero_card4_focus_1796047858441.jpg';
 import sagasHeroImg from '../assets/images/hero_card5_sagas_1796047855187.jpg';
 import studioHeroImg from '../assets/images/hero_card6_studio_1796047928572.jpg';
-import coproductionHeroImg from '../assets/images/hero_card7_coproduction_1796047856802.jpg';
+import coproductionHeroImg from '../assets/images/hero_card7_marche_cauris_1796166816900.jpg';
 import reseauConscientHeroImg from '../assets/images/hero_card8_reseau_1796047863609.jpg';
 
 export type PlatformOnboardingPageId =
@@ -33,7 +33,7 @@ export const PLATFORM_ONBOARDING_STEPS: PlatformOnboardingStep[] = [
     title: 'Storytelling collectif',
     tagline: 'Toutes nos histoires réunies ensemble.',
     papyrusText:
-      "Gbadoo est comme une calebasse sacrée : un lieu unique où nous rassemblons nos histoires pour les partager. Chacun y dépose la sienne en vidéo, et toutes forment ensemble un documentaire collaboratif, une médiathèque vivante qui s'enrichit à chaque nouveau récit, d'où qu'il vienne.",
+      "Yonywood est comme une calebasse sacrée : un lieu unique où nous rassemblons nos histoires pour les partager. Chacun y dépose la sienne en vidéo, et toutes forment ensemble un documentaire collaboratif, une médiathèque vivante qui s'enrichit à chaque nouveau récit, d'où qu'il vienne.",
     posterUrl: gbadooHeroImg,
   },
   {
@@ -78,10 +78,10 @@ export const PLATFORM_ONBOARDING_STEPS: PlatformOnboardingStep[] = [
   },
   {
     id: 'coproduction',
-    title: 'Coproduction',
-    tagline: 'Mise sur les histoires qui comptent.',
+    title: 'Productions',
+    tagline: 'Repère et soutiens les histoires qui comptent.',
     papyrusText:
-      "Tu prends des parts de production dans les thématiques qui te tiennent à cœur, comme dans un jeu. Quand le partage des histoires génère de la richesse, une part est rétrocédée aux détenteurs de parts. Ici, on mise d'abord pour faire circuler les récits de vie.",
+      "Tu acquiers des parts en cauris fictifs sur les séries qui te touchent, comme un producteur qui flaire les bonnes histoires. Quand le public regarde et évalue ces récits, la série prend de l'ampleur. Ici, aucune valeur réelle : on soutient d'abord les voix qui méritent d'être racontées.",
     posterUrl: coproductionHeroImg,
   },
   {
@@ -89,7 +89,7 @@ export const PLATFORM_ONBOARDING_STEPS: PlatformOnboardingStep[] = [
     title: 'Un réseau conscient',
     tagline: 'Un réseau pour construire demain.',
     papyrusText:
-      "Gbadoo bâtit un réseau social plus conscient : on n'est pas là seulement pour divertir, mais pour construire demain en partageant des histoires qui comptent. Chaque récit dure 256 secondes au maximum, le temps de raconter sans courir et d'écouter vraiment.",
+      "Yonywood bâtit un réseau social plus conscient : on n'est pas là seulement pour divertir, mais pour construire demain en partageant des histoires qui comptent. Chaque récit dure 256 secondes au maximum, le temps de raconter sans courir et d'écouter vraiment.",
     posterUrl: reseauConscientHeroImg,
   },
 ];

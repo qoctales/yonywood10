@@ -37,9 +37,9 @@ export const PROFILE_ONBOARDING_CARDS: ProfileOnboardingCardEntry[] = [
   },
   {
     id: 'coproductions',
-    title: 'Coproductions',
+    title: 'Mon portefeuille',
     posterUrl: '/Posters/Onboardings/coproductions-hero.jpg?v=5',
     papyrusText:
-      'Tes séries soutenues, au même endroit. Retrouve les séries que tu as choisi de coproduire, leurs vues, leurs duos et ton nombre de parts.'
+      'Tes séries soutenues en cauris fictifs, au même endroit. Retrouve ton solde et tes séries sur Productions.'
   }
 ];

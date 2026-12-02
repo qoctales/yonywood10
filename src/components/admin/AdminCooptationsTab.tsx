@@ -78,12 +78,12 @@ export const AdminCooptationsTab: React.FC<AdminCooptationsTabProps> = ({
         <div className="flex items-center gap-3 bg-stone-50 px-4 py-2.5 rounded-2xl border border-stone-200 text-xs shrink-0">
           <div>
             <div className="text-[10px] text-stone-400">Volume Lignées</div>
-            <div className="font-bold font-mono text-stone-900">{totalVolumeLineage.toLocaleString('fr-FR')} €</div>
+            <div className="font-bold font-mono text-stone-900">{totalVolumeLineage.toLocaleString('fr-FR')} cauris</div>
           </div>
           <div className="w-px h-6 bg-stone-200" />
           <div>
-            <div className="text-[10px] text-emerald-700 font-semibold">Commissions 2% Versées</div>
-            <div className="font-bold font-mono text-emerald-800">+{totalCommissionsPaid.toFixed(2)} €</div>
+            <div className="text-[10px] text-emerald-700 font-semibold">Bonus Parrainage</div>
+            <div className="font-bold font-mono text-emerald-800">+{totalCommissionsPaid.toFixed(0)} cauris</div>
           </div>
         </div>
       </div>
@@ -174,7 +174,7 @@ export const AdminCooptationsTab: React.FC<AdminCooptationsTabProps> = ({
                     +{coopt.filiationPercent.toFixed(1)} %
                   </div>
                   <div className="text-[10px] text-stone-500 mt-0.5">
-                    Gains versés : <span className="font-bold text-stone-800 font-mono">{coopt.lineageCommissionsPaid.toFixed(2)} €</span>
+                    Gains attribués : <span className="font-bold text-stone-800 font-mono">{coopt.lineageCommissionsPaid.toFixed(0)} cauris</span>
                   </div>
                 </td>
 

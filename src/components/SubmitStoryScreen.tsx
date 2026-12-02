@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   Check,
   Loader2,
-  Minus,
-  Plus,
   Image as ImageIcon
 } from 'lucide-react';
 import { ViewScreen } from '../types';
@@ -21,14 +19,8 @@ import { TvPlayerIcon, CoproductionIrisIcon, NavRetourIcon, NavSuivantIcon } fro
 import { LegbaArchButton } from './shared/LegbaArchButton';
 import { CardWidthModal } from './shared/CardWidthModal';
 import { StageCarousel3D } from './shared/StageCarousel3D';
-import {
-  addUserCoproduction,
-  getUserCoproductions,
-  COPRODUCTIONS_UPDATED_EVENT,
-  getSeriesStats,
-  formatFcfa,
-  DEMO_SHARE_UNIT_FCFA
-} from '../utils/coproductionService';
+import { MARKET_NAME } from '../config/gameConfig';
+import { registerValidatedStoryServer, StoryFamily } from '../services/gameApi';
 import { celestialAudio } from '../utils/celestialAudio';
 import { episodeVoiceReader } from '../utils/episodeVoiceReader';
 import { renderBrandTitle } from './shared/DuocumentairesTitle';
@@ -270,25 +262,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
   const [seriesReminderView, setSeriesReminderView] = useState<'series' | 'side'>('series');
   const [isSynopsisModalPlaying, setIsSynopsisModalPlaying] = useState(false);
   const [isSynopsisModalLoading, setIsSynopsisModalLoading] = useState(false);
-  const [coproduceModalSeriesId, setCoproduceModalSeriesId] = useState<string | null>(null);
-  const [coproduceShares, setCoproduceShares] = useState<number>(1);
-  const [coproducedSeriesIds, setCoproducedSeriesIds] = useState<Set<string>>(() =>
-    new Set(getUserCoproductions().map((c) => resolveCanonicalSeriesId(c.seriesId) || c.seriesId))
-  );
-
-  useEffect(() => {
-    const syncCoproductions = () => {
-      setCoproducedSeriesIds(
-        new Set(getUserCoproductions().map((c) => resolveCanonicalSeriesId(c.seriesId) || c.seriesId))
-      );
-    };
-    window.addEventListener('storage', syncCoproductions);
-    window.addEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoproductions);
-    return () => {
-      window.removeEventListener('storage', syncCoproductions);
-      window.removeEventListener(COPRODUCTIONS_UPDATED_EVENT, syncCoproductions);
-    };
-  }, []);
 
   // 7. Écran direct sur la plateforme : Télécharger sa vidéo (NON MODAL)
   const [isUploadScreenActive, setIsUploadScreenActive] = useState(false);
@@ -919,7 +892,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
     const isPortraitSubmission = activePillar?.id === 'soi';
     const isSagasSubmission = activePillar?.id === 'sagas' || activePillar?.id === 'spots';
-    const authorName = currentUser?.name?.trim() || 'Créateur Gbadoo';
+    const authorName = currentUser?.name?.trim() || 'Créateur Yonywood';
     const authorAvatar = currentUser?.avatarUrl || '/assets/duos/kwame-mensah.jpg';
     const finalSagaCompany = spotCompanyName.trim() || currentUser?.orgDetails?.legalName || authorName;
     const finalSagaTitle = spotCardTitle.trim() || selectedFinalChoice?.title || 'Histoire';
@@ -929,7 +902,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       ? finalSagaTitle
       : isPortraitSubmission
         ? (selectedFinalChoice?.title || 'Mon Portrait')
-        : (selectedFileName.replace(/\.[^/.]+$/, "") || selectedFinalChoice?.title || 'Récit Gbadoo');
+        : (selectedFileName.replace(/\.[^/.]+$/, "") || selectedFinalChoice?.title || 'Récit Yonywood');
 
     const resolvedProfileTab =
       activePillar?.id === 'soi'
@@ -1012,6 +985,42 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
       if ('error' in saveResult) {
         showToast(saveResult.error);
         return;
+      }
+
+      if (currentUser?.id) {
+        const storyFamily: StoryFamily =
+          activePillar?.id === 'duos'
+            ? 'DUO'
+            : activePillar?.id === 'focus'
+              ? 'FOCUS'
+              : isSagasSubmission
+                ? 'SAGAS'
+                : 'PORTRAIT';
+        const storySeriesId =
+          storyFamily === 'DUO' || storyFamily === 'FOCUS'
+            ? resolveCanonicalSeriesId(
+                activeCastingCategory?.seriesId ||
+                  activeCastingCategory?.id ||
+                  selectedFinalChoice?.seriesId ||
+                  selectedFinalChoice?.id ||
+                  ''
+              ) ||
+              activeCastingCategory?.id ||
+              selectedFinalChoice?.id ||
+              storyFamily.toLowerCase()
+            : isSagasSubmission
+              ? finalSagaCompany
+              : selectedFinalChoice?.id || 'portrait';
+
+        void registerValidatedStoryServer({
+          videoId: saveResult.submission.id,
+          seriesId: storySeriesId,
+          family: storyFamily,
+          authorUserId: currentUser.id,
+          title: saveResult.submission.title,
+          collaboratorsConsented: true,
+          isValidated: true
+        }).catch(() => {});
       }
 
       // Remise à zéro et notification
@@ -1786,7 +1795,7 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
           }}
           getKey={(pillar) => `studio-pillar-card-${pillar.id}`}
           circular={VISIBLE_STUDIO_PILLARS.length >= 3}
-          dragDisabled={Boolean(synopsisModalItem || coproduceModalSeriesId)}
+          dragDisabled={Boolean(synopsisModalItem)}
           showDesktopArrows={SHOW_CAROUSEL_ARROWS}
           prevAriaLabel="Direction précédente"
           nextAriaLabel="Direction suivante"
@@ -2350,7 +2359,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
 
                         {isSeriesAudioCard && (() => {
                           const seriesKey = resolveCanonicalSeriesId(castingItem.seriesId || castingItem.id) || castingItem.seriesId || castingItem.id;
-                          const isCoproduced = coproducedSeriesIds.has(seriesKey);
                           return (
                             <button
                               type="button"
@@ -2361,19 +2369,14 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                                   setCurrentIndex(idx);
                                   return;
                                 }
-                                setCoproduceShares(1);
-                                setCoproduceModalSeriesId(castingItem.seriesId || castingItem.id);
                                 celestialAudio?.playOrbSelect?.();
+                                onNavigate({ type: 'market', initialSeriesId: seriesKey });
                               }}
-                              className={`w-8.5 h-8.5 rounded-xl border flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95 ${
-                                isCoproduced
-                                  ? 'bg-[#FBF8F4] border-[#9C432A] text-[#9C432A]'
-                                  : 'bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4]'
-                              }`}
-                              title="Coproduire"
-                              aria-label={`Coproduire ${item.title}`}
+                              className="w-8.5 h-8.5 rounded-xl border bg-[#2A1A14]/75 backdrop-blur-sm hover:bg-[#9C432A] border-[#FBF8F4]/25 hover:border-[#9C432A] text-[#FBF8F4] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md hover:scale-105 active:scale-95"
+                              title={`Voir sur ${MARKET_NAME}`}
+                              aria-label={`Voir ${item.title} sur ${MARKET_NAME}`}
                             >
-                              <CoproductionIrisIcon className="w-5 h-5" active={isCoproduced} />
+                              <CoproductionIrisIcon className="w-5 h-5" active={false} />
                             </button>
                           );
                         })()}
@@ -2610,124 +2613,6 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 4b. MODALE PARTICIPATION SÉRIE                                            */}
-      {/* ========================================================================= */}
-      <CardWidthModal
-        isOpen={Boolean(coproduceModalSeriesId)}
-        onClose={() => setCoproduceModalSeriesId(null)}
-        ariaLabel="Soutenir cette série"
-        className="p-4 sm:p-5 space-y-3 text-stone-800"
-      >
-        {coproduceModalSeriesId && (() => {
-          const stats = getSeriesStats(coproduceModalSeriesId);
-          const totalAmount = coproduceShares * DEMO_SHARE_UNIT_FCFA;
-
-          return (
-            <>
-              <div className="flex items-center gap-2 border-b border-stone-200/80 pb-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#9C432A] text-white flex items-center justify-center shrink-0">
-                  <CoproductionIrisIcon className="w-5 h-5" active={true} color="#FFFFFF" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-editorial text-xs sm:text-sm font-semibold text-[#2A1A14] leading-tight truncate">
-                    {stats.seriesTitle}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCoproduceModalSeriesId(null)}
-                  className="w-7 h-7 rounded-lg bg-[#2A1A14]/5 hover:bg-[#9C432A] text-[#2A1A14] hover:text-[#FBF8F4] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  title="Fermer"
-                  aria-label="Fermer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="rounded-xl bg-[#FBF8F4] border border-[#2A1A14]/15 p-3 text-center space-y-1.5">
-                <p className="text-xs sm:text-[12.5px] text-[#2A1A14] leading-relaxed font-medium">
-                  Devenez coproducteur de cette série et participez au partage d&apos;histoires importantes.
-                </p>
-                <p className="text-[10.5px] text-[#2A1A14]/70 leading-relaxed">
-                  Chaque lame de l&apos;objectif représente une part de coproduction, et l&apos;ensemble forme un tout.
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white border border-stone-200 p-2.5 sm:p-3 space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-stone-600">
-                  <span>Prix de la part</span>
-                  <span className="font-semibold text-stone-900">{formatFcfa(DEMO_SHARE_UNIT_FCFA)}</span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="coproduce-shares-input"
-                    className="text-[11px] text-stone-600 shrink-0"
-                  >
-                    Parts
-                  </label>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCoproduceShares((prev) => Math.max(1, prev - 1))}
-                      disabled={coproduceShares <= 1}
-                      aria-label="Diminuer le nombre de parts"
-                      className="w-6 h-6 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
-                    <input
-                      id="coproduce-shares-input"
-                      type="text"
-                      inputMode="numeric"
-                      aria-label="Nombre de parts"
-                      value={coproduceShares}
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, '');
-                        if (!digits) {
-                          setCoproduceShares(1);
-                          return;
-                        }
-                        const parsed = parseInt(digits, 10);
-                        setCoproduceShares(Math.min(256, Math.max(1, parsed)));
-                      }}
-                      className="w-10 h-6 text-center text-xs font-bold text-stone-900 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-[#A2482B]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setCoproduceShares((prev) => Math.min(256, prev + 1))}
-                      aria-label="Augmenter le nombre de parts"
-                      className="w-6 h-6 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="border-t border-stone-100 pt-2 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-stone-600">Total</span>
-                  <span className="text-xs sm:text-sm font-bold text-stone-900">{formatFcfa(totalAmount)}</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  addUserCoproduction(stats.seriesId, coproduceShares);
-                  setCoproduceModalSeriesId(null);
-                  celestialAudio?.playOrbSelect?.();
-                  showToast(`Participation enregistrée : ${stats.seriesTitle}`);
-                }}
-                className="w-full py-2.5 rounded-xl bg-[#A2482B] hover:bg-[#8A3B22] active:bg-[#7A321B] text-white text-xs font-semibold shadow-md transition-all cursor-pointer active:scale-[0.98]"
-              >
-                Acquérir
-              </button>
-            </>
-          );
-        })()}
-      </CardWidthModal>
 
       {/* Toast de succès téléversement */}
       {uploadSuccessToast && (

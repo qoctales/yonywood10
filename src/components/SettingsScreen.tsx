@@ -8,6 +8,7 @@ import {
 import { LegbaArchButton } from './shared/LegbaArchButton';
 import { ViewScreen, UserAccount } from '../types';
 import { useAuth, DEFAULT_ADMIN_USER } from '../services/authContext';
+import { REQUIRE_AUTH } from '../config/flags';
 import {
   getUserVideoSubmissions,
   UserVideoSubmission,
@@ -187,21 +188,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               }}
             />
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 shrink-0">
-              <span className="text-[11px] sm:text-xs text-[#7A6A63] truncate max-w-[220px]">
-                {activeProfile.name}
-                {activeProfile.email ? ` · ${activeProfile.email}` : ''}
-              </span>
-              <button
-                type="button"
-                id="settings-logout-button"
-                onClick={handleLogout}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Se déconnecter</span>
-              </button>
-            </div>
+            {REQUIRE_AUTH && (
+              <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 shrink-0">
+                <span className="text-[11px] sm:text-xs text-[#7A6A63] truncate max-w-[220px]">
+                  {activeProfile.name}
+                  {activeProfile.email ? ` · ${activeProfile.email}` : ''}
+                </span>
+                <button
+                  type="button"
+                  id="settings-logout-button"
+                  onClick={handleLogout}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Se déconnecter</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <CardWidthModal
@@ -273,6 +276,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {activeSection === 'coproductions' && (
         <CoproductionsSection
           onOpenStudio={() => onNavigate({ type: 'submit_story' })}
+          onNavigate={onNavigate}
           onBack={() => setActiveSection('home')}
           onShowToast={showToast}
         />

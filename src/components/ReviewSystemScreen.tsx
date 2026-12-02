@@ -68,7 +68,7 @@ export const ReviewSystemScreen: React.FC<ReviewSystemScreenProps> = ({ onNaviga
         </h1>
 
         <p className="text-xs sm:text-sm text-[#68655D] leading-relaxed max-w-xl mx-auto">
-          À Gbadoo, la validation d'une histoire ne dépend ni d'un algorithme secret ni d'un nombre de vues.
+          À Yonywood, la validation d'une histoire ne dépend ni d'un algorithme secret ni d'un nombre de vues.
           Ce sont les protagonistes déjà intégrés et les pairs du territoire qui veillent à l'authenticité, à la dignité et à la résonance du corpus.
         </p>
 
@@ -271,7 +271,7 @@ export const ReviewSystemScreen: React.FC<ReviewSystemScreenProps> = ({ onNaviga
                 {/* Criterion 4: Respect de la charte */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#1C1917]">4. Dignité & esprit Gbadoo</span>
+                    <span className="font-bold text-[#1C1917]">4. Dignité & esprit Yonywood</span>
                     <span className="text-[#C89B3C] font-mono font-bold">{ratings.charterRespect}/5</span>
                   </div>
                   <p className="text-[11px] text-[#68655D]">

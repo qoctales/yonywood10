@@ -468,7 +468,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                   <div className="hidden sm:block text-right">
                     {producer.pledgeAmount && (
                       <span className="text-xs font-semibold text-stone-900 block font-mono">
-                        {producer.pledgeAmount.toLocaleString('fr-FR')} €
+                        {producer.pledgeAmount.toLocaleString('fr-FR')} cauris
                       </span>
                     )}
                     <span className="text-[10px] text-stone-400">
@@ -549,7 +549,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                 </h3>
               </div>
               <p className="text-xs text-stone-500">
-                Partenaires soutenant financièrement la série selon la clé 84% Série / 16% Gbadoo.
+                Partenaires soutenant financièrement la série selon la clé 84% Série / 16% Yonywood.
               </p>
 
               <div className="space-y-2 pt-1">
