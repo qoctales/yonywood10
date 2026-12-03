@@ -349,7 +349,7 @@ const POSTER_SLIDES: PosterSlide[] = [
     bgTheme: 'deep_blue',
     title: 'MARCHÉ DES HISTOIRES',
     subtitle: 'LE BÉNIN AU CŒUR DU MONDE',
-    tagline: 'Soutenir ses récits préférés en cauris',
+    tagline: 'Soutenir ses récits préférés en yonits',
     renderIllustration: () => (
       <div className="w-full flex items-center justify-center py-1">
         {/* Globe et emblème citoyen */}
@@ -368,14 +368,14 @@ const POSTER_SLIDES: PosterSlide[] = [
     renderDataViz: () => (
       <div className="grid grid-cols-2 gap-1.5 w-full pt-1">
         <div className="bg-white/10 rounded-xl p-1.5 text-center border border-white/10">
-          <span className="text-[7.5px] font-mono text-amber-300 uppercase block">1 000 CAURIS</span>
+          <span className="text-[7.5px] font-mono text-amber-300 uppercase block">1 000 YONITS</span>
           <span className="text-xs sm:text-sm font-extrabold text-white block">DÉPART</span>
           <span className="text-[7.5px] text-white/70 block">Jeu fictif sans valeur réelle</span>
         </div>
         <div className="bg-white/10 rounded-xl p-1.5 text-center border border-white/10">
           <span className="text-[7.5px] font-mono text-emerald-300 uppercase block">16 SÉRIES</span>
           <span className="text-xs sm:text-sm font-extrabold text-[#FDE047] block">DUOS & FOCUS</span>
-          <span className="text-[7.5px] text-white/70 block">Cours initial 10 cauris</span>
+          <span className="text-[7.5px] text-white/70 block">Cours initial 10 yonits</span>
         </div>
       </div>
     ),

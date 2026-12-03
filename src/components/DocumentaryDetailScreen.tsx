@@ -468,7 +468,7 @@ export const DocumentaryDetailScreen: React.FC<DocumentaryDetailScreenProps> = (
                   <div className="hidden sm:block text-right">
                     {producer.pledgeAmount && (
                       <span className="text-xs font-semibold text-stone-900 block font-mono">
-                        {producer.pledgeAmount.toLocaleString('fr-FR')} cauris
+                        {producer.pledgeAmount.toLocaleString('fr-FR')} yonits
                       </span>
                     )}
                     <span className="text-[10px] text-stone-400">

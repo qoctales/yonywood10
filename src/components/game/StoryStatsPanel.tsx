@@ -149,7 +149,7 @@ export const StoryStatsPanel: React.FC<StoryStatsPanelProps> = ({
                 <div className="rounded-2xl bg-[#2A1A14] text-[#FBF8F4] p-2.5 text-center">
                   <div className="inline-flex items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#E8C97A]">
                     <Sparkles className="w-3 h-3" />
-                    <span>Cauris</span>
+                    <span>Yonits</span>
                   </div>
                   <div className="text-base sm:text-lg font-bold tabular-nums mt-0.5">
                     +{stats.caurisEarnedFromEvaluations}
@@ -280,7 +280,7 @@ export const StoryStatsPanel: React.FC<StoryStatsPanelProps> = ({
                           {day.averageScore !== null ? ` · moy. ${Math.round(day.averageScore)}` : ''}
                         </span>
                         <span className="font-semibold text-[#9C432A]">
-                          +{day.caurisEarned} {day.caurisEarned > 1 ? 'cauris' : 'cauri'}
+                          +{day.caurisEarned} {day.caurisEarned > 1 ? 'yonits' : 'yonit'}
                         </span>
                       </div>
                     ))}

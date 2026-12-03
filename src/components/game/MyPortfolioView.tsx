@@ -190,7 +190,7 @@ export const MyPortfolioView: React.FC<MyPortfolioViewProps> = ({
                   <Wallet className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[11px] text-[#7A6A63]">Cauris disponibles</div>
+                  <div className="text-[11px] text-[#7A6A63]">Yonits disponibles</div>
                   <div className="text-base sm:text-lg font-bold text-[#2A1A14] tabular-nums">
                     {formatCauris(portfolio.balanceCauris)}
                   </div>

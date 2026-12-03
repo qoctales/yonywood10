@@ -429,14 +429,14 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
         ...prev,
         [selectedProduction.id]: Math.max(0, (prev[selectedProduction.id] ?? 256) - purchaseQuantity)
       }));
-      setSuccessToast(`Position validée ! ${purchaseQuantity} part(s) sur « ${selectedProduction.title} » (${total} cauris).`);
+      setSuccessToast(`Position validée ! ${purchaseQuantity} part(s) sur « ${selectedProduction.title} » (${total} yonits).`);
       setSelectedProduction(null);
     } catch {
       setRemainingSharesMap(prev => ({
         ...prev,
         [selectedProduction.id]: Math.max(0, (prev[selectedProduction.id] ?? 256) - purchaseQuantity)
       }));
-      setSuccessToast(`Position enregistrée pour « ${selectedProduction.title} » (${total} cauris).`);
+      setSuccessToast(`Position enregistrée pour « ${selectedProduction.title} » (${total} yonits).`);
       setSelectedProduction(null);
     } finally {
       setIsSubmitting(false);
@@ -446,7 +446,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
 
   const handleBuyPeerOffer = (offer: PeerOffer) => {
     const total = offer.sharesCount * offer.unitPrice;
-    setSuccessToast(`Échange effectué ! ${offer.sharesCount} part(s) sur « ${offer.seriesTitle} » (${total} cauris).`);
+    setSuccessToast(`Échange effectué ! ${offer.sharesCount} part(s) sur « ${offer.seriesTitle} » (${total} yonits).`);
     setPeerOffers(prev => {
       const updated = prev.filter(item => item.id !== offer.id);
       if (marketIndex >= updated.length) {
@@ -774,7 +774,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                       title="Acquérir des parts pour cette série"
                     >
                       <Coins className="w-3.5 h-3.5 text-[#A2482B] group-hover/coprod:text-white transition-colors" />
-                      <span>{prod.sharePrice} cauris</span>
+                      <span>{prod.sharePrice} yonits</span>
                       <ArrowRight className="w-3 h-3 text-[#A2482B] group-hover/coprod:text-white transition-colors ml-0.5" />
                     </button>
                   </div>
@@ -940,7 +940,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                       <div className="h-7.5 sm:h-8.5 px-2.5 sm:px-3 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm hover:bg-[#0C0A09]/75 text-white/95 text-[10.5px] sm:text-[11px] font-medium transition-all flex items-center gap-1.5 border border-white/20 shadow-sm w-fit">
                         <span className="font-bold text-white">{offer.sharesCount} part{offer.sharesCount > 1 ? 's' : ''}</span>
                         <span className="text-white/40">•</span>
-                        <span className="font-bold text-[#FFE7A3]">{offer.unitPrice} cauris</span>
+                        <span className="font-bold text-[#FFE7A3]">{offer.unitPrice} yonits</span>
                         <span className="text-[9.5px] text-white/70">/ part</span>
                       </div>
 
@@ -1077,7 +1077,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                           : 'bg-white hover:bg-[#FAF7EF] text-stone-700 border-stone-200'
                       }`}
                     >
-                      {qty} part{qty > 1 ? 's' : ''} ({qty * 50} cauris)
+                      {qty} part{qty > 1 ? 's' : ''} ({qty * 50} yonits)
                     </button>
                   ))}
                 </div>
@@ -1133,12 +1133,12 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
               <div className="p-3 rounded-2xl bg-[#FAF7EF] border border-[#E7E5E4] space-y-1.5 text-xs">
                 <div className="flex justify-between text-[#7A756B]">
                   <span>Cours unitaire :</span>
-                  <span className="font-bold text-[#1C1917]">50 cauris / part</span>
+                  <span className="font-bold text-[#1C1917]">50 yonits / part</span>
                 </div>
                 <div className="flex justify-between font-bold text-[#1C1917] pt-1.5 border-t border-[#EAE4D5]">
-                  <span>Total en cauris :</span>
+                  <span>Total en yonits :</span>
                   <span className="text-[#1C1917] text-sm font-mono font-bold">
-                    {purchaseQuantity * 50} cauris
+                    {purchaseQuantity * 50} yonits
                   </span>
                 </div>
               </div>
@@ -1153,7 +1153,7 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                 <span>
                   {isSubmitting 
                     ? 'Enregistrement sécurisé...' 
-                    : `Valider (${purchaseQuantity * 50} cauris)`}
+                    : `Valider (${purchaseQuantity * 50} yonits)`}
                 </span>
               </button>
             </form>

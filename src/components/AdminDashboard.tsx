@@ -646,7 +646,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return list;
     });
 
-    addAuditLog('PRODUCTEURS', `Validation attribution en cauris`, payoutId, prod.producerName, justification);
+    addAuditLog('PRODUCTEURS', `Validation attribution en yonits`, payoutId, prod.producerName, justification);
     showToast(`Attribution validée pour ${prod.producerName}.`);
   };
 
@@ -675,8 +675,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return list;
     });
 
-    addAuditLog('PRODUCTEURS', `Émission d'une attribution de ${amount} cauris`, newPayout.id, prod.producerName, justification);
-    showToast(`Ordre d'attribution de ${amount} cauris créé.`);
+    addAuditLog('PRODUCTEURS', `Émission d'une attribution de ${amount} yonits`, newPayout.id, prod.producerName, justification);
+    showToast(`Ordre d'attribution de ${amount} yonits créé.`);
   };
 
   // HANDLERS COOPTATIONS

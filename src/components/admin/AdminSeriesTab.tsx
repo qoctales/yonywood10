@@ -304,7 +304,7 @@ export const AdminSeriesTab: React.FC<AdminSeriesTabProps> = ({
                 <div className="p-3 rounded-2xl bg-stone-50 border border-stone-100">
                   <div className="text-[10px] text-stone-500">Volume fictif engagé</div>
                   <div className="text-xl font-bold font-mono text-stone-900">
-                    {currentEnvelope?.totalRaised.toLocaleString('fr-FR')} cauris
+                    {currentEnvelope?.totalRaised.toLocaleString('fr-FR')} yonits
                   </div>
                 </div>
 
@@ -312,22 +312,22 @@ export const AdminSeriesTab: React.FC<AdminSeriesTabProps> = ({
                   <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
                     <div className="text-[10px] text-emerald-800">Volume actif</div>
                     <div className="text-sm font-bold font-mono text-emerald-900">
-                      {currentEnvelope?.distributableEnvelope.toLocaleString('fr-FR')} cauris
+                      {currentEnvelope?.distributableEnvelope.toLocaleString('fr-FR')} yonits
                     </div>
                   </div>
 
                   <div className="p-3 rounded-2xl bg-stone-100 border border-stone-200">
                     <div className="text-[10px] text-stone-600">Réserve de jeu</div>
                     <div className="text-sm font-bold font-mono text-stone-800">
-                      {currentEnvelope?.reserveBalance.toLocaleString('fr-FR')} cauris
+                      {currentEnvelope?.reserveBalance.toLocaleString('fr-FR')} yonits
                     </div>
                   </div>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-100">
-                  <div className="text-[10px] text-blue-800">Cauris attribués</div>
+                  <div className="text-[10px] text-blue-800">Yonits attribués</div>
                   <div className="text-sm font-bold font-mono text-blue-900">
-                    {currentEnvelope?.distributedAmount.toLocaleString('fr-FR')} cauris
+                    {currentEnvelope?.distributedAmount.toLocaleString('fr-FR')} yonits
                   </div>
                 </div>
               </div>

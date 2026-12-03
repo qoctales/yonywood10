@@ -924,9 +924,9 @@ export const INITIAL_AUDIT_LOGS: AdminAuditLog[] = [
     authorEmail: 'sophie.morel@culture-invest.fr',
     authorRole: 'Responsable financier',
     module: 'FINANCES',
-    action: 'Validation d\'attribution en cauris',
+    action: 'Validation d\'attribution en yonits',
     targetId: 'payout-1',
-    targetTitle: 'Attribution 1 450 cauris — Culture Invest',
+    targetTitle: 'Attribution 1 450 yonits — Culture Invest',
     justification: 'Palier d\'audience 90k dépassé sur Builders ‹ › Mi do kpô, ordre de virement SEPA émis.'
   },
   {

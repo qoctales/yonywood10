@@ -40,6 +40,6 @@ export const PROFILE_ONBOARDING_CARDS: ProfileOnboardingCardEntry[] = [
     title: 'Mon portefeuille',
     posterUrl: '/Posters/Onboardings/coproductions-hero.jpg?v=5',
     papyrusText:
-      'Tes séries soutenues en cauris fictifs, au même endroit. Retrouve ton solde et tes séries sur Productions.'
+      'Tes séries soutenues en yonits fictifs, au même endroit. Retrouve ton solde et tes séries sur Productions.'
   }
 ];

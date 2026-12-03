@@ -43,7 +43,7 @@ export const AgeGatePrompt: React.FC<AgeGatePromptProps> = ({
           <div className="space-y-1.5">
             <h2 className="font-editorial text-lg font-bold text-[#2A1A14]">{MARKET_NAME}</h2>
             <p className="text-xs text-[#2A1A14]/75 leading-relaxed">
-              Connectez-vous pour accéder à votre solde de cauris et soutenir vos séries préférées.
+              Connectez-vous pour accéder à votre solde de yonits et soutenir vos séries préférées.
             </p>
           </div>
           <div className="flex flex-col gap-2">

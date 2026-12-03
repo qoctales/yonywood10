@@ -81,7 +81,7 @@ export const PLATFORM_ONBOARDING_STEPS: PlatformOnboardingStep[] = [
     title: 'Productions',
     tagline: 'Repère et soutiens les histoires qui comptent.',
     papyrusText:
-      "Tu acquiers des parts en cauris fictifs sur les séries qui te touchent, comme un producteur qui flaire les bonnes histoires. Quand le public regarde et évalue ces récits, la série prend de l'ampleur. Ici, aucune valeur réelle : on soutient d'abord les voix qui méritent d'être racontées.",
+      "Tu acquiers des parts en yonits fictifs sur les séries qui te touchent, comme un producteur qui flaire les bonnes histoires. Quand le public regarde et évalue ces récits, la série prend de l'ampleur. Ici, aucune valeur réelle : on soutient d'abord les voix qui méritent d'être racontées.",
     posterUrl: coproductionHeroImg,
   },
   {

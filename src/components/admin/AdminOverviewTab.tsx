@@ -268,7 +268,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             <Wallet className="w-4 h-4 text-[#A2482B]" />
           </div>
           <div className="text-2xl font-bold font-serif text-stone-900">
-            {totalVolumeRaised.toLocaleString('fr-FR')} cauris
+            {totalVolumeRaised.toLocaleString('fr-FR')} yonits
           </div>
           <div className="text-[11px] text-stone-500 mt-1">
             Sur l'ensemble des séries
@@ -281,14 +281,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           className="p-5 rounded-3xl bg-white border border-stone-200 hover:border-[#A2482B] transition-all cursor-pointer shadow-xs hover:shadow-md"
         >
           <div className="flex items-center justify-between text-stone-500 text-xs mb-2">
-            <span>Volume Cauris Séries</span>
+            <span>Volume Yonits Séries</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold font-serif text-stone-900">
-            {totalDistributable.toLocaleString('fr-FR')} cauris
+            {totalDistributable.toLocaleString('fr-FR')} yonits
           </div>
           <div className="text-[11px] text-emerald-700 font-semibold mt-1">
-            {totalDistributed.toLocaleString('fr-FR')} cauris attribués
+            {totalDistributed.toLocaleString('fr-FR')} yonits attribués
           </div>
         </div>
 
@@ -352,10 +352,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
                 <div className="text-right">
                   <div className="text-xs font-bold text-stone-900 font-mono">
-                    {env.totalRaised.toLocaleString('fr-FR')} cauris
+                    {env.totalRaised.toLocaleString('fr-FR')} yonits
                   </div>
                   <div className="text-[10px] text-emerald-600 font-medium">
-                    {env.distributableEnvelope.toLocaleString('fr-FR')} cauris actifs
+                    {env.distributableEnvelope.toLocaleString('fr-FR')} yonits actifs
                   </div>
                 </div>
               </div>

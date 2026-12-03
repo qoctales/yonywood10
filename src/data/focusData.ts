@@ -189,39 +189,41 @@ export const FOCUS_DATA: FocusItem[] = [
   {
     id: 'pour-rire',
     type: 'theme',
-    titre: 'Fou rire',
+    titre: 'Love is all',
     synopsis:
-      "Le pire moment. Le plus grand sérieux. Et soudain, impossible de s'arrêter. Un fou rire, une gaffe, un malentendu ou une rencontre absurde : chacun a vécu une scène dont on rit encore des années plus tard. Ces anecdotes vraiment vécues font toujours sourire : on y rit d'abord de soi, et on y rit ensemble.",
+      "L'amour ne tient pas qu'aux grands discours. Il se cache dans un regard, un geste discret, une épreuve traversée à deux ou un mot qu'on ose enfin dire. Amour d'un couple, d'un proche ou d'une vie entière : chacun garde une histoire vraie qui lui a appris ce qu'aimer veut dire.",
     consigne:
-      "Anecdotes réellement vécues. Pas de moquerie visant une ethnie, une religion, un handicap ou une personne que l'on pourrait reconnaître : on rit d'abord de soi.",
-    question: "Racontez un fou rire que vous n'avez pas pu arrêter, au pire moment possible.",
+      "Histoires réellement vécues. Parlez avec pudeur et respect des personnes concernées, sans exposer quelqu'un contre son gré.",
+    question:
+      "Racontez le moment précis où vous avez compris que vous aimiez quelqu'un, et le tout petit détail qui vous l'a révélé.",
     questions: [
       {
         id: 'q1',
         number: '01',
-        title: 'Pire moment',
-        question: "Racontez un fou rire que vous n'avez pas pu arrêter, au pire moment possible.",
+        title: 'Le déclic',
+        question:
+          "Racontez le moment précis où vous avez compris que vous aimiez quelqu'un, et le tout petit détail qui vous l'a révélé.",
       },
       {
         id: 'q2',
         number: '02',
-        title: 'Gaffe',
+        title: "Sans dire je t'aime",
         question:
-          "Racontez une maladresse qui vous a fait mourir de honte, et dont vous riez aujourd'hui.",
+          "Racontez un geste discret que quelqu'un a fait pour vous — ou que vous avez fait — et qui disait « je t'aime » sans jamais prononcer le mot.",
       },
       {
         id: 'q3',
         number: '03',
-        title: 'Notre blague',
+        title: 'Tenir ensemble',
         question:
-          "Racontez la blague, le mot ou le souvenir qui vous fait rire depuis des années avec quelqu'un, et que personne d'autre ne comprend.",
+          "Racontez un moment difficile où l'amour ou la présence de quelqu'un vous a aidé à rester debout quand tout vacillait.",
       },
       {
         id: 'q4',
         number: '04',
-        title: 'Rire malgré tout',
+        title: 'Oser le dire',
         question:
-          "Racontez le jour où quelqu'un vous a fait rire alors que vous n'en aviez aucune envie.",
+          "Racontez la déclaration d'amour la plus marquante que vous ayez reçue ou faite — ou celle que vous n'avez pas encore osé prononcer.",
       },
     ],
     commandite: false,
@@ -235,8 +237,9 @@ export const FOCUS_DATA: FocusItem[] = [
         authorAvatar: '/assets/duos/paroles-armel.jpg',
         protagonistId: 'armel-hounkpatin',
         questionNumber: '01',
-        questionTitle: 'Pire moment',
-        question: "Racontez un fou rire que vous n'avez pas pu arrêter, au pire moment possible.",
+        questionTitle: 'Le déclic',
+        question:
+          "Racontez le moment précis où vous avez compris que vous aimiez quelqu'un, et le tout petit détail qui vous l'a révélé.",
         durationFormatted: '1:58',
         posterUrl: '/assets/duos/paroles-armel.jpg',
         videoUrl: '/sample.mp4',
@@ -247,10 +250,10 @@ export const FOCUS_DATA: FocusItem[] = [
         authorName: 'Yédé Dossou',
         authorAvatar: '/assets/duos/performers-yede.jpg',
         protagonistId: 'yede-dossou',
-        questionNumber: '03',
-        questionTitle: 'Notre blague',
+        questionNumber: '04',
+        questionTitle: 'Oser le dire',
         question:
-          "Racontez la blague, le mot ou le souvenir qui vous fait rire depuis des années avec quelqu'un, et que personne d'autre ne comprend.",
+          "Racontez la déclaration d'amour la plus marquante que vous ayez reçue ou faite — ou celle que vous n'avez pas encore osé prononcer.",
         durationFormatted: '2:11',
         posterUrl: '/assets/duos/performers-yede.jpg',
         videoUrl: '/sample.mp4',

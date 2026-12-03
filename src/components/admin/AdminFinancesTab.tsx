@@ -74,9 +74,9 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
             <Wallet className="w-4 h-4 text-[#A2482B]" />
           </div>
           <div className="text-2xl font-bold font-serif text-stone-900">
-            {totalRaised.toLocaleString('fr-FR')} cauris
+            {totalRaised.toLocaleString('fr-FR')} yonits
           </div>
-          <p className="text-[10px] text-stone-400 mt-1">Volume fictif de cauris</p>
+          <p className="text-[10px] text-stone-400 mt-1">Volume fictif de yonits</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-white border border-[#A2482B]/30 shadow-xs">
@@ -85,18 +85,18 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
             <TrendingUp className="w-4 h-4 text-[#C89B3C]" />
           </div>
           <div className="text-2xl font-bold font-serif text-[#A2482B]">
-            {totalPlatformRevenue.toLocaleString('fr-FR')} cauris
+            {totalPlatformRevenue.toLocaleString('fr-FR')} yonits
           </div>
           <p className="text-[10px] text-stone-400 mt-1">Jeu fictif sans valeur réelle</p>
         </div>
 
         <div className="p-5 rounded-3xl bg-white border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-stone-500 text-xs mb-1">
-            <span>Cauris Attribués</span>
+            <span>Yonits Attribués</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold font-serif text-emerald-700">
-            {totalDividendsDistributed.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} cauris
+            {totalDividendsDistributed.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} yonits
           </div>
           <p className="text-[10px] text-stone-400 mt-1">Attributions fictives enregistrées</p>
         </div>
@@ -107,7 +107,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-bold font-serif text-amber-800">
-            {totalPendingPayouts.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} cauris
+            {totalPendingPayouts.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} yonits
           </div>
           <p className="text-[10px] text-stone-400 mt-1">À valider après contrôle</p>
         </div>
@@ -185,7 +185,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                   </td>
 
                   <td className="p-3.5">
-                    <div className="font-semibold text-stone-900">{earning.initialInvestment} cauris</div>
+                    <div className="font-semibold text-stone-900">{earning.initialInvestment} yonits</div>
                     <div className="text-[10px] text-stone-500">{earning.sharesOwned} parts</div>
                   </td>
 
@@ -195,7 +195,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                   </td>
 
                   <td className="p-3.5 font-bold text-emerald-700 text-sm">
-                    +{earning.dividendEarned.toFixed(0)} cauris
+                    +{earning.dividendEarned.toFixed(0)} yonits
                   </td>
 
                   <td className="p-3.5 text-right">
@@ -209,7 +209,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                           Validation en cours
                         </span>
                         <button
-                          onClick={() => onUpdatePayoutStatus(earning.id, 'PAID', `Validation attribution ${earning.dividendEarned} cauris à ${earning.coproducerName}`)}
+                          onClick={() => onUpdatePayoutStatus(earning.id, 'PAID', `Validation attribution ${earning.dividendEarned} yonits à ${earning.coproducerName}`)}
                           className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700 cursor-pointer"
                           title="Confirmer l'attribution fictive"
                         >
@@ -218,7 +218,7 @@ export const AdminFinancesTab: React.FC<AdminFinancesTabProps> = ({
                       </div>
                     ) : (
                       <button
-                        onClick={() => onUpdatePayoutStatus(earning.id, 'PROCESSING', `Validation attribution ${earning.dividendEarned} cauris à ${earning.coproducerName}`)}
+                        onClick={() => onUpdatePayoutStatus(earning.id, 'PROCESSING', `Validation attribution ${earning.dividendEarned} yonits à ${earning.coproducerName}`)}
                         className="px-2.5 py-1 rounded-xl bg-[#1C1917] text-white text-[10px] font-bold hover:bg-[#0C0A09] cursor-pointer shadow-xs"
                       >
                         Traiter

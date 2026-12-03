@@ -29,7 +29,8 @@ interface SecuritySwipeSectionProps {
 const CARD_META = [
   { id: 'identity', title: 'Identité', icon: User },
   { id: 'account', title: 'Compte', icon: KeyRound },
-  { id: 'messaging', title: 'Messagerie', icon: MessageSquare }
+  { id: 'messaging', title: 'Messagerie', icon: MessageSquare },
+  { id: 'logout', title: 'Déconnexion', icon: LogOut }
 ] as const;
 
 const MESSAGING_OPTIONS: Array<{
@@ -255,7 +256,7 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                     </h2>
                   </div>
 
-                  {isCenter && (
+                  {isCenter && meta.id !== 'logout' && (
                     <div
                       className="flex items-center gap-1 shrink-0"
                       onMouseDown={(e) => e.stopPropagation()}
@@ -470,19 +471,6 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                           </div>
                         )}
                       </div>
-
-                      {REQUIRE_AUTH && (
-                        <div className="pt-2 border-t border-stone-100 flex justify-center">
-                          <button
-                            type="button"
-                            onClick={onLogout}
-                            className="text-[11px] font-medium text-stone-400 hover:text-rose-600 inline-flex items-center gap-1.5 py-1 px-2 cursor-pointer transition-colors"
-                          >
-                            <LogOut className="w-3 h-3" />
-                            <span>Se déconnecter</span>
-                          </button>
-                        </div>
-                      )}
                     </div>
                   )}
 
@@ -527,6 +515,27 @@ export const SecuritySwipeSection: React.FC<SecuritySwipeSectionProps> = ({
                           </button>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {/* CARTE 4 : DÉCONNEXION */}
+                  {meta.id === 'logout' && (
+                    <div
+                      className="h-full min-h-full flex items-center justify-center"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onLogout();
+                        }}
+                        className="px-5 py-3 rounded-2xl bg-[#A2482B] hover:bg-[#8A3B22] active:scale-95 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>Déconnexion</span>
+                      </button>
                     </div>
                   )}
                 </div>

@@ -404,7 +404,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 </h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-white/75">Valeur en cauris</span>
+                <span className="text-xs text-white/75">Valeur en yonits</span>
                 <p className="font-editorial text-xl font-bold text-[#FFE7A3]">
                   {formatCauris(totalSharesValueCauris)}
                 </p>
@@ -416,7 +416,7 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 <PieChart className="w-10 h-10 text-stone-300 mx-auto" />
                 <p className="text-sm font-semibold text-stone-700">Aucune position pour le moment</p>
                 <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                  Explorez {MARKET_NAME} pour positionner vos cauris sur vos séries préférées.
+                  Explorez {MARKET_NAME} pour positionner vos yonits sur vos séries préférées.
                 </p>
                 <div className="pt-2">
                   <button

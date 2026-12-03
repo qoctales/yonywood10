@@ -4,9 +4,9 @@
  */
 
 export const MARKET_NAME = 'Productions' as const;
-export const GAME_DISCLAIMER = 'Jeu : cauris fictifs, aucune valeur réelle' as const;
-export const CAURI_SINGULAR = 'cauri' as const;
-export const CAURI_PLURAL = 'cauris' as const;
+export const GAME_DISCLAIMER = 'Jeu : yonits fictifs, aucune valeur réelle' as const;
+export const CAURI_SINGULAR = 'yonit' as const;
+export const CAURI_PLURAL = 'yonits' as const;
 export const GAME_TIMEZONE = 'Africa/Porto-Novo' as const; // UTC+1 (Bénin)
 
 export const GAME_CONFIG = {
@@ -182,7 +182,7 @@ export const QUOTED_SERIES_CATALOG: readonly QuotedSeriesDefinition[] = [
   {
     id: 'pour-rire',
     family: 'FOCUS',
-    title: 'Fou rire',
+    title: 'Love is all',
     subtitle: 'Focus',
     posterUrl: encodeURI('/Posters/Focus/Fou Rire.png?v=2')
   },

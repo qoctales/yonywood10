@@ -84,7 +84,7 @@ function makeSafeId(prefix: string): string {
 }
 
 export async function recordSharePurchase(_data: Omit<SharePurchaseRecord, 'id' | 'createdAt'>): Promise<string> {
-  throw new Error('Les échanges de parts en cauris sont enregistrés exclusivement via le serveur.');
+  throw new Error('Les échanges de parts en yonits sont enregistrés exclusivement via le serveur.');
 }
 
 export async function getSeriesRemainingShares(_seriesId: string, initialTaken: number = 179): Promise<number> {

@@ -297,7 +297,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
       salePrice: customSalePrice
     } : p));
     setIsQuickSellOpen(false);
-    showToast(`${sellSharesCount} part(s) proposée(s) à la cession à ${customSalePrice} cauris.`);
+    showToast(`${sellSharesCount} part(s) proposée(s) à la cession à ${customSalePrice} yonits.`);
   };
 
   // Métriques de la série courante
@@ -519,12 +519,12 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="font-mono text-xl sm:text-2xl font-bold text-stone-900">
-                      {startUnitPrice} cauris
+                      {startUnitPrice} yonits
                     </span>
                     <span className="text-[11px] text-stone-400">/ part</span>
                   </div>
                   <span className="text-[11px] text-stone-500 block">
-                    Total initial : <strong className="text-stone-700 font-mono">{currentProd?.sharesCount * startUnitPrice} cauris</strong>
+                    Total initial : <strong className="text-stone-700 font-mono">{currentProd?.sharesCount * startUnitPrice} yonits</strong>
                   </span>
                 </div>
 
@@ -535,13 +535,13 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   </span>
                   <div className="flex items-baseline gap-1">
                     <span className="font-mono text-xl sm:text-2xl font-bold text-stone-900">
-                      {currentUnitPrice} cauris
+                      {currentUnitPrice} yonits
                     </span>
                     <span className="text-[11px] text-stone-400">/ part</span>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-600 flex items-center gap-1 font-mono">
                     <TrendingUp className="w-3.5 h-3.5" />
-                    +{gainPerShare} cauris (+{gainPercent}%)
+                    +{gainPerShare} yonits (+{gainPercent}%)
                   </span>
                 </div>
               </div>
@@ -559,7 +559,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 <div className="text-right">
                   <span className="text-[10px] text-stone-400 block">Cours indicatif</span>
                   <span className="font-mono font-bold text-sm text-[#A2482B]">
-                    {currentProd?.recommendedPrice} cauris
+                    {currentProd?.recommendedPrice} yonits
                   </span>
                 </div>
               </div>
@@ -582,7 +582,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <div className="text-right px-3 py-1 rounded-xl bg-amber-100/60 border border-amber-300/50">
                     <span className="text-[10px] text-amber-800 font-bold block uppercase">En vente</span>
                     <span className="font-mono font-bold text-xs text-amber-900">
-                      {currentProd?.sharesOnSale} part(s) à {currentProd?.salePrice} cauris
+                      {currentProd?.sharesOnSale} part(s) à {currentProd?.salePrice} yonits
                     </span>
                   </div>
                 ) : (
@@ -722,7 +722,7 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 <div className="text-center py-1">
                   <div className="flex items-baseline justify-center gap-1.5">
                     <span className="font-mono text-3xl sm:text-4xl font-black text-emerald-700">
-                      +{activeTx.netGain} cauris
+                      +{activeTx.netGain} yonits
                     </span>
                     <span className="text-xs sm:text-sm font-bold text-emerald-600 font-mono">
                       (+{txGainPercent}%)
@@ -733,14 +733,14 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-200/50 text-xs">
                   <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100">
                     <span className="text-[10px] text-stone-500 block">Position initiale :</span>
-                    <span className="font-mono font-bold text-stone-800">{activeTx.totalBought} cauris</span>
-                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.boughtPriceUnit} cauris / part</span>
+                    <span className="font-mono font-bold text-stone-800">{activeTx.totalBought} yonits</span>
+                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.boughtPriceUnit} yonits / part</span>
                   </div>
 
                   <div className="bg-white/80 p-2.5 rounded-xl border border-emerald-100">
                     <span className="text-[10px] text-stone-500 block">Valeur de cession :</span>
-                    <span className="font-mono font-bold text-emerald-700">{activeTx.totalSold} cauris</span>
-                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.soldPriceUnit} cauris / part</span>
+                    <span className="font-mono font-bold text-emerald-700">{activeTx.totalSold} yonits</span>
+                    <span className="text-[9.5px] text-stone-400 block font-mono">{activeTx.soldPriceUnit} yonits / part</span>
                   </div>
                 </div>
               </div>
@@ -806,8 +806,8 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
             {/* Prix de vente unitaire */}
             <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-stone-700 font-bold text-xs">Cours (cauris) :</span>
-                <span className="text-[11px] text-stone-500">Indicatif : {currentProd.recommendedPrice} cauris</span>
+                <span className="text-stone-700 font-bold text-xs">Cours (yonits) :</span>
+                <span className="text-[11px] text-stone-500">Indicatif : {currentProd.recommendedPrice} yonits</span>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -817,12 +817,12 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   onChange={(e) => setCustomSalePrice(Number(e.target.value))}
                   className="flex-1 px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono font-bold bg-white text-stone-900 focus:outline-none focus:border-[#A2482B]"
                 />
-                <span className="font-bold text-sm text-stone-600">cauris</span>
+                <span className="font-bold text-sm text-stone-600">yonits</span>
               </div>
               <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1">
                 <span>Total estimé :</span>
                 <span className="font-mono font-bold text-stone-900 text-sm">
-                  {sellSharesCount * customSalePrice} cauris
+                  {sellSharesCount * customSalePrice} yonits
                 </span>
               </div>
             </div>

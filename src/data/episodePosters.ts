@@ -11,10 +11,10 @@ import eViviQ2 from '../assets/images/e_vivi_q2_1795775464728.jpg';
 import eViviQ3 from '../assets/images/e_vivi_q3_1795775463843.jpg';
 import eViviQ4 from '../assets/images/e_vivi_q4_1795775463775.jpg';
 
-import fouRireQ1 from '../assets/images/fou_rire_q1_1795775464413.jpg';
-import fouRireQ2 from '../assets/images/fou_rire_q2_1795775465893.jpg';
-import fouRireQ3 from '../assets/images/fou_rire_q3_1795775465512.jpg';
-import fouRireQ4 from '../assets/images/fou_rire_q4_1795775466646.jpg';
+import loveIsAllQ1 from '../assets/images/love_is_all_q1_1796290956301.jpg';
+import loveIsAllQ2 from '../assets/images/love_is_all_q2_1796290956071.jpg';
+import loveIsAllQ3 from '../assets/images/love_is_all_q3_1796290957226.jpg';
+import loveIsAllQ4 from '../assets/images/love_is_all_q4_1796290957573.jpg';
 
 import jobStoryQ1 from '../assets/images/job_story_q1_1795775467765.jpg';
 import jobStoryQ2 from '../assets/images/job_story_q2_1795775685338.jpg';
@@ -137,10 +137,10 @@ export const FOCUS_EPISODE_POSTERS: Record<string, Partial<Record<FocusQuestionK
     q4: eViviQ4
   },
   'pour-rire': {
-    q1: fouRireQ1,
-    q2: fouRireQ2,
-    q3: fouRireQ3,
-    q4: fouRireQ4
+    q1: loveIsAllQ1,
+    q2: loveIsAllQ2,
+    q3: loveIsAllQ3,
+    q4: loveIsAllQ4
   },
   cv: {
     q1: jobStoryQ1,

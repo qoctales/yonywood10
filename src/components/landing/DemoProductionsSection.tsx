@@ -136,7 +136,7 @@ export const DemoProductionsSection: React.FC = () => {
 
               <div className="flex justify-between items-baseline text-xs">
                 <div>
-                  <span className="font-bold text-sm text-white">{GAME_CONFIG.STARTING_PRICE} cauris</span>
+                  <span className="font-bold text-sm text-white">{GAME_CONFIG.STARTING_PRICE} yonits</span>
                   <span className="text-[10px] text-stone-300 ml-1">/ part</span>
                 </div>
                 <div className="text-[11px] text-stone-200 font-semibold">
@@ -161,7 +161,7 @@ export const DemoProductionsSection: React.FC = () => {
                 onClick={() => setShowDemoModal(true)}
                 className="w-full py-2 rounded-full bg-white text-stone-900 hover:bg-[#FFE7A3] text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md active:scale-95"
               >
-                <span>Découvrir ({GAME_CONFIG.STARTING_PRICE} cauris)</span>
+                <span>Découvrir ({GAME_CONFIG.STARTING_PRICE} yonits)</span>
                 <span>→</span>
               </button>
 
@@ -209,7 +209,7 @@ export const DemoProductionsSection: React.FC = () => {
                     {offer.series}
                   </h4>
                   <p className="text-xs text-stone-500">
-                    Cédé par <strong>{offer.seller}</strong> · {offer.shares} parts à {GAME_CONFIG.STARTING_PRICE} cauris
+                    Cédé par <strong>{offer.seller}</strong> · {offer.shares} parts à {GAME_CONFIG.STARTING_PRICE} yonits
                   </p>
                 </div>
               </div>
@@ -218,7 +218,7 @@ export const DemoProductionsSection: React.FC = () => {
                 onClick={() => setShowDemoModal(true)}
                 className="px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-[#A2482B] hover:text-white text-stone-700 text-xs font-bold transition-colors cursor-pointer"
               >
-                Simuler ({offer.shares * GAME_CONFIG.STARTING_PRICE} cauris)
+                Simuler ({offer.shares * GAME_CONFIG.STARTING_PRICE} yonits)
               </button>
             </div>
           ))}
@@ -252,13 +252,13 @@ export const DemoProductionsSection: React.FC = () => {
             </h4>
 
             <p className="text-xs text-stone-600 leading-relaxed mb-4">
-              Dans la version connectée, vous utilisez des cauris (dotation mensuelle offerte) pour soutenir vos séries préférées.
+              Dans la version connectée, vous utilisez des yonits (dotation mensuelle offerte) pour soutenir vos séries préférées.
             </p>
 
             <div className="space-y-2 text-xs text-stone-700 mb-6 bg-stone-50 p-3.5 rounded-2xl border border-stone-200">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Vous commencez avec {GAME_CONFIG.INITIAL_SIGNUP_CAURIS} cauris et {GAME_CONFIG.MONTHLY_REFILL_CAURIS} cauris chaque mois.</span>
+                <span>Vous commencez avec {GAME_CONFIG.INITIAL_SIGNUP_CAURIS} yonits et {GAME_CONFIG.MONTHLY_REFILL_CAURIS} yonits chaque mois.</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

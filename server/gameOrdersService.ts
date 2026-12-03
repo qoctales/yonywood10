@@ -190,8 +190,8 @@ export function placeGameOrder(
           400,
           'INSUFFICIENT_BALANCE',
           feeCauris > 0
-            ? `Solde insuffisant : ${totalDebit} cauris requis (frais de ${feeCauris} cauri inclus), solde actuel ${balanceBefore} cauris.`
-            : `Solde insuffisant : ${totalDebit} cauris requis, solde actuel ${balanceBefore} cauris.`
+            ? `Solde insuffisant : ${totalDebit} yonits requis (frais de ${feeCauris} ${feeCauris > 1 ? 'yonits' : 'yonit'} inclus), solde actuel ${balanceBefore} yonits.`
+            : `Solde insuffisant : ${totalDebit} yonits requis, solde actuel ${balanceBefore} yonits.`
         );
       }
 
@@ -234,7 +234,7 @@ export function placeGameOrder(
         throw new GameDomainError(
           400,
           'SERIES_CAP_EXCEEDED',
-          `Plafond de 40 % atteint sur ${seriesDef.title} : maximum ${Math.floor(maxAllowedSeriesValue)} cauris sur une même série.`
+          `Plafond de 40 % atteint sur ${seriesDef.title} : maximum ${Math.floor(maxAllowedSeriesValue)} yonits sur une même série.`
         );
       }
 
