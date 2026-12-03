@@ -41,54 +41,53 @@ async function withTestServer(
   }
 }
 
-test('Étape 5.1 — Achat valide, frais brûlés 1 % et plafond 40 % pré-ordre hors frais', () => {
+test('Étape 5.1 — Achat valide, sans frais et plafond 40 % pré-ordre', () => {
   const db = openGameDatabase(':memory:');
   try {
     const now = new Date('2026-06-15T12:00:00.000Z');
     ensureGameAccount(db, { uid: 'player-cap', email: 'cap@example.com' }, now);
     recordUserBirthDate(db, 'player-cap', '1992-04-10', now);
 
-    // Solde initial 1 000 cauris. À 10 cauris la part, 40 % = 400 cauris -> 40 parts max.
-    // 41 parts = 410 cauris > 400 -> rejeté.
+    // Solde initial 256 cauris. À 16 cauris la part, 40 % = 102,4 cauris -> 6 parts max.
+    // 7 parts = 112 cauris > 102,4 -> rejeté.
     assert.throws(
       () =>
         placeGameOrder(
           db,
           'player-cap',
-          { seriesId: 'modernite-tradition', side: 'BUY', shares: 41 },
+          { seriesId: 'modernite-tradition', side: 'BUY', shares: 7 },
           now
         ),
       (err: any) => err?.code === 'SERIES_CAP_EXCEEDED'
     );
 
-    // 40 parts = 400 cauris + 1 % (4 cauris) = 404 cauris débités, solde 596
+    // 6 parts = 96 cauris, sans frais -> 96 cauris débités, solde 160
     const placed = placeGameOrder(
       db,
       'player-cap',
-      { seriesId: 'modernite-tradition', side: 'BUY', shares: 40 },
+      { seriesId: 'modernite-tradition', side: 'BUY', shares: 6 },
       now
     );
-    assert.equal(placed.grossCauris, 400);
-    assert.equal(placed.feeCauris, 4);
-    assert.equal(placed.netCauris, 404);
-    assert.equal(placed.balanceCauris, 596);
+    assert.equal(placed.grossCauris, 96);
+    assert.equal(placed.feeCauris, 0);
+    assert.equal(placed.netCauris, 96);
+    assert.equal(placed.balanceCauris, 160);
 
-    // Vérifier la trace ORDER_FEE_BURN dans game_ledger
+    // Vérifier qu'aucune ligne ORDER_FEE_BURN n'est écrite (frais = 0)
     const feeEntry = db
       .prepare(
-        `SELECT amount, event_type, is_external_credit FROM game_ledger WHERE user_id = 'player-cap' AND event_type = 'ORDER_FEE_BURN'`
+        `SELECT amount FROM game_ledger WHERE user_id = 'player-cap' AND event_type = 'ORDER_FEE_BURN'`
       )
-      .get() as { amount: number; event_type: string; is_external_credit: number };
-    assert.equal(feeEntry.amount, -4);
-    assert.equal(feeEntry.is_external_credit, 0);
+      .get();
+    assert.equal(feeEntry, undefined);
 
-    // Si le cours monte ensuite à 15 cauris, la série pèse > 40 % :
-    // l'utilisateur garde ses 40 parts, ne peut plus en racheter, et peut vendre après 24h.
+    // Si le cours monte ensuite à 24 cauris, la série pèse > 40 % :
+    // l'utilisateur garde ses 6 parts, ne peut plus en racheter, et peut vendre après 24h.
     setLaunchState(db, { isLaunched: true }, now);
-    db.prepare(`UPDATE series_market_state SET current_price = 15 WHERE series_id = 'modernite-tradition'`).run();
+    db.prepare(`UPDATE series_market_state SET current_price = 24 WHERE series_id = 'modernite-tradition'`).run();
 
     const portfolioAfterRise = getUserPortfolio(db, 'player-cap', now);
-    assert.equal(portfolioAfterRise.positions[0].sharesTotal, 40);
+    assert.equal(portfolioAfterRise.positions[0].sharesTotal, 6);
     assert.equal(portfolioAfterRise.positions[0].isAtOrAboveCap, true);
 
     assert.throws(
@@ -113,20 +112,20 @@ test('Étape 5.2 — Délai de revente 24 h par lot FIFO et rejet solde insuffis
     ensureGameAccount(db, { uid: 'player-lock', email: 'lock@example.com' }, t0);
     recordUserBirthDate(db, 'player-lock', '1990-01-01', t0);
 
-    // Solde insuffisant (101 parts à 10 cauris)
+    // Solde insuffisant (17 parts à 16 cauris = 272 > 256)
     assert.throws(
       () =>
         placeGameOrder(
           db,
           'player-lock',
-          { seriesId: 'jesus-legba', side: 'BUY', shares: 101 },
+          { seriesId: 'jesus-legba', side: 'BUY', shares: 17 },
           t0
         ),
       (err: any) => err?.code === 'INSUFFICIENT_BALANCE'
     );
 
-    // Achat lot 1 (10 parts à t0)
-    placeGameOrder(db, 'player-lock', { seriesId: 'jesus-legba', side: 'BUY', shares: 10 }, t0);
+    // Achat lot 1 (3 parts à t0 = 48 cauris)
+    placeGameOrder(db, 'player-lock', { seriesId: 'jesus-legba', side: 'BUY', shares: 3 }, t0);
 
     // Revente à t0 + 23h59 -> bloquée (SELL_LOCKED)
     const t23h59 = new Date('2026-06-16T09:59:00.000Z');
@@ -135,24 +134,24 @@ test('Étape 5.2 — Délai de revente 24 h par lot FIFO et rejet solde insuffis
         placeGameOrder(
           db,
           'player-lock',
-          { seriesId: 'jesus-legba', side: 'SELL', shares: 5 },
+          { seriesId: 'jesus-legba', side: 'SELL', shares: 3 },
           t23h59
         ),
       (err: any) => err?.code === 'SELL_LOCKED'
     );
 
-    // Achat lot 2 (5 parts à t0 + 24h)
+    // Achat lot 2 (3 parts à t0 + 24h = 48 cauris)
     const t24h = new Date('2026-06-16T10:00:00.000Z');
-    placeGameOrder(db, 'player-lock', { seriesId: 'jesus-legba', side: 'BUY', shares: 5 }, t24h);
+    placeGameOrder(db, 'player-lock', { seriesId: 'jesus-legba', side: 'BUY', shares: 3 }, t24h);
 
-    // À t24h : 10 parts débloquées (lot 1), 5 parts bloquées (lot 2)
-    // Vendre 11 parts doit échouer, vendre 10 parts réussit avec frais minimum 1 cauri (1% de 100 = 1)
+    // À t24h : 3 parts débloquées (lot 1), 3 parts bloquées (lot 2)
+    // Vendre 4 parts doit échouer, vendre 3 parts réussit sans frais (3 * 16 = 48 cauris)
     assert.throws(
       () =>
         placeGameOrder(
           db,
           'player-lock',
-          { seriesId: 'jesus-legba', side: 'SELL', shares: 11 },
+          { seriesId: 'jesus-legba', side: 'SELL', shares: 4 },
           t24h
         ),
       (err: any) => err?.code === 'SELL_LOCKED'
@@ -161,17 +160,17 @@ test('Étape 5.2 — Délai de revente 24 h par lot FIFO et rejet solde insuffis
     const sold = placeGameOrder(
       db,
       'player-lock',
-      { seriesId: 'jesus-legba', side: 'SELL', shares: 10 },
+      { seriesId: 'jesus-legba', side: 'SELL', shares: 3 },
       t24h
     );
-    assert.equal(sold.grossCauris, 100);
-    assert.equal(sold.feeCauris, 1);
-    assert.equal(sold.netCauris, 99);
+    assert.equal(sold.grossCauris, 48);
+    assert.equal(sold.feeCauris, 0);
+    assert.equal(sold.netCauris, 48);
 
     const pAfter = getUserPortfolio(db, 'player-lock', t24h);
     assert.equal(pAfter.positions.length, 1);
-    assert.equal(pAfter.positions[0].sharesTotal, 5);
-    assert.equal(pAfter.positions[0].sharesLocked, 5);
+    assert.equal(pAfter.positions[0].sharesTotal, 3);
+    assert.equal(pAfter.positions[0].sharesLocked, 3);
     assert.equal(pAfter.orders.length, 3);
   } finally {
     db.close();
@@ -236,7 +235,7 @@ test('Étape 5.3 — Exclusions HTTP mineur (403), égérie série (403) et équ
       balanceCauris: number;
       positions: Array<{ seriesId: string; sharesTotal: number }>;
     };
-    assert.equal(portfolioJson.balanceCauris, 949); // 1000 - (50 + 1)
+    assert.equal(portfolioJson.balanceCauris, 176); // 256 - (5 * 16)
     assert.equal(portfolioJson.positions[0].seriesId, 'fiat-luxe');
     assert.equal(portfolioJson.positions[0].sharesTotal, 5);
   });

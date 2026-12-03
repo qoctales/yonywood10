@@ -22,7 +22,7 @@ export const BottomMenu: React.FC<BottomMenuProps> = ({ currentScreen, onNavigat
   const isFocusActive = currentScreen.type === 'focus';
   const isSagasActive = currentScreen.type === 'sagas' || currentScreen.type === 'spots' || currentScreen.type === 'enterprise';
   const isDialogueActive = currentScreen.type === 'duo_feed' || currentScreen.type === 'duo_detail' || currentScreen.type === 'landing' || currentScreen.type === 'home';
-  const isMarketActive = currentScreen.type === 'market' || currentScreen.type === 'leaderboards';
+  const isMarketActive = currentScreen.type === 'market';
   const isPortraitActive = 
     currentScreen.type === 'profile' || 
     currentScreen.type === 'settings' || 

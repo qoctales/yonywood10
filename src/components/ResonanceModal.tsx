@@ -3,6 +3,9 @@ import { FourCriteriaEvalPanel } from './game/FourCriteriaEvalPanel';
 import { fetchWatchProgressBatch, StoryFamily } from '../services/gameApi';
 import { getStoryEvaluation, refreshEvaluationsCache } from '../utils/evaluationService';
 import { useAuth } from '../services/authContext';
+import { QUOTED_SERIES_BY_ID } from '../config/gameConfig';
+import { resolveSeriesById } from '../data/seriesRegistry';
+import { getDimension, getSubcategory } from '../data/dimensionsData';
 
 interface ResonanceModalProps {
   isOpen: boolean;
@@ -10,6 +13,7 @@ interface ResonanceModalProps {
   storyId: string;
   topicId?: string;
   seriesId?: string;
+  seriesTitle?: string;
   family?: StoryFamily;
   authorUserId?: string;
   personName?: string;
@@ -26,9 +30,9 @@ export const ResonanceModal: React.FC<ResonanceModalProps> = ({
   storyId,
   topicId = 'portrait',
   seriesId,
+  seriesTitle,
   family = 'PORTRAIT',
   authorUserId,
-  personName,
   posterUrl,
   canEvaluate,
   watchRatio,
@@ -75,15 +79,33 @@ export const ResonanceModal: React.FC<ResonanceModalProps> = ({
   const resolvedRatio = typeof watchRatio === 'number' ? watchRatio : serverRatio;
   const resolvedSeriesId = (seriesId || topicId || 'portrait').trim();
 
+  const genericIds = new Set(['portrait', 'lumiere']);
+  const cleanedTopic = topicId && !genericIds.has(topicId.toLowerCase()) ? topicId.trim() : '';
+
+  const resolvedSeriesTitle =
+    seriesTitle?.trim() ||
+    QUOTED_SERIES_BY_ID[resolvedSeriesId]?.title ||
+    resolveSeriesById(resolvedSeriesId)?.title ||
+    getDimension(resolvedSeriesId)?.label ||
+    getSubcategory(resolvedSeriesId)?.label ||
+    (cleanedTopic
+      ? QUOTED_SERIES_BY_ID[cleanedTopic]?.title ||
+        resolveSeriesById(cleanedTopic)?.title ||
+        getDimension(cleanedTopic)?.label ||
+        getSubcategory(cleanedTopic)?.label ||
+        cleanedTopic
+      : '') ||
+    'Portrait';
+
   return (
     <FourCriteriaEvalPanel
       isOpen={isOpen}
       onClose={onClose}
       videoId={storyId}
       seriesId={resolvedSeriesId}
+      seriesTitle={resolvedSeriesTitle}
       family={family}
       authorUserId={authorUserId}
-      storyTitle={personName}
       posterUrl={posterUrl}
       canEvaluate={resolvedCanEval}
       watchRatio={resolvedRatio}

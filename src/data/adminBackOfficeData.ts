@@ -815,7 +815,7 @@ export const INITIAL_ADVERTISING_CAMPAIGNS: AdvertisingCampaign[] = [
     id: 'camp-1',
     title: 'Sponsoring Majeur — Transmission Vivante',
     brandName: 'Maison Dixeat & Artisans',
-    brandLogo: '/YonyWood_logo_final.svg',
+    brandLogo: '/YonyWood_courbure_subtile.svg',
     targetThematiqueId: 'th-competences',
     targetThematiqueTitle: 'Compétences & Métiers d\'Art',
     targetSeriesId: 'bambous-irokos',

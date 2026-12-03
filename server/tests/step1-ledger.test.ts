@@ -26,31 +26,31 @@ describe('Étape 1 — Registre serveur en ajout seul et dotations cauris', () =
     db.close();
   });
 
-  it('crédite 1 000 cauris à l’inscription de façon idempotente puis +300 le 1er des mois suivants', () => {
+  it('crédite 256 cauris à l’inscription de façon idempotente puis +256 le 1er des mois suivants', () => {
     const db = openGameDatabase(':memory:');
     const jan = new Date('2026-01-15T10:00:00Z');
     const feb = new Date('2026-02-01T00:05:00Z');
 
     const first = ensureGameAccount(db, { uid: 'u-month', name: 'Aïcha' }, jan);
-    assert.equal(first.balanceCauris, 1000);
+    assert.equal(first.balanceCauris, 256);
 
-    // Double appel le même mois : toujours 1000
+    // Double appel le même mois : toujours 256
     const second = ensureGameAccount(db, { uid: 'u-month', name: 'Aïcha' }, jan);
-    assert.equal(second.balanceCauris, 1000);
+    assert.equal(second.balanceCauris, 256);
 
     // Recharge du mois d'inscription : aucun crédit supplémentaire
     const sameMonthRefill = runMonthlyRefills(db, jan);
     assert.equal(sameMonthRefill.creditedCount, 0);
-    assert.equal(getBalanceCauris(db, 'u-month'), 1000);
+    assert.equal(getBalanceCauris(db, 'u-month'), 256);
 
-    // Passage au 1er février : +300 cauris exactement une fois
+    // Passage au 1er février : +256 cauris exactement une fois
     const febRefill1 = runMonthlyRefills(db, feb);
     assert.equal(febRefill1.creditedCount, 1);
-    assert.equal(getBalanceCauris(db, 'u-month'), 1300);
+    assert.equal(getBalanceCauris(db, 'u-month'), 512);
 
     const febRefill2 = runMonthlyRefills(db, feb);
     assert.equal(febRefill2.creditedCount, 0);
-    assert.equal(getBalanceCauris(db, 'u-month'), 1300);
+    assert.equal(getBalanceCauris(db, 'u-month'), 512);
     db.close();
   });
 
@@ -98,7 +98,7 @@ describe('Étape 1 — Registre serveur en ajout seul et dotations cauris', () =
         account: Record<string, unknown>;
       };
       assert.equal(body.marketName, 'Productions');
-      assert.equal(body.account.balanceCauris, 1000);
+      assert.equal(body.account.balanceCauris, 256);
       assert.equal('birthDate' in body.account, false);
       assert.equal('birth_date' in body.account, false);
     } finally {

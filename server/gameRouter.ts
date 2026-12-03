@@ -114,14 +114,7 @@ export function createGameRouter(options: GameRouterOptions): express.Router {
       res.status(401).json({ error: 'Authentification requise.' });
       return;
     }
-    if (!account.hasBirthDate) {
-      res.status(403).json({
-        code: 'BIRTH_DATE_REQUIRED',
-        error: `Renseignez votre date de naissance pour accéder à ${MARKET_NAME}.`
-      });
-      return;
-    }
-    if (!account.isAdult) {
+    if (account.hasBirthDate && !account.isAdult) {
       res.status(403).json({
         code: 'MINOR_RESTRICTED',
         error: `${MARKET_NAME} est réservé aux personnes majeures (18 ans et plus).`

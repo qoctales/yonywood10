@@ -17,7 +17,7 @@ import { recordSharePurchase, getAllSeriesRemainingShares } from '../services/fi
 import { TvPlayerIcon } from './YonywoodBrandIcons';
 import { celestialAudio } from '../utils/celestialAudio';
 import { SERIES_REGISTRY, SERIES_POSTER_FILES } from '../data/seriesRegistry';
-import { GAME_DISCLAIMER, MARKET_NAME } from '../config/gameConfig';
+import { MARKET_NAME } from '../config/gameConfig';
 import type { MarketplaceScreenProps } from './MarketplaceScreen';
 
 interface ProductionPoster {
@@ -1134,10 +1134,6 @@ export const LegacyMarketplaceScreen: React.FC<MarketplaceScreenProps> = ({
                 <div className="flex justify-between text-[#7A756B]">
                   <span>Cours unitaire :</span>
                   <span className="font-bold text-[#1C1917]">50 cauris / part</span>
-                </div>
-                <div className="flex justify-between text-[#7A756B]">
-                  <span>Mention :</span>
-                  <span className="font-medium text-[#1C1917]">{GAME_DISCLAIMER}</span>
                 </div>
                 <div className="flex justify-between font-bold text-[#1C1917] pt-1.5 border-t border-[#EAE4D5]">
                   <span>Total en cauris :</span>

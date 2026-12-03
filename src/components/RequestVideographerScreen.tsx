@@ -219,7 +219,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
           <button
             onClick={handleBack}
             className="font-normal text-stone-500 hover:text-stone-900 transition-colors cursor-pointer flex items-center gap-1 group py-1 shrink-0"
-            title="Revenir au choix précédent (Télécharger sa vidéo ou Choisir un expert)"
+            title="Revenir au choix précédent (Télécharger sa vidéo ou Choisir un.e expert.e)"
             aria-label="Retour"
           >
             <ArrowLeft className="w-4 h-4 text-[#A2482B] group-hover:text-[#8A3B22] group-hover:-translate-x-0.5 transition-transform" />
@@ -229,7 +229,7 @@ export const RequestVideographerScreen: React.FC<RequestVideographerScreenProps>
 
           <div className="relative flex items-center h-full overflow-visible">
             <span className="font-editorial text-xs sm:text-sm md:text-base font-semibold text-[#1C1917] tracking-normal leading-none whitespace-nowrap pr-2 select-none">
-              Choisir un expert
+              Choisir un.e expert.e
             </span>
             <div className="absolute left-0 -bottom-1.5 w-8 h-0.5 bg-[#A2482B] rounded-full" />
           </div>

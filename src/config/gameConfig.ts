@@ -11,7 +11,7 @@ export const GAME_TIMEZONE = 'Africa/Porto-Novo' as const; // UTC+1 (Bénin)
 
 export const GAME_CONFIG = {
   // ── Marché & Cours ───────────────────────────────────────────────────────
-  STARTING_PRICE: 10,
+  STARTING_PRICE: 16,
   MIN_FLOOR_PRICE: 1,
   DAILY_MAX_CHANGE_RATE: 0.10, // ±10 % max par 24 h
   BAYESIAN_PRIOR_WEIGHT: 20, // lissage 20 × 50
@@ -25,15 +25,15 @@ export const GAME_CONFIG = {
 
   // ── Ordres & Portefeuille ────────────────────────────────────────────────
   MIN_SHARES_PER_ORDER: 1,
-  ORDER_FEE_RATE: 0.01, // 1 % brûlé
-  MIN_ORDER_FEE_CAURIS: 1, // frais fictifs minimum par ordre
+  ORDER_FEE_RATE: 0, // sans frais
+  MIN_ORDER_FEE_CAURIS: 0, // sans frais minimum par ordre
   SELL_LOCK_HOURS: 24,
   MAX_PORTFOLIO_SERIES_SHARE: 0.40, // 40 % max de la valeur pré-ordre hors frais sur une série
   MIN_ADULT_AGE: 18,
 
   // ── Cauris & Plafonds ────────────────────────────────────────────────────
-  INITIAL_SIGNUP_CAURIS: 1000,
-  MONTHLY_REFILL_CAURIS: 300,
+  INITIAL_SIGNUP_CAURIS: 256,
+  MONTHLY_REFILL_CAURIS: 256,
   EVALUATION_REWARD_CAURIS: 1,
   MAX_REWARDED_EVALS_PER_DAY: 30,
   STORY_VALIDATED_REWARD_CAURIS: 25,

@@ -29,6 +29,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [territory, setTerritory] = useState('Cotonou');
   const [country, setCountry] = useState('Bénin');
   const [name, setName] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -57,7 +58,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               legalRepresentative:
                 accountType === 'ORGANIZATION' ? legalRepresentative : undefined,
               territory: territory.trim() || 'Cotonou',
-              country: country.trim() || 'Bénin'
+              country: country.trim() || 'Bénin',
+              birthDate: accountType === 'INDIVIDUAL' && birthDate ? birthDate : undefined
             }
           : undefined;
 
@@ -291,6 +293,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </div>
               </div>
+
+              {accountType === 'INDIVIDUAL' && (
+                <div>
+                  <label htmlFor="register-birthdate-input" className="block text-[11px] font-medium text-stone-700 mb-1">
+                    Date de naissance
+                  </label>
+                  <input
+                    id="register-birthdate-input"
+                    type="date"
+                    max={new Date().toISOString().split('T')[0]}
+                    min="1900-01-01"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 text-xs outline-hidden focus:border-[#A2482B]"
+                  />
+                </div>
+              )}
             </>
           )}
 

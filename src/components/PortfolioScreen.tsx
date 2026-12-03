@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { ViewScreen, UserProductionShare } from '../types';
 import { CoproductionIrisIcon, NavRetourIcon, NavSuivantIcon } from './YonywoodBrandIcons';
-import { GAME_DISCLAIMER, MARKET_NAME } from '../config/gameConfig';
+import { MARKET_NAME } from '../config/gameConfig';
 import { SERIES_POSTER_FILES } from '../data/seriesRegistry';
 
 export interface PortfolioTransactionItem {
@@ -482,7 +482,6 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                   <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-stone-900 leading-tight">
                     {currentProd?.seriesTitle}
                   </h2>
-                  <p className="text-[10px] text-stone-500 mt-0.5">{GAME_DISCLAIMER}</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   {currentProd?.status}
@@ -729,9 +728,6 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
                       (+{txGainPercent}%)
                     </span>
                   </div>
-                  <span className="text-[11px] text-emerald-700/80 block mt-1">
-                    {GAME_DISCLAIMER}
-                  </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-200/50 text-xs">

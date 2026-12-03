@@ -4,11 +4,9 @@ import {
   ArrowUpRight,
   Lock,
   ShieldAlert,
-  Trophy,
   Wallet
 } from 'lucide-react';
 import {
-  GAME_DISCLAIMER,
   MARKET_NAME,
   formatCauris
 } from '../../config/gameConfig';
@@ -77,12 +75,7 @@ export const MyPortfolioView: React.FC<MyPortfolioViewProps> = ({
       const me = await fetchGameMe();
       setAccount(me.account);
 
-      if (!me.account.hasBirthDate) {
-        setAgeBlockCode('BIRTH_DATE_REQUIRED');
-        setPortfolio(null);
-        return;
-      }
-      if (!me.account.isAdult) {
+      if (me.account.hasBirthDate && !me.account.isAdult) {
         setAgeBlockCode('MINOR_RESTRICTED');
         setPortfolio(null);
         return;
@@ -92,7 +85,7 @@ export const MyPortfolioView: React.FC<MyPortfolioViewProps> = ({
       setPortfolio(data);
     } catch (err) {
       if (err instanceof GameApiError) {
-        if (err.code === 'BIRTH_DATE_REQUIRED' || err.code === 'MINOR_RESTRICTED') {
+        if (err.code === 'MINOR_RESTRICTED') {
           setAgeBlockCode(err.code);
           return;
         }
@@ -122,9 +115,6 @@ export const MyPortfolioView: React.FC<MyPortfolioViewProps> = ({
             void loadPortfolio();
           }}
         />
-        <div className="pb-4 text-center">
-          <p className="text-[11px] font-medium text-[#7A6A63]">{GAME_DISCLAIMER}</p>
-        </div>
       </div>
     );
   }
@@ -142,18 +132,9 @@ export const MyPortfolioView: React.FC<MyPortfolioViewProps> = ({
             <h1 className="font-serif text-lg sm:text-xl font-bold text-[#2A1A14]">
               Mon portefeuille
             </h1>
-            <p className="text-[11px] font-medium text-[#7A6A63]">{GAME_DISCLAIMER}</p>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate({ type: 'leaderboards' })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-[#2A1A14] hover:border-[#9C432A]/40 text-xs font-semibold shadow-xs transition cursor-pointer"
-            >
-              <Trophy className="w-3.5 h-3.5 text-[#9C432A]" />
-              <span>Classement</span>
-            </button>
             <button
               type="button"
               onClick={() => onNavigate({ type: 'market' })}

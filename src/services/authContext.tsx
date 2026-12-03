@@ -20,7 +20,7 @@ import {
   OperationType
 } from './firebase';
 import { startUserVideosSync, stopUserVideosSync } from '../utils/userVideoService';
-import { fetchGameMe, getPreviewUserId } from './gameApi';
+import { fetchGameMe, getPreviewUserId, submitGameBirthDate } from './gameApi';
 import { REQUIRE_AUTH } from '../config/flags';
 import { startPublicProfilesSync, stopPublicProfilesSync } from '../utils/publicProfileService';
 import { startMessagingSync, stopMessagingSync } from '../utils/messagingService';
@@ -62,6 +62,7 @@ export interface RegisterPayload {
   legalRepresentative?: string;
   territory?: string;
   country?: string;
+  birthDate?: string;
 }
 
 interface AuthContextType {
@@ -350,7 +351,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           typeof window !== 'undefined'
             ? window.sessionStorage.getItem('gbadoo_invite_ref') || undefined
             : undefined;
-        void fetchGameMe(refUid).catch(() => {});
+        const birthDateToRecord = pendingDraftRef.current?.birthDate;
+        void fetchGameMe(refUid)
+          .then((me) => {
+            if (birthDateToRecord && !me.account.hasBirthDate) {
+              return submitGameBirthDate(birthDateToRecord);
+            }
+          })
+          .catch(() => {});
       } catch {
         // ignore
       }

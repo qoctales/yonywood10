@@ -764,7 +764,6 @@ export type ViewScreen =
   | { type: 'sagas'; selectedCompanyId?: string }
   | { type: 'spots'; selectedCompanyId?: string }
   | { type: 'market'; initialSeriesId?: string }
-  | { type: 'leaderboards'; initialTab?: 'attente' | 'series' | 'denicheurs' }
   | { 
       type: 'marketplace'; 
       initialPeerOfferId?: string; 

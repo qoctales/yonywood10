@@ -9,7 +9,7 @@ import { createGameRouter } from '../gameRouter';
 import { GAME_CONFIG } from '../../src/config/gameConfig';
 
 describe('Étape 3 — Moteur de cours Q/P/V/D, gel avant lancement, clamp ±10%/24h, rollup > 30 j et getSerieStats', () => {
-  it('fige le cours à 10 avant lancement même avec évaluations, histoires et ordres', () => {
+  it('fige le cours à 16 avant lancement même avec évaluations, histoires et ordres', () => {
     const db = openGameDatabase(':memory:');
     try {
       const t0 = new Date('2026-12-01T10:00:00Z');
@@ -33,11 +33,11 @@ describe('Étape 3 — Moteur de cours Q/P/V/D, gel avant lancement, clamp ±10%
       // Ordre d'achat avant lancement
       db.prepare(`
         INSERT INTO game_orders (id, user_id, series_id, side, shares, unit_price, gross_cauris, fee_cauris, net_cauris, created_at)
-        VALUES ('ord-1', 'u1', 'modernite-tradition', 'BUY', 25, 10, 250, 3, 253, ?)
+        VALUES ('ord-1', 'u1', 'modernite-tradition', 'BUY', 25, 16, 400, 0, 400, ?)
       `).run(t0.toISOString());
       db.prepare(`
         INSERT INTO game_position_lots (id, user_id, series_id, order_id, shares_initial, shares_remaining, unit_price, unlocked_at, created_at)
-        VALUES ('lot-1', 'u1', 'modernite-tradition', 'ord-1', 25, 25, 10, ?, ?)
+        VALUES ('lot-1', 'u1', 'modernite-tradition', 'ord-1', 25, 25, 16, ?, ?)
       `).run(t0.toISOString(), t0.toISOString());
 
       tickAllSeriesPrices(db, new Date('2026-12-01T11:00:00Z'));
@@ -45,7 +45,7 @@ describe('Étape 3 — Moteur de cours Q/P/V/D, gel avant lancement, clamp ±10%
 
       assert.equal(statsBefore.isLaunched, false);
       assert.equal(statsBefore.currentPrice, GAME_CONFIG.STARTING_PRICE);
-      assert.equal(statsBefore.caurisPlacedTotal, 250);
+      assert.equal(statsBefore.caurisPlacedTotal, 400);
       assert.equal(statsBefore.expectationRank, 1);
       assert.equal(statsBefore.storytellersCount, 1);
     } finally {
@@ -94,8 +94,8 @@ describe('Étape 3 — Moteur de cours Q/P/V/D, gel avant lancement, clamp ±10%
         ) VALUES ('ev-holder', 'eval-holder', 'fl-vid-2', 'fiat-luxe', 'FOCUS', 'story-2', 0, 0, 0, 0, 0, 1, 1, 0, ?, ?, ?)
       `).run(t0.toISOString(), t0.toISOString(), t0.toISOString());
 
-      // Tick à t0 + 1h : Q = (100 + 20*50) / (1 + 20) / 100 = 1100 / 2100 ≈ 0.5238, P = 1 -> V ≈ 15.238
-      // Clamp ±10 % par rapport à 10 -> max 11.00
+      // Tick à t0 + 1h : Q = (100 + 20*50) / (1 + 20) / 100 = 1100 / 2100 ≈ 0.5238, P = 1 -> V ≈ 24.38
+      // Clamp ±10 % par rapport à 16 -> max 17.60
       const t1 = new Date('2026-12-01T11:00:00Z');
       tickAllSeriesPrices(db, t1);
       const s1 = getSerieStats(db, 'fiat-luxe', t1);
@@ -104,19 +104,19 @@ describe('Étape 3 — Moteur de cours Q/P/V/D, gel avant lancement, clamp ±10%
       assert.ok(Math.abs(s1.qQuality - expectedQ) < 0.001);
       assert.equal(s1.pParticipation, 1);
       assert.equal(s1.evaluationsCount, 1); // l'évaluation du détenteur n'est pas comptée
-      assert.equal(s1.currentPrice, 11); // borné à +10 % sur 24h
+      assert.equal(s1.currentPrice, 17.6); // borné à +10 % sur 24h
 
-      // À t1 + 25h, l'ancre 24h est t1 (11 cauris), donc le cours peut monter jusqu'à 11 * 1.1 = 12.1
+      // À t1 + 25h, l'ancre 24h est t1 (17.6 cauris), donc le cours peut monter jusqu'à 17.6 * 1.1 = 19.36
       const t25 = new Date('2026-12-02T12:00:00Z');
       tickAllSeriesPrices(db, t25);
       const s2 = getSerieStats(db, 'fiat-luxe', t25);
-      assert.equal(s2.currentPrice, 12.1);
+      assert.equal(s2.currentPrice, 19.36);
 
-      // Pause manuelle d'une seule série -> revient figée à 10
+      // Pause manuelle d'une seule série -> revient figée à 16
       setLaunchState(db, { isLaunched: false, seriesId: 'fiat-luxe' }, t25);
       const sPaused = getSerieStats(db, 'fiat-luxe', t25);
       assert.equal(sPaused.isLaunched, false);
-      assert.equal(sPaused.currentPrice, 10);
+      assert.equal(sPaused.currentPrice, 16);
     } finally {
       db.close();
     }

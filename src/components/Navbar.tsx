@@ -138,10 +138,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Yonywood"
           >
             <img
-              src="/YonyWood_logo_final.svg?v=20261202"
+              src="/YonyWood_courbure_subtile.svg?v=20261202c"
               alt="Yonywood"
-              width={404}
-              height={96}
+              width={1442}
+              height={298}
               loading="eager"
               decoding="async"
               className="yonywood-header-logo object-contain select-none group-hover:opacity-90 transition-opacity"

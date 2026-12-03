@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Calendar, Lock, ArrowLeft, ShieldCheck } from 'lucide-react';
-import { MARKET_NAME, GAME_DISCLAIMER, GAME_CONFIG } from '../../config/gameConfig';
+import { MARKET_NAME, GAME_CONFIG } from '../../config/gameConfig';
 import { submitGameBirthDate } from '../../services/gameApi';
 
 interface AgeGatePromptProps {
@@ -46,7 +46,6 @@ export const AgeGatePrompt: React.FC<AgeGatePromptProps> = ({
               Connectez-vous pour accéder à votre solde de cauris et soutenir vos séries préférées.
             </p>
           </div>
-          <p className="text-[10.5px] text-[#2A1A14]/60">{GAME_DISCLAIMER}</p>
           <div className="flex flex-col gap-2">
             {handleOpenAuth && (
               <button
@@ -158,8 +157,6 @@ export const AgeGatePrompt: React.FC<AgeGatePromptProps> = ({
             {error}
           </p>
         )}
-
-        <p className="text-[10px] text-center text-[#2A1A14]/60">{GAME_DISCLAIMER}</p>
 
         <div className="flex flex-col gap-2 pt-1">
           <button

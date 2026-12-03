@@ -1053,6 +1053,7 @@ export const DuoFeedScreen: React.FC<DuoFeedScreenProps> = ({
           onClose={() => setEvalTarget(null)}
           videoId={evalTarget.videoId}
           seriesId={canonicalDocId || currentDuo.documentaryId}
+          seriesTitle={rawSeriesTitle}
           family="DUO"
           storyTitle={evalTarget.title}
           posterUrl={evalTarget.posterUrl}

@@ -93,7 +93,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(() => Boolean(readCachedDuoScores(duoId)));
   const [justSaved, setJustSaved] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
-  const [evaluationsCount, setEvaluationsCount] = useState<number>(0);
 
   // Synchroniser quand on change de duo
   useEffect(() => {
@@ -101,7 +100,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
     setScores(cached ?? INITIAL_DUO_SCORES);
     setHasSubmitted(Boolean(cached));
     setJustSaved(false);
-    setEvaluationsCount(0);
   }, [duoId]);
 
   useEffect(() => {
@@ -112,7 +110,6 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
         if (cancelled) return;
         const entry = map[duoId];
         if (!entry) return;
-        setEvaluationsCount(entry.evaluationsCount);
         if (entry.userEvaluation) {
           const next = {
             resonance: entry.userEvaluation.resonance,
@@ -206,8 +203,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
       originality: payload.originality
     });
     try {
-      const updated = await submitDuoEvaluation(payload);
-      setEvaluationsCount(updated.evaluationsCount);
+      await submitDuoEvaluation(payload);
     } catch {
       // Sauvegarde locale déjà effectuée
     } finally {
@@ -230,16 +226,16 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
       />
 
       {/* SECTION HAUTE : TITRE & VIGNETTES A ET B */}
-      <div className="relative z-20 flex-1 flex flex-col justify-between min-h-0 pt-0.5 sm:pt-1 pb-1.5 sm:pb-2">
+      <div className="relative z-20 flex-1 flex flex-col justify-between min-h-0 pt-0.5 pb-1">
         <div className="flex items-center justify-center w-full shrink-0 min-w-0 px-1">
-          <div className="bg-[#0C0A09]/72 backdrop-blur-sm px-2.5 sm:px-3.5 py-1 rounded-full border border-white/20 shadow-xs max-w-full">
+          <div className="bg-[#0C0A09]/72 backdrop-blur-sm px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full border border-white/20 shadow-xs max-w-full">
             <span className="font-editorial text-[8px] sm:text-[10px] font-semibold text-white tracking-wide leading-tight block text-center drop-shadow-xs">
               {renderBrandTitle(formatFirstLetterOnly(seriesTitle) || 'Duocumentaires', 'dark')}
             </span>
           </div>
         </div>
 
-        <div className="flex-1 flex items-center justify-around w-full px-1 sm:px-2 my-auto min-h-0 pt-0.5 sm:pt-1">
+        <div className="flex-1 flex items-center justify-around w-full px-1 sm:px-2 my-auto min-h-0 pt-0.5">
           {/* Protagoniste A */}
           <div
             onClick={() =>
@@ -248,7 +244,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
             className="group flex flex-col items-center cursor-pointer transition-transform active:scale-95"
             title={`Voir et évaluer la vidéo de ${displayNameA}`}
           >
-            <div className="relative w-19 sm:w-23 md:w-25 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
+            <div className="relative w-16 sm:w-20 md:w-22 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
               <img
                 src={protagonistA.photoUrl}
                 alt={displayNameA}
@@ -258,13 +254,13 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 decoding="async"
               />
             </div>
-            <span className="mt-2.5 sm:mt-3 text-[11px] sm:text-xs md:text-[12.5px] font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
+            <span className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-xs font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
               {displayNameA}
             </span>
           </div>
 
-          <div className="flex items-center justify-center px-1 shrink-0 pb-4 sm:pb-5">
-            <span className="font-editorial text-lg sm:text-xl md:text-2xl text-white/75 tracking-widest pointer-events-none select-none">
+          <div className="flex items-center justify-center px-1 shrink-0 pb-3 sm:pb-4">
+            <span className="font-editorial text-base sm:text-xl text-white/75 tracking-widest pointer-events-none select-none">
               ‹ ›
             </span>
           </div>
@@ -277,7 +273,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
             className="group flex flex-col items-center cursor-pointer transition-transform active:scale-95"
             title={`Voir et évaluer la vidéo de ${displayNameB}`}
           >
-            <div className="relative w-19 sm:w-23 md:w-25 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
+            <div className="relative w-16 sm:w-20 md:w-22 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden border-2 border-white/95 shadow-xl bg-[#0C0A09]/30 group-hover:scale-105 transition-transform">
               <img
                 src={protagonistB.photoUrl}
                 alt={displayNameB}
@@ -287,7 +283,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 decoding="async"
               />
             </div>
-            <span className="mt-2.5 sm:mt-3 text-[11px] sm:text-xs md:text-[12.5px] font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
+            <span className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-xs font-semibold text-white/95 tracking-tight text-center whitespace-nowrap drop-shadow-xs px-0.5">
               {displayNameB}
             </span>
           </div>
@@ -296,13 +292,9 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
 
       {/* SECTION BASSE : THÈME OU ÉVALUATION INTERACTIVE DU DUO (4 CURSEURS 0–100 GAUCHE ↔ DROITE) */}
       <div className="relative z-20 w-full shrink-0 pt-0.5 pb-0.5 flex flex-col items-center">
-        <div className="w-full h-[215px] sm:h-[245px] md:h-[265px] bg-white text-stone-900 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 md:p-4 shadow-xl border border-white/40 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between pb-1.5 border-b border-stone-100 shrink-0">
-            <span className="text-[10.5px] sm:text-xs uppercase tracking-wider font-semibold text-stone-500">
-              {activeTab === 'question' ? 'Thème' : 'Évaluer le duo'}
-            </span>
-
-            <div className="flex items-center gap-1.5 bg-stone-100 p-0.5 sm:p-1 rounded-full border border-stone-200">
+        <div className="w-full h-[236px] sm:h-[262px] md:h-[278px] bg-white text-stone-900 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 shadow-xl border border-white/40 flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-center pb-1.5 border-b border-stone-100 shrink-0">
+            <div className="flex items-center gap-1 bg-stone-100 p-0.5 rounded-full border border-stone-200 shrink-0">
               <button
                 type="button"
                 onClick={(e) => {
@@ -310,7 +302,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                   setActiveTab('question');
                   celestialAudio.playOrbSelect();
                 }}
-                className={`p-1.5 rounded-full transition-all cursor-pointer ${
+                className={`p-1 sm:p-1.5 rounded-full transition-all cursor-pointer ${
                   activeTab === 'question'
                     ? 'bg-[#A2482B] text-white shadow-xs'
                     : 'text-[#A2482B]/75 hover:text-[#A2482B]'
@@ -318,7 +310,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 title="Afficher le thème"
                 aria-label="Afficher le thème"
               >
-                <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <BookOpen className="w-3.5 h-3.5" />
               </button>
 
               <button
@@ -328,7 +320,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                   setActiveTab('evaluate');
                   celestialAudio.playOrbSelect();
                 }}
-                className={`p-1.5 rounded-full transition-all cursor-pointer ${
+                className={`p-1 sm:p-1.5 rounded-full transition-all cursor-pointer ${
                   activeTab === 'evaluate'
                     ? 'bg-[#A2482B] text-white shadow-xs'
                     : 'text-[#A2482B]/75 hover:text-[#A2482B]'
@@ -336,7 +328,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 title="Évaluer la pertinence du duo"
                 aria-label="Évaluer la pertinence du duo"
               >
-                <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <Award className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -375,23 +367,12 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
             </div>
           ) : (
             <div
-              className="flex-1 flex flex-col justify-between pt-1.5 pb-0.5 min-h-0 overflow-y-auto no-scrollbar"
+              className="flex-1 flex flex-col justify-between pt-1.5 pb-0.5 min-h-0"
               onTouchStart={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             >
-              {/* Repères gauche (A) et droite (B) */}
-              <div className="flex items-center justify-between text-[10px] sm:text-[10.5px] font-semibold shrink-0 px-0.5">
-                <span className="truncate max-w-[44%] text-[#9C432A]">{displayNameA}</span>
-                {evaluationsCount > 0 && (
-                  <span className="text-[9px] font-normal text-stone-400">
-                    {evaluationsCount} avis
-                  </span>
-                )}
-                <span className="truncate max-w-[44%] text-right text-[#2A1A14]">{displayNameB}</span>
-              </div>
-
               {/* 4 curseurs fins et épurés gauche ↔ droite entre A et B */}
-              <div className="space-y-1.5 sm:space-y-2 my-auto py-0.5">
+              <div className="space-y-1.5 sm:space-y-2 my-auto">
                 {EVALUATION_CRITERIA.map((criterion) => {
                   const val = scores[criterion.key];
                   const isPlaced = val !== null;
@@ -400,20 +381,20 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                   const favorsLeft = isPlaced && val < 50;
 
                   return (
-                    <div key={criterion.key} className="space-y-1">
-                      <div className="flex items-center justify-between text-[9.5px] sm:text-[10px] leading-none tabular-nums">
-                        <span className="min-w-[28px] font-semibold text-[#9C432A]">
+                    <div key={criterion.key} className="space-y-0.5">
+                      <div className="flex items-center justify-between text-[9px] sm:text-[9.5px] leading-none tabular-nums">
+                        <span className="min-w-[26px] font-semibold text-[#9C432A]">
                           {isPlaced ? `${100 - val}%` : ''}
                         </span>
                         <span className="text-stone-600 font-medium">{criterion.label}</span>
-                        <span className="min-w-[28px] text-right font-semibold text-[#2A1A14]">
+                        <span className="min-w-[26px] text-right font-semibold text-[#2A1A14]">
                           {isPlaced ? `${val}%` : ''}
                         </span>
                       </div>
 
                       <div className="relative h-3 flex items-center">
-                        <div className="w-full h-[2px] rounded-full bg-stone-200/90 relative">
-                          <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-[1.5px] h-1.5 bg-stone-300 rounded-full" />
+                        <div className="w-full h-[1.5px] rounded-full bg-stone-200/90 relative">
+                          <div className="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-[1px] h-1.5 bg-stone-300 rounded-full" />
                           {isPlaced && fillWidthPct > 0 && (
                             <div
                               className={`absolute top-0 bottom-0 rounded-full transition-all duration-75 ${
@@ -445,11 +426,11 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                             handleSliderChange(criterion.key, parseInt(e.target.value, 10))
                           }
                           aria-label={`${criterion.label} entre ${displayNameA} et ${displayNameB}`}
-                          className="absolute inset-0 w-full h-4 opacity-0 cursor-pointer z-10"
+                          className="absolute inset-0 w-full h-3.5 opacity-0 cursor-pointer z-10"
                         />
 
                         <div
-                          className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border-[1.5px] border-white shadow-xs pointer-events-none transition-transform ${
+                          className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-[1.5px] border-white shadow-xs pointer-events-none transition-transform ${
                             isPlaced
                               ? favorsLeft
                                 ? 'bg-[#9C432A]'
@@ -464,8 +445,8 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                 })}
               </div>
 
-              {/* Bouton de validation fin et centré */}
-              <div className="flex justify-center pt-0.5 shrink-0">
+              {/* Bouton de validation compact et centré */}
+              <div className="flex justify-center pt-1 shrink-0">
                 <button
                   type="button"
                   disabled={!allPlaced || saving}
@@ -473,7 +454,7 @@ export const ResonanceFaceToFaceCard: React.FC<ResonanceFaceToFaceCardProps> = (
                     e.stopPropagation();
                     void handleSaveDuo();
                   }}
-                  className={`px-5 py-1 rounded-full text-[10.5px] font-semibold tracking-wide transition inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  className={`px-4 py-1 rounded-full text-[10px] sm:text-[10.5px] font-semibold tracking-wide transition inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     justSaved
                       ? 'bg-emerald-700 text-white'
                       : 'bg-[#9C432A] hover:bg-[#2A1A14] text-white'

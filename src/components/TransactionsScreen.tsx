@@ -24,7 +24,7 @@ import {
   COPRODUCTIONS_UPDATED_EVENT,
   type UserCoproductionEntry
 } from '../utils/coproductionService';
-import { GAME_CONFIG, GAME_DISCLAIMER, MARKET_NAME, formatCauris } from '../config/gameConfig';
+import { GAME_CONFIG, MARKET_NAME, formatCauris } from '../config/gameConfig';
 
 interface TransactionsScreenProps {
   onNavigate: (screen: ViewScreen) => void;
@@ -402,7 +402,6 @@ export const TransactionsScreen: React.FC<TransactionsScreenProps> = ({
                 <h3 className="font-editorial text-2xl font-bold text-white mt-0.5">
                   {totalSharesCount} {totalSharesCount > 1 ? 'parts actives' : 'part active'}
                 </h3>
-                <p className="text-[10px] text-white/60 mt-1">{GAME_DISCLAIMER}</p>
               </div>
               <div className="text-right">
                 <span className="text-xs text-white/75">Valeur en cauris</span>

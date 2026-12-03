@@ -9,7 +9,7 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { formatCauris, GAME_DISCLAIMER } from '../../config/gameConfig';
+import { formatCauris } from '../../config/gameConfig';
 import { AuthorStoryStatsDto, fetchAuthorStoryStats, GameApiError } from '../../services/gameApi';
 
 interface StoryStatsPanelProps {
@@ -290,7 +290,7 @@ export const StoryStatsPanel: React.FC<StoryStatsPanelProps> = ({
 
               <p className="text-[10.5px] text-center text-[#7A6A63] leading-relaxed">
                 Aucune note individuelle, identité d’évaluateur ou comparaison avec d’autres conteurs
-                n’est affichée. {GAME_DISCLAIMER}
+                n’est affichée.
               </p>
             </>
           ) : null}

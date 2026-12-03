@@ -174,17 +174,17 @@ test('Étape 7.1 — Stats privées conteur : 403 non-auteur, masquage < 10 éva
   }
 });
 
-test('Étape 7.2 — Classement Dénicheurs TWR : neutralise +1000/+300/+25/+1, frais 1% en perte, exclut équipe', () => {
+test('Étape 7.2 — Classement Dénicheurs TWR : neutralise +256/+256/+25/+1, sans frais, exclut équipe', () => {
   const db = openGameDatabase(':memory:');
   try {
     const day1 = new Date('2026-06-30T10:00:00.000Z');
-    const day2 = new Date('2026-07-01T10:00:00.000Z'); // Recharge +300 le 1er juillet !
+    const day2 = new Date('2026-07-01T10:00:00.000Z'); // Recharge +256 le 1er juillet !
     const day3 = new Date('2026-07-02T10:00:00.000Z');
 
-    // Joueur actif qui achète 40 parts @ 10 (= 400 + 4 frais) le jour 1
+    // Joueur actif qui achète 6 parts @ 16 (= 96 cauris, sans frais) le jour 1
     ensureGameAccount(db, { uid: 'trader-1', email: 't1@example.com' }, day1);
     recordUserBirthDate(db, 'trader-1', '1990-01-01', day1);
-    placeGameOrder(db, 'trader-1', { seriesId: 'fiat-luxe', side: 'BUY', shares: 40 }, day1);
+    placeGameOrder(db, 'trader-1', { seriesId: 'fiat-luxe', side: 'BUY', shares: 6 }, day1);
 
     // Joueur inactif (0 part) -> ne doit JAMAIS figurer dans Dénicheurs
     ensureGameAccount(db, { uid: 'holder-zero', email: 'z@example.com' }, day1);
@@ -195,16 +195,16 @@ test('Étape 7.2 — Classement Dénicheurs TWR : neutralise +1000/+300/+25/+1, 
     recordUserBirthDate(db, 'team-1', '1990-01-01', day1);
     setUserTeamRole(db, 'team-1', true, day1);
 
-    // Snapshot fin jour 1 : valeur = 1000 - 4 = 996 sur capital 1000 => -0,40 % (frais 1 % comptés en perte)
+    // Snapshot fin jour 1 : valeur = 256 sur capital 256 => 0 % (sans frais)
     recordDailyPortfolioSnapshots(db, day1);
     const boardDay1 = getLeaderboards(db, 'all', day1);
     assert.equal(boardDay1.denicheurs.length, 1);
     assert.equal(boardDay1.denicheurs[0].userId, 'trader-1');
-    assert.equal(boardDay1.denicheurs[0].twrPct, -0.4);
+    assert.equal(boardDay1.denicheurs[0].twrPct, 0);
     assert.equal(boardDay1.expectation[0].seriesId, 'fiat-luxe');
-    assert.equal(boardDay1.expectation[0].caurisPlacedTotal, 400);
+    assert.equal(boardDay1.expectation[0].caurisPlacedTotal, 96);
 
-    // Jour 2 : recharge mensuelle +300 + éval +1 + histoire validée +25 (= +326 crédits externes)
+    // Jour 2 : recharge mensuelle +256 + éval +1 + histoire validée +25 (= +282 crédits externes)
     runMonthlyRefills(db, day2);
     registerValidatedStory(
       db,
@@ -234,13 +234,13 @@ test('Étape 7.2 — Classement Dénicheurs TWR : neutralise +1000/+300/+25/+1, 
       day2
     );
 
-    // Snapshot fin jour 2 : les +326 crédits externes sont neutralisés -> TWR reste identique (-0,40 %) !
+    // Snapshot fin jour 2 : les +282 crédits externes sont neutralisés -> TWR reste identique (0 %) !
     recordDailyPortfolioSnapshots(db, day2);
     const boardDay2 = getLeaderboards(db, 'all', day2);
-    assert.equal(boardDay2.denicheurs[0].twrPct, -0.4);
-    assert.equal(boardDay2.denicheurs[0].totalPortfolioValueCauris, 1322);
+    assert.equal(boardDay2.denicheurs[0].twrPct, 0);
+    assert.equal(boardDay2.denicheurs[0].totalPortfolioValueCauris, 538);
 
-    // Jour 3 : lancement marché + bonnes notes sur fiat-luxe -> le cours de fiat-luxe monte au-dessus de 10 !
+    // Jour 3 : lancement marché + bonnes notes sur fiat-luxe -> le cours de fiat-luxe monte au-dessus de 16 !
     ensureGameAccount(db, { uid: 'critic-1', email: 'c1@example.com' }, day1);
     for (let k = 1; k <= 5; k += 1) {
       const vid = `vid-fiat-eval-${k}`;
@@ -270,7 +270,7 @@ test('Étape 7.2 — Classement Dénicheurs TWR : neutralise +1000/+300/+25/+1, 
 
     const boardDay3 = getLeaderboards(db, 'all', day3);
     assert.equal(boardDay3.series.byPrice[0].seriesId, 'fiat-luxe');
-    assert.ok(boardDay3.series.byPrice[0].currentPrice > 10);
+    assert.ok(boardDay3.series.byPrice[0].currentPrice > 16);
     assert.equal(boardDay3.series.topGainers24h[0].seriesId, 'fiat-luxe');
     assert.ok(boardDay3.denicheurs[0].twrPct > 0);
 

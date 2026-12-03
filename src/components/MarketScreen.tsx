@@ -63,13 +63,7 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ onNavigate, initialS
       const me = await fetchGameMe();
       setAccount(me.account);
 
-      if (!me.account.hasBirthDate) {
-        setAgeBlockCode('BIRTH_DATE_REQUIRED');
-        setSeriesList([]);
-        setPortfolio(null);
-        return;
-      }
-      if (!me.account.isAdult) {
+      if (me.account.hasBirthDate && !me.account.isAdult) {
         setAgeBlockCode('MINOR_RESTRICTED');
         setSeriesList([]);
         setPortfolio(null);
@@ -84,7 +78,7 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ onNavigate, initialS
       setPortfolio(portfolioRes);
     } catch (err) {
       if (err instanceof GameApiError) {
-        if (err.code === 'BIRTH_DATE_REQUIRED' || err.code === 'MINOR_RESTRICTED') {
+        if (err.code === 'MINOR_RESTRICTED') {
           setAgeBlockCode(err.code);
           return;
         }
@@ -398,9 +392,17 @@ export const MarketScreen: React.FC<MarketScreenProps> = ({ onNavigate, initialS
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs tabular-nums pt-0.5">
-                      <span className="text-[#6E6254]">Total</span>
-                      <span className="font-bold text-[#2A1A14]">{formatCauris(netCauris)}</span>
+                    <div className="space-y-1 pt-0.5 text-xs tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#6E6254]">Disponible</span>
+                        <span className="font-semibold text-[#6E6254]">
+                          {formatCauris(account?.balanceCauris ?? 0)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#6E6254]">Total</span>
+                        <span className="font-bold text-[#2A1A14]">{formatCauris(netCauris)}</span>
+                      </div>
                     </div>
 
                     {(exceedsCap || capReached) && (

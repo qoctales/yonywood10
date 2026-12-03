@@ -148,14 +148,7 @@ export function placeGameOrder(
     if (!account) {
       throw new GameDomainError(404, 'ACCOUNT_NOT_FOUND', 'Compte introuvable.');
     }
-    if (!account.birth_date) {
-      throw new GameDomainError(
-        403,
-        'BIRTH_DATE_REQUIRED',
-        `Renseignez votre date de naissance pour accéder à ${MARKET_NAME}.`
-      );
-    }
-    if (Number(account.is_adult) !== 1) {
+    if (account.birth_date && Number(account.is_adult) !== 1) {
       throw new GameDomainError(
         403,
         'MINOR_RESTRICTED',
@@ -196,7 +189,9 @@ export function placeGameOrder(
         throw new GameDomainError(
           400,
           'INSUFFICIENT_BALANCE',
-          `Solde insuffisant : ${totalDebit} cauris requis (frais de ${feeCauris} cauri inclus), solde actuel ${balanceBefore} cauris.`
+          feeCauris > 0
+            ? `Solde insuffisant : ${totalDebit} cauris requis (frais de ${feeCauris} cauri inclus), solde actuel ${balanceBefore} cauris.`
+            : `Solde insuffisant : ${totalDebit} cauris requis, solde actuel ${balanceBefore} cauris.`
         );
       }
 
@@ -295,21 +290,23 @@ export function placeGameOrder(
         createdAt: nowIso
       });
 
-      appendLedgerEntry(db, {
-        userId,
-        amount: -feeCauris,
-        eventType: 'ORDER_FEE_BURN',
-        idempotencyKey: `order_fee_${orderId}`,
-        refType: 'order',
-        refId: orderId,
-        isExternalCredit: false,
-        metadata: {
-          seriesId: params.seriesId,
-          side: 'BUY',
-          feeRate: GAME_CONFIG.ORDER_FEE_RATE
-        },
-        createdAt: nowIso
-      });
+      if (feeCauris > 0) {
+        appendLedgerEntry(db, {
+          userId,
+          amount: -feeCauris,
+          eventType: 'ORDER_FEE_BURN',
+          idempotencyKey: `order_fee_${orderId}`,
+          refType: 'order',
+          refId: orderId,
+          isExternalCredit: false,
+          metadata: {
+            seriesId: params.seriesId,
+            side: 'BUY',
+            feeRate: GAME_CONFIG.ORDER_FEE_RATE
+          },
+          createdAt: nowIso
+        });
+      }
 
       result = {
         orderId,
@@ -420,21 +417,23 @@ export function placeGameOrder(
       createdAt: nowIso
     });
 
-    appendLedgerEntry(db, {
-      userId,
-      amount: -feeCauris,
-      eventType: 'ORDER_FEE_BURN',
-      idempotencyKey: `order_fee_${orderId}`,
-      refType: 'order',
-      refId: orderId,
-      isExternalCredit: false,
-      metadata: {
-        seriesId: params.seriesId,
-        side: 'SELL',
-        feeRate: GAME_CONFIG.ORDER_FEE_RATE
-      },
-      createdAt: nowIso
-    });
+    if (feeCauris > 0) {
+      appendLedgerEntry(db, {
+        userId,
+        amount: -feeCauris,
+        eventType: 'ORDER_FEE_BURN',
+        idempotencyKey: `order_fee_${orderId}`,
+        refType: 'order',
+        refId: orderId,
+        isExternalCredit: false,
+        metadata: {
+          seriesId: params.seriesId,
+          side: 'SELL',
+          feeRate: GAME_CONFIG.ORDER_FEE_RATE
+        },
+        createdAt: nowIso
+      });
+    }
 
     result = {
       orderId,

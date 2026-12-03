@@ -43,7 +43,6 @@ const loadSagasScreen = () => import('./components/SagasScreen').then(m => ({ de
 const loadParticipateScreen = () => import('./components/ParticipateScreen').then(m => ({ default: m.ParticipateScreen }));
 const loadMarketScreen = () => import('./components/MarketScreen').then(m => ({ default: m.MarketScreen }));
 const loadMyPortfolioView = () => import('./components/game/MyPortfolioView').then(m => ({ default: m.MyPortfolioView }));
-const loadLeaderboardsScreen = () => import('./components/LeaderboardsScreen').then(m => ({ default: m.LeaderboardsScreen }));
 
 const PlatformOnboardingScreen = lazyWithRetry(loadPlatformOnboardingScreen);
 
@@ -70,7 +69,6 @@ const SagasScreen = lazyWithRetry(loadSagasScreen);
 const ParticipateScreen = lazyWithRetry(loadParticipateScreen);
 const MarketScreen = lazyWithRetry(loadMarketScreen);
 const MyPortfolioView = lazyWithRetry(loadMyPortfolioView);
-const LeaderboardsScreen = lazyWithRetry(loadLeaderboardsScreen);
 
 // Capture d'un éventuel lien d'invitation (?ref=<uid>) pour association à l'inscription
 if (typeof window !== 'undefined') {
@@ -133,7 +131,7 @@ const resolveScreenFromPath = (): { screen: ViewScreen | null; redirectFrom?: st
     return { screen: { type: 'market', initialSeriesId: serie } };
   }
   if (path === '/classements') {
-    return { screen: { type: 'leaderboards' } };
+    return { screen: { type: 'market' }, redirectFrom: '/classements', redirectTo: '/production' };
   }
   if (path === '/focus') {
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -183,8 +181,6 @@ const getScreenRouteInfo = (screen: ViewScreen): { path: string; title: string }
       return { path: '/focus', title: 'Focus — Yonywood' };
     case 'market':
       return { path: '/production', title: `${MARKET_NAME} — Yonywood` };
-    case 'leaderboards':
-      return { path: '/classements', title: `Classements — ${MARKET_NAME} — Yonywood` };
     case 'sagas':
     case 'spots':
     case 'enterprise':
@@ -462,7 +458,7 @@ export default function App() {
     if (screen.type === 'sagas' || screen.type === 'spots' || screen.type === 'enterprise') {
       return PRIMARY_TABS.findIndex(t => t.type === 'sagas');
     }
-    if (screen.type === 'market' || screen.type === 'leaderboards') {
+    if (screen.type === 'market') {
       return PRIMARY_TABS.findIndex(t => t.type === 'market');
     }
     return -1;
@@ -643,10 +639,6 @@ export default function App() {
             onNavigate={setCurrentScreen}
             initialSeriesId={currentScreen.initialSeriesId}
           />
-        )}
-
-        {currentScreen.type === 'leaderboards' && (
-          <LeaderboardsScreen onNavigate={setCurrentScreen} />
         )}
 
         {currentScreen.type === 'marketplace' && (

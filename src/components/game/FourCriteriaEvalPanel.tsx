@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, X } from 'lucide-react';
 import {
   EVALUATION_CRITERIA,
-  EvaluationCriterionKey
+  EvaluationCriterionKey,
+  QUOTED_SERIES_BY_ID
 } from '../../config/gameConfig';
+import { resolveSeriesById } from '../../data/seriesRegistry';
+import { getDimension, getSubcategory } from '../../data/dimensionsData';
 import {
   fetchUserEvaluationsBatch,
   GameApiError,
@@ -22,6 +25,7 @@ export interface FourCriteriaEvalPanelProps {
   family: StoryFamily;
   authorUserId?: string;
   storyTitle?: string;
+  seriesTitle?: string;
   posterUrl?: string;
   canEvaluate?: boolean;
   watchRatio?: number;
@@ -45,6 +49,7 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
   family,
   authorUserId,
   storyTitle,
+  seriesTitle,
   posterUrl,
   onEvaluated
 }) => {
@@ -54,6 +59,17 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<SubmittedEvaluationDto | null>(null);
+
+  const resolvedSeriesTitle =
+    seriesTitle?.trim() ||
+    QUOTED_SERIES_BY_ID[seriesId]?.title ||
+    resolveSeriesById(seriesId)?.title ||
+    getDimension(seriesId)?.label ||
+    getSubcategory(seriesId)?.label ||
+    (storyTitle && storyTitle.includes(' — ')
+      ? storyTitle.split(' — ').slice(1).join(' — ').trim()
+      : '') ||
+    'Série';
 
   useEffect(() => {
     if (!isOpen || !videoId) return;
@@ -141,18 +157,18 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
     <CardWidthModal
       isOpen={isOpen}
       onClose={onClose}
-      ariaLabel="Évaluer cette histoire"
+      ariaLabel={resolvedSeriesTitle}
       backdropClassName="bg-[#0C0A09]/75 backdrop-blur-[2px]"
-      className="bg-white p-3.5 sm:p-4 space-y-3"
+      className="bg-white p-3.5 sm:p-4 space-y-2.5"
     >
-      {/* En-tête : miniature couverture vidéo + titre simple */}
+      {/* En-tête épuré : photo + nom de la série uniquement */}
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80">
         <div className="flex items-center gap-2.5 min-w-0">
           {posterUrl ? (
-            <div className="w-8 h-11 sm:w-9 sm:h-12 rounded-lg overflow-hidden border border-stone-200 shadow-xs bg-stone-100 shrink-0">
+            <div className="w-8 h-10 sm:w-9 sm:h-11 rounded-lg overflow-hidden border border-stone-200 shadow-xs bg-stone-100 shrink-0">
               <img
                 src={posterUrl}
-                alt={storyTitle || 'Couverture'}
+                alt={resolvedSeriesTitle}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -163,12 +179,9 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="font-serif text-[13px] sm:text-sm font-bold text-[#2A1A14] leading-tight truncate">
-              Évaluer cette histoire
+            <h3 className="font-serif text-xs sm:text-[13px] font-bold text-[#2A1A14] leading-snug line-clamp-2">
+              {resolvedSeriesTitle}
             </h3>
-            {storyTitle && (
-              <p className="text-[11px] text-[#7A6A63] truncate mt-0.5">{storyTitle}</p>
-            )}
           </div>
         </div>
 
@@ -187,28 +200,21 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
           <div className="w-6 h-6 rounded-full border-2 border-[#9C432A]/25 border-t-[#9C432A] animate-spin" />
         </div>
       ) : confirmation ? (
-        <div className="py-3 text-center space-y-2.5">
+        <div className="py-4 text-center space-y-2">
           <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <p className="text-xs sm:text-sm font-bold text-[#2A1A14]">
             {confirmation.isUpdate ? 'Évaluation mise à jour' : 'Évaluation enregistrée'}
           </p>
-          <p className="text-xs text-[#6E6254] tabular-nums">
-            {confirmation.meanScore.toFixed(0)} / 100
+          <p className="text-[11px] font-semibold text-[#6E6254] tabular-nums">
+            {confirmation.meanScore.toFixed(0)}%
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2 rounded-xl bg-[#2A1A14] hover:bg-[#9C432A] text-white text-xs font-semibold transition cursor-pointer"
-          >
-            Fermer
-          </button>
         </div>
       ) : (
         <>
-          {/* 4 critères épurés : Résonance, Impact, Authenticité, Originalité (0 à 100) */}
-          <div className="space-y-2.5">
+          {/* 4 critères épurés : Résonance, Impact, Authenticité, Originalité (0 à 100 %) */}
+          <div className="space-y-2">
             {EVALUATION_CRITERIA.map((criterion) => {
               const value = scores[criterion.key];
               const isPlaced = value !== null;
@@ -216,18 +222,20 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
               return (
                 <div key={criterion.key} className="space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#2A1A14]">{criterion.label}</span>
+                    <span className="text-[10.5px] sm:text-[11px] font-medium text-[#2A1A14]">
+                      {criterion.label}
+                    </span>
                     <span
-                      className={`text-[11px] font-bold tabular-nums ${
+                      className={`text-[10px] sm:text-[10.5px] font-semibold tabular-nums ${
                         isPlaced ? 'text-[#9C432A]' : 'text-stone-400'
                       }`}
                     >
-                      {isPlaced ? `${value} / 100` : '—'}
+                      {isPlaced ? `${value}%` : '—'}
                     </span>
                   </div>
 
-                  <div className="relative h-5 flex items-center">
-                    <div className="w-full h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                  <div className="relative h-3.5 flex items-center">
+                    <div className="w-full h-[1.5px] rounded-full bg-stone-200/90 overflow-hidden">
                       {isPlaced && (
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-[#9C432A] to-[#C89B3C]"
@@ -255,13 +263,13 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
                         handleSliderSelect(criterion.key, parseInt(e.target.value, 10))
                       }
                       aria-label={criterion.label}
-                      className="absolute inset-0 w-full h-5 opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                      className="absolute inset-0 w-full h-4 opacity-0 cursor-pointer disabled:cursor-not-allowed"
                     />
                     <div
-                      className={`absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-white shadow pointer-events-none ${
+                      className={`absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full border-[1.5px] border-white shadow-xs pointer-events-none ${
                         isPlaced ? 'bg-[#9C432A]' : 'bg-stone-300'
                       }`}
-                      style={{ left: `calc(${isPlaced ? value : 50}% - 7px)` }}
+                      style={{ left: `calc(${isPlaced ? value : 50}% - 5px)` }}
                     />
                   </div>
                 </div>
@@ -270,7 +278,7 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
           </div>
 
           {editWindowExpired && (
-            <p className="text-[11px] text-[#6E6254] text-center">
+            <p className="text-[10.5px] text-[#6E6254] text-center">
               Évaluation définitive (délai de 24 h écoulé).
             </p>
           )}
@@ -281,20 +289,20 @@ export const FourCriteriaEvalPanel: React.FC<FourCriteriaEvalPanelProps> = ({
             </p>
           )}
 
-          <button
-            type="button"
-            disabled={!allPlaced || editWindowExpired || submitting}
-            onClick={() => void handleSubmit()}
-            className="w-full py-2 px-3 rounded-xl bg-[#9C432A] hover:bg-[#2A1A14] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold transition shadow-sm cursor-pointer"
-          >
-            {submitting
-              ? 'Enregistrement...'
-              : !allPlaced
-                ? 'Placer les 4 curseurs'
+          <div className="flex justify-center pt-0.5">
+            <button
+              type="button"
+              disabled={!allPlaced || editWindowExpired || submitting}
+              onClick={() => void handleSubmit()}
+              className="px-6 py-1.5 rounded-full bg-[#9C432A] hover:bg-[#2A1A14] disabled:opacity-40 disabled:cursor-not-allowed text-white text-[10.5px] sm:text-[11px] font-semibold tracking-wide transition shadow-xs cursor-pointer"
+            >
+              {submitting
+                ? 'Enregistrement...'
                 : existingEditableUntil
                   ? 'Mettre à jour'
                   : 'Valider'}
-          </button>
+            </button>
+          </div>
         </>
       )}
     </CardWidthModal>

@@ -25,6 +25,8 @@ import { celestialAudio } from '../utils/celestialAudio';
 import { episodeVoiceReader } from '../utils/episodeVoiceReader';
 import { renderBrandTitle } from './shared/DuocumentairesTitle';
 import { useAuth } from '../services/authContext';
+import studioSelfFilmingImg from '../assets/images/studio_self_filming_v3_1796237657113.jpg';
+import studioProFilmingImg from '../assets/images/studio_pro_filming_v2_1796233800530.jpg';
 import {
   trySaveUserVideoSubmission,
   resolveSubmissionProfileTab,
@@ -1713,10 +1715,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
                 <img
-                  src="/assets/duos/performers-yede.jpg"
+                  src={studioSelfFilmingImg}
                   alt="Télécharger sa vidéo"
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
@@ -1746,10 +1749,11 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 className="relative aspect-[9/16] w-[min(calc((100vw-28px)/2),calc((100dvh-230px)*9/16))] max-w-[185px] max-h-[min(480px,calc(100dvh-230px))] sm:max-w-none sm:max-h-none sm:w-[min(280px,calc((100dvh-210px)*9/16))] sm:h-[min(520px,calc(100dvh-210px))] lg:w-[min(310px,calc((100dvh-200px)*9/16))] lg:h-[min(550px,calc(100dvh-200px))] rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col justify-between p-2.5 sm:p-4 bg-[#0C0A09] text-white border border-stone-200/90 group shrink-0"
               >
                 <img
-                  src="/assets/duos/photographer-focus.jpg"
-                  alt="Choisir un expert"
+                  src={studioProFilmingImg}
+                  alt="Choisir un.e expert.e"
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0C0A09]/26 via-transparent to-[#0C0A09]/78 pointer-events-none" />
@@ -1757,8 +1761,8 @@ export const SubmitStoryScreen: React.FC<SubmitStoryScreenProps> = ({
                 {/* Haut de carte : Titre à gauche uniquement */}
                 <div className="relative z-10 flex items-center justify-start w-full min-w-0">
                   <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-[#0C0A09]/70 backdrop-blur-sm border border-white/20 text-[9px] sm:text-[11px] font-semibold text-white tracking-wide shadow-sm shrink-0 whitespace-nowrap leading-none select-none max-w-full truncate">
-                    <span className="hidden sm:inline">Choisir un expert</span>
-                    <span className="sm:hidden">Un expert</span>
+                    <span className="hidden sm:inline">Choisir un.e expert.e</span>
+                    <span className="sm:hidden">Un.e expert.e</span>
                   </span>
                 </div>
 

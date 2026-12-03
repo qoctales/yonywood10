@@ -73,11 +73,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({ onNavigate }) => {
           {/* Gauche : Logo officiel Yonywood */}
           <div className="flex items-center gap-3">
             <img 
-              src="/YonyWood_logo_final.svg?v=20261202" 
+              src="/YonyWood_courbure_subtile.svg?v=20261202c" 
               alt="Yonywood" 
-              width={404}
-              height={96}
-              className="h-[18px] sm:h-[22px] md:h-6 w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
+              width={1442}
+              height={298}
+              className="h-[24px] sm:h-[28px] md:h-[30px] w-auto object-contain cursor-pointer hover:opacity-90 transition-all select-none"
               onClick={() => setActiveDemoTab('studio')}
             loading="eager"
             decoding="async"

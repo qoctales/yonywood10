@@ -59,12 +59,7 @@ export const LeaderboardsScreen: React.FC<LeaderboardsScreenProps> = ({ onNaviga
     try {
       const me = await fetchGameMe();
       setAccount(me.account);
-      if (!me.account.hasBirthDate) {
-        setAgeBlockCode('BIRTH_DATE_REQUIRED');
-        setData(null);
-        return;
-      }
-      if (!me.account.isAdult) {
+      if (me.account.hasBirthDate && !me.account.isAdult) {
         setAgeBlockCode('MINOR_RESTRICTED');
         setData(null);
         return;
@@ -74,7 +69,7 @@ export const LeaderboardsScreen: React.FC<LeaderboardsScreenProps> = ({ onNaviga
       setData(res);
     } catch (err) {
       if (err instanceof GameApiError) {
-        if (err.code === 'BIRTH_DATE_REQUIRED' || err.code === 'MINOR_RESTRICTED') {
+        if (err.code === 'MINOR_RESTRICTED') {
           setAgeBlockCode(err.code);
           return;
         }

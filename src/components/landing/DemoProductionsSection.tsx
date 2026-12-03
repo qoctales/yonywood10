@@ -9,7 +9,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { TvPlayerIcon } from '../YonywoodBrandIcons';
-import { GAME_CONFIG, GAME_DISCLAIMER, MARKET_NAME } from '../../config/gameConfig';
+import { GAME_CONFIG, MARKET_NAME } from '../../config/gameConfig';
 
 interface ProductionItem {
   id: string;
@@ -154,7 +154,6 @@ export const DemoProductionsSection: React.FC = () => {
 
               <div className="flex justify-between text-[10px] text-stone-300">
                 <span>{currentProd.subscribedShares} parts ({percentSubscribed}%)</span>
-                <span>{GAME_DISCLAIMER}</span>
               </div>
 
               {/* Bouton Défendre */}
@@ -253,7 +252,7 @@ export const DemoProductionsSection: React.FC = () => {
             </h4>
 
             <p className="text-xs text-stone-600 leading-relaxed mb-4">
-              Dans la version connectée, vous utilisez des cauris fictifs (dotation mensuelle offerte) pour soutenir vos séries préférées. {GAME_DISCLAIMER}
+              Dans la version connectée, vous utilisez des cauris (dotation mensuelle offerte) pour soutenir vos séries préférées.
             </p>
 
             <div className="space-y-2 text-xs text-stone-700 mb-6 bg-stone-50 p-3.5 rounded-2xl border border-stone-200">

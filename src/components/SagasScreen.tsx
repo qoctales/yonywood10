@@ -1157,6 +1157,7 @@ export const SagasScreen: React.FC<SagasScreenProps> = ({
         onClose={() => setIsEvalOpen(false)}
         videoId={currentVideo.id}
         seriesId={currentEnterprise.id}
+        seriesTitle={currentEnterprise.companyName}
         family="SAGAS"
         storyTitle={`${currentVideo.authorName} — ${currentEnterprise.companyName}`}
         posterUrl={currentVideo.posterUrl || currentVideo.authorAvatar}

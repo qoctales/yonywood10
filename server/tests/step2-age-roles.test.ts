@@ -45,17 +45,16 @@ describe('Étape 2 — Date de naissance, contrôle 18+ serveur et rôles équip
     };
   }
 
-  it('bloque l’accès marché tant que la date de naissance manque ou si < 18 ans, et autorise à ≥ 18 ans', async () => {
+  it('autorise l’accès marché par défaut sans date de naissance, bloque si < 18 ans, et autorise à ≥ 18 ans', async () => {
     const { baseUrl, close } = await startTestServer(new Date('2026-12-01T12:00:00Z'));
     try {
-      // Avant saisie de date : /market/guard renvoie 403 BIRTH_DATE_REQUIRED
+      // Sans date de naissance renseignée : /market/guard autorise l'accès directement (âge défini à l'inscription)
       const beforeGuard = await fetch(`${baseUrl}/api/game/market/guard`, {
         headers: { Authorization: 'Bearer minor-token' }
       });
-      assert.equal(beforeGuard.status, 403);
-      const beforeJson = (await beforeGuard.json()) as { code: string };
-      assert.equal(beforeGuard.status, 403);
-      assert.equal(beforeJson.code, 'BIRTH_DATE_REQUIRED');
+      assert.equal(beforeGuard.status, 200);
+      const beforeJson = (await beforeGuard.json()) as { allowed: boolean };
+      assert.equal(beforeJson.allowed, true);
 
       // Date invalide (2010-02-31) -> 400
       const invalidRes = await fetch(`${baseUrl}/api/game/birth-date`, {
@@ -126,23 +125,23 @@ describe('Étape 2 — Date de naissance, contrôle 18+ serveur et rôles équip
     try {
       ensureGameAccount(db, { uid: 'u-adult', name: 'Majeur Conteur' }, fixedNow);
 
-      // Simuler une position active de 3 parts à 10 cauris sur modernite-tradition
+      // Simuler une position active de 3 parts à 16 cauris sur modernite-tradition
       db.prepare(`
         INSERT INTO game_orders (id, user_id, series_id, side, shares, unit_price, gross_cauris, fee_cauris, net_cauris, created_at)
-        VALUES ('ord-seed-1', 'u-adult', 'modernite-tradition', 'BUY', 3, 10, 30, 1, 31, ?)
+        VALUES ('ord-seed-1', 'u-adult', 'modernite-tradition', 'BUY', 3, 16, 48, 0, 48, ?)
       `).run(fixedNow.toISOString());
       db.prepare(`
         INSERT INTO game_position_lots (id, user_id, series_id, order_id, shares_initial, shares_remaining, unit_price, unlocked_at, created_at)
-        VALUES ('lot-seed-1', 'u-adult', 'modernite-tradition', 'ord-seed-1', 3, 3, 10, ?, ?)
+        VALUES ('lot-seed-1', 'u-adult', 'modernite-tradition', 'ord-seed-1', 3, 3, 16, ?, ?)
       `).run(fixedNow.toISOString(), fixedNow.toISOString());
       appendLedgerEntry(db, {
         userId: 'u-adult',
-        amount: -31,
+        amount: -48,
         eventType: 'ORDER_BUY',
         idempotencyKey: 'seed-buy-1',
         createdAt: fixedNow.toISOString()
       });
-      assert.equal(getBalanceCauris(db, 'u-adult'), 969);
+      assert.equal(getBalanceCauris(db, 'u-adult'), 208);
 
       // Non-admin refusé (403)
       const nonAdminRes = await fetch(`${baseUrl}/api/game/admin/roles`, {
@@ -152,7 +151,7 @@ describe('Étape 2 — Date de naissance, contrôle 18+ serveur et rôles équip
       });
       assert.equal(nonAdminRes.status, 403);
 
-      // Admin attribue rôle EFFIGIE -> liquidation sans frais (3 * 10 = +30 cauris)
+      // Admin attribue rôle EFFIGIE -> liquidation sans frais (3 * 16 = +48 cauris)
       const adminRes = await fetch(`${baseUrl}/api/game/admin/roles`, {
         method: 'POST',
         headers: { Authorization: 'Bearer admin-token', 'Content-Type': 'application/json' },
@@ -164,8 +163,8 @@ describe('Étape 2 — Date de naissance, contrôle 18+ serveur et rôles équip
         creditedCauris: number;
       };
       assert.deepEqual(adminJson.liquidatedSeries, ['modernite-tradition']);
-      assert.equal(adminJson.creditedCauris, 30);
-      assert.equal(getBalanceCauris(db, 'u-adult'), 999);
+      assert.equal(adminJson.creditedCauris, 48);
+      assert.equal(getBalanceCauris(db, 'u-adult'), 256);
     } finally {
       await close();
     }

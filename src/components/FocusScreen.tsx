@@ -736,6 +736,7 @@ export const FocusScreen: React.FC<FocusScreenProps> = ({
         onClose={() => setIsEvalOpen(false)}
         videoId={currentVideo.id}
         seriesId={currentFocus.id}
+        seriesTitle={currentFocus.titre}
         family="FOCUS"
         storyTitle={`${currentVideo.authorName} — ${currentFocus.titre}`}
         posterUrl={currentVideo.posterUrl || currentVideo.authorAvatar || currentFocus.posterUrl}
