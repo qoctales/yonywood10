@@ -323,7 +323,7 @@
 /* Logo officiel Yonywood — Redimensionnement réactif fluide via clamp() */
 .gbadoo-header-logo,
 .yonywood-header-logo {
-  /* Mobile (< 600px) : ~30 % de la largeur, max 132px */
+  /* Mobile (< 600px) */
   width: clamp(112px, 31vw, 136px);
   height: auto;
   aspect-ratio: 1442 / 298;
@@ -331,7 +331,7 @@
 }
 
 @media (min-width: 600px) {
-  /* Tablette (600 à 1024px) : 132 à 152px */
+  /* Tablette (600 à 1024px) */
   .gbadoo-header-logo,
   .yonywood-header-logo {
     width: clamp(132px, 17vw, 152px);
@@ -339,7 +339,7 @@
 }
 
 @media (min-width: 1024px) {
-  /* Web / Desktop (> 1024px) : 146 à 166px */
+  /* Web / Desktop (> 1024px) */
   .gbadoo-header-logo,
   .yonywood-header-logo {
     width: clamp(146px, 12vw, 166px);

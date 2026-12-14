@@ -138,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Yonywood"
           >
             <img
-              src="/YonyWood_courbure_subtile.svg?v=20261202c"
+              src="/YonyWood_courbure_subtile.svg?v=20261207b"
               alt="Yonywood"
               width={1442}
               height={298}

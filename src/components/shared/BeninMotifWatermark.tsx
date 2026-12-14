@@ -1,8 +1,9 @@
 import React from 'react';
+import { YonywoodBrunDefs } from './yonywoodBrunSymbol';
 
 const CELL = 80;
-const GRID_N = 3;
-const TILE_SIZE = CELL * GRID_N; // 240x240 seamless repeating pattern
+const GRID_N = 6;
+const TILE_SIZE = CELL * GRID_N; // 480x480 seamless repeating pattern
 
 const renderStarburstTile = (ox: number, oy: number, keyPrefix: string) => {
   const x0 = ox;
@@ -110,11 +111,46 @@ const renderChevronHourglassTile = (ox: number, oy: number, keyPrefix: string) =
   return elements;
 };
 
-// 3x3 Latin square arrangement so motifs alternate organically without vertical/horizontal banding
-const TILE_LAYOUT: Array<Array<'A' | 'B' | 'C'>> = [
-  ['A', 'C', 'B'],
-  ['B', 'A', 'C'],
-  ['C', 'B', 'A']
+const renderYonywoodPalmierTile = (ox: number, oy: number, keyPrefix: string) => {
+  // Ajuste viewBox (93 -30 444 460) dans un carré centré de 64x64 à l'intérieur de la case 80x80
+  const scale = 64 / 460;
+  const scaledWidth = 444 * scale;
+  const xOffset = (CELL - scaledWidth) / 2;
+  const tx = ox + xOffset - 93 * scale;
+  const ty = oy + 8 - -30 * scale;
+
+  return (
+    <g key={keyPrefix}>
+      {/* Biseaux géométriques discrets aux 4 coins pour lier la case au vocabulaire des autres motifs */}
+      <line x1={ox} y1={oy + 10} x2={ox + 10} y2={oy} />
+      <line x1={ox} y1={oy + 5} x2={ox + 5} y2={oy} />
+      <line x1={ox + 70} y1={oy} x2={ox + 80} y2={oy + 10} />
+      <line x1={ox + 75} y1={oy} x2={ox + 80} y2={oy + 5} />
+      <line x1={ox} y1={oy + 70} x2={ox + 10} y2={oy + 80} />
+      <line x1={ox} y1={oy + 75} x2={ox + 5} y2={oy + 80} />
+      <line x1={ox + 70} y1={oy + 80} x2={ox + 80} y2={oy + 70} />
+      <line x1={ox + 75} y1={oy + 80} x2={ox + 80} y2={oy + 75} />
+
+      <g
+        transform={`translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(6)})`}
+        opacity={0.85}
+        stroke="none"
+      >
+        <use href="#yonywood-brun-artwork" />
+      </g>
+    </g>
+  );
+};
+
+// Grille 6x6 espacée : le palmier Yonywood (D) est placé en quinconce stricte à (1,1) et (4,4),
+// garantissant 3 cases d'écart minimum dans toutes les directions (aucun regroupement ni voisinage).
+const TILE_LAYOUT: Array<Array<'A' | 'B' | 'C' | 'D'>> = [
+  ['A', 'C', 'B', 'A', 'C', 'B'],
+  ['B', 'D', 'C', 'B', 'A', 'C'],
+  ['C', 'B', 'A', 'C', 'B', 'A'],
+  ['A', 'C', 'B', 'A', 'C', 'B'],
+  ['B', 'A', 'C', 'B', 'D', 'C'],
+  ['C', 'B', 'A', 'C', 'B', 'A']
 ];
 
 export const BeninMotifWatermark: React.FC = () => {
@@ -131,6 +167,7 @@ export const BeninMotifWatermark: React.FC = () => {
     >
       <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
         <defs>
+          <YonywoodBrunDefs />
           <pattern
             id="yonywood-benin-motif"
             width={TILE_SIZE}
@@ -139,14 +176,14 @@ export const BeninMotifWatermark: React.FC = () => {
           >
             <g fill="none" stroke="#A2482B" strokeWidth="1" strokeLinecap="square">
               {/* Outer grid lines */}
-              {[0, 80, 160].map((pos) => (
+              {[0, 80, 160, 240, 320, 400].map((pos) => (
                 <React.Fragment key={`grid-${pos}`}>
                   <line x1={pos} y1={0} x2={pos} y2={TILE_SIZE} />
                   <line x1={0} y1={pos} x2={TILE_SIZE} y2={pos} />
                 </React.Fragment>
               ))}
 
-              {/* 3x3 geometric motif cells */}
+              {/* 6x6 geometric & palmier motif cells */}
               {TILE_LAYOUT.map((row, rIdx) =>
                 row.map((kind, cIdx) => {
                   const ox = cIdx * CELL;
@@ -154,7 +191,8 @@ export const BeninMotifWatermark: React.FC = () => {
                   const keyPrefix = `r${rIdx}c${cIdx}`;
                   if (kind === 'A') return renderStarburstTile(ox, oy, keyPrefix);
                   if (kind === 'B') return renderConcentricDiamondsTile(ox, oy, keyPrefix);
-                  return renderChevronHourglassTile(ox, oy, keyPrefix);
+                  if (kind === 'C') return renderChevronHourglassTile(ox, oy, keyPrefix);
+                  return renderYonywoodPalmierTile(ox, oy, keyPrefix);
                 })
               )}
             </g>
